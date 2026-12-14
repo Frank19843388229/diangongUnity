@@ -61,6 +61,7 @@ desktop.ini
 /package.json
 /pnpm-lock.yaml
 /AgentScripts/
+*.miora
 
 # ---------------------------------------------------------------
 # 打包产物
