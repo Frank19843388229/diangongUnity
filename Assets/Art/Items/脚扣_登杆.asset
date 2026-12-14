@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 354e1bd54124fec408821ebd3f7ed4f4, type: 3}
+  m_Name: "\u811A\u6263_\u767B\u6746"
+  m_EditorClassIdentifier: Assembly-CSharp::TaskbarItemDefinition
+  itemName: "\u811A\u6263_\u767B\u6746_0"
+  icon: {fileID: 5000633927121440703, guid: 0fee4d1f7b2181d4491df2521fe89a8f, type: 3}
+  countsTowardGate: 0
+  interaction: 0
+  outdoorOnly: 1
+  itemLocalPos: {x: 0, y: 0, z: -1}
+  itemLocalScale: {x: 0.1235, y: 0.1827, z: 1}
+  itemLocalRotZ: 0
+  slotSortingOrder: 0
+  visibleInsidePinkMask: 1
+  colliderSize: {x: 0, y: 0}
+  equipPointPath: Skeleton/LegNear/FootPoint
+  attachNodePath: Skeleton/LegNear
+  headHeightRatio: 0.92
+  headHorizontalRatio: 0.5
+  brimHeightRatio: 0.5
+  equipScale: {x: 0.3201104, y: 0.31942955, z: 1.3182}
+  equipAngleZ: 270
+  equipOffset: {x: -0.2, y: 0.45}
+  bringToFront: 1
+  createChinStrap: 0
+  earPointPath: 
+  strapFrontLocal: {x: -7, y: -4, z: 0}
+  strapBackLocal: {x: 5.5, y: -3.5, z: 0}
+  strapThickness: 0.08
+  strapColor: {r: 0.051, g: 0.051, b: 0.071, a: 1}
+  strapGrowDuration: 1.2
+  collectedLabel: "\u5DF2\u62FF"
+  collectedTint: {r: 0.55, g: 1, b: 0.6, a: 0.85}
+  impactTrigger: FootBuckle
+  addAirtightnessTest: 0
+  wornVariants:
+  - variantName: "\u811A\u6263Worn_Near"
+    icon: {fileID: 5000633927121440703, guid: 0fee4d1f7b2181d4491df2521fe89a8f, type: 3}
+    localPos: {x: 0, y: 0, z: -1}
+    localScale: {x: 0.1235, y: 0.1827, z: 1}
+    localRotZ: 0
+    sortingOrder: 0
+    equipPointPath: Skeleton/LegNear/FootPoint
+    attachNodePath: Skeleton/LegNear
+    headHeightRatio: 0.92
+    headHorizontalRatio: 0.5
+    brimHeightRatio: 0.5
+    equipAngleZ: 270
+    equipOffset: {x: -0.2, y: 0.45}
+    bringToFront: 1
+  - variantName: "\u811A\u6263Worn_Far"
+    icon: {fileID: 8575240660728081284, guid: 7a23aa8d0dd011c4d97019af0e67dfee, type: 3}
+    localPos: {x: 0, y: 0, z: -1}
+    localScale: {x: 0.1235, y: 0.1827, z: 1}
+    localRotZ: 0
+    sortingOrder: -3
+    equipPointPath: Skeleton/LegFar/FootPointFar
+    attachNodePath: Skeleton/LegFar
+    headHeightRatio: 0.92
+    headHorizontalRatio: 0.5
+    brimHeightRatio: 0.5
+    equipAngleZ: 270
+    equipOffset: {x: -0.2, y: 0.45}
+    bringToFront: 0

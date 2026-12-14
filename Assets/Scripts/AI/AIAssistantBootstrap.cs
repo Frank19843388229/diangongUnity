@@ -1,0 +1,140 @@
+using LLMUnity;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// 给每个实训关卡自动安装 AI 助手。
+///
+/// 设计要点：
+/// - 五个实训关卡都会创建助手：sence / sence6 / sence6_1 / BandageDemo / ClimbPole2。
+/// - 助手是常驻单例（SafetyQARig + LLM 都是 DontDestroyOnLoad），切关时复用同一份模型，
+///   不会每关重复加载 400MB 的 GGUF；切关只切换知识库和按钮位置。
+/// - 离开实训关卡（菜单 / 关卡选择）时隐藏入口，避免从上一关遗留一个悬浮按钮。
+/// - 场景里已经有 SafetyQARig 的旧关卡（Scene2 / Scene3）保持原有助手，不隐藏、不重复创建。
+/// </summary>
+public static class AIAssistantBootstrap
+{
+    static readonly string[] LevelScenes =
+    {
+        "sence",        // 登杆实训（室内准备 / 室外作业）
+        "sence6",       // 触电急救（低压 / 高压）
+        "sence6_1",     // 灭火器实操
+        "BandageDemo",  // 绷带包扎
+        "ClimbPole2",   // 登杆作业
+    };
+
+    // 场景自带助手的旧关卡：切关后把常驻助手切回这些场景的知识库和按钮位置
+    static readonly string[] LegacyAssistantScenes =
+    {
+        "Scene2",
+        "Scene3",
+    };
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Init()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        Ensure();
+    }
+
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Ensure();
+
+    static void Ensure()
+    {
+        var scene = SceneManager.GetActiveScene();
+        string sceneName = scene.name;
+        var rig = SafetyQARig.Instance;
+
+        if (IsLevelScene(sceneName))
+        {
+            EnsureEventSystem();
+
+            if (rig == null)
+            {
+                CreateAssistant(sceneName);
+                return;
+            }
+
+            // 常驻助手（可能是上一个关卡留下的，也可能是场景自带的）切换本关配置
+            rig.SetSceneProfile(sceneName);
+            return;
+        }
+
+        if (IsLegacyAssistantScene(sceneName))
+        {
+            // 旧关卡场景里有自己的助手；若已有常驻助手，则让它套用本场景配置。
+            // 首次直接打开这些场景时，场景自带的助手保持 Inspector 里的原配置。
+            if (rig != null) rig.SetSceneProfile(sceneName);
+            return;
+        }
+
+        // 菜单 / 关卡选择等非实训场景：隐藏助手入口。
+        // 场景自带的助手只存在于 Scene2 / Scene3 / 起始场景，前两者已在上面的分支处理，
+        // 起始场景里的是被禁用的旧对象，不会成为 Instance。
+        if (rig != null) rig.SetAssistantVisible(false);
+    }
+
+    static bool IsLevelScene(string sceneName)
+    {
+        for (int i = 0; i < LevelScenes.Length; i++)
+            if (LevelScenes[i] == sceneName) return true;
+        return false;
+    }
+
+    static bool IsLegacyAssistantScene(string sceneName)
+    {
+        for (int i = 0; i < LegacyAssistantScenes.Length; i++)
+            if (LegacyAssistantScenes[i] == sceneName) return true;
+        return false;
+    }
+
+    static void CreateAssistant(string sceneName)
+    {
+        // 先创建为未激活状态，等所有组件和字段都配置好再一次性激活，
+        // 这样 LocalChat(-1000) 会先于 LLM(0) 执行，模型路径来得及写入。
+        var root = new GameObject("AI助手");
+        root.SetActive(false);
+
+        var llmGo = new GameObject("LocalLLM(Qwen2.5-0.5B)");
+        llmGo.transform.SetParent(root.transform, false);
+
+        var llm = llmGo.AddComponent<LLM>();
+        var character = llmGo.AddComponent<LLMCharacter>();
+        llmGo.AddComponent<LocalChat>();
+
+        llm.model = LocalChat.DefaultModelFile;
+        llm.contextSize = 2048;
+        llm.dontDestroyOnLoad = true;
+        character.llm = llm;
+
+        var rig = root.AddComponent<SafetyQARig>();
+        rig.ApplySceneProfile(sceneName);
+
+        root.SetActive(true);
+    }
+
+    static void EnsureEventSystem()
+    {
+        var es = Object.FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include);
+        if (es == null)
+        {
+            var go = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            var module = go.GetComponent<InputSystemUIInputModule>();
+            if (module != null) module.AssignDefaultActions();
+            return;
+        }
+
+        if (es.GetComponent<BaseInputModule>() == null)
+        {
+            var module = es.gameObject.AddComponent<InputSystemUIInputModule>();
+            module.AssignDefaultActions();
+        }
+        else if (es.GetComponent<BaseInputModule>() is InputSystemUIInputModule input && input.actionsAsset == null)
+        {
+            input.AssignDefaultActions();
+        }
+    }
+}
