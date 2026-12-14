@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/sence6/LevelSelect.unity
+    guid: 73d1b0b39b3d22e44a4af9a6943b3144
+  - enabled: 1
+    path: Assets/Scenes/sence6/sence6.unity
+    guid: 84c40eec7626933409c91907eaa39418
+  - enabled: 1
+    path: Assets/Scenes/sence6/sence6_1.unity
+    guid: 68c47cfe0c2ad4d4e96d7589d87c5ae3
+  - enabled: 1
+    path: Assets/Scenes/sence6/BandageDemo.unity
+    guid: 51278d804d02dd54cb2c06fc721b5bc3
+  - enabled: 1
+    path: Assets/Scenes/ClimbPole2.unity
+    guid: f55015c61582ea84296dd97fbd5f81ab
+  - enabled: 1
+    path: Assets/Scenes/Scene2/Scene2.unity
+    guid: e5ef52a4a35f37c4a83194973acddf4c
+  - enabled: 1
+    path: Assets/Scenes/Scene3/Scene3.unity
+    guid: 0ee4376ff462d9945b1b9580e11b9db8
+  - enabled: 1
+    path: Assets/Scenes/Sence4/Sence4.unity
+    guid: 56db989f5d2266e49a97a9f9c2943963
+  m_configObjects:
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

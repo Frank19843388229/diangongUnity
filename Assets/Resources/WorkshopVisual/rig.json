@@ -1,0 +1,46 @@
+{
+  "parts": [
+    {
+      "name": "legFar",
+      "left": 252,
+      "top": 444,
+      "right": 364,
+      "bottom": 1008
+    },
+    {
+      "name": "legNear",
+      "left": 264,
+      "top": 456,
+      "right": 430,
+      "bottom": 1037
+    },
+    {
+      "name": "torso",
+      "left": 282,
+      "top": 176,
+      "right": 441,
+      "bottom": 526
+    },
+    {
+      "name": "armFar",
+      "left": 270,
+      "top": 346,
+      "right": 314,
+      "bottom": 609
+    },
+    {
+      "name": "head",
+      "left": 289,
+      "top": 59,
+      "right": 420,
+      "bottom": 217
+    },
+    {
+      "name": "armNear",
+      "left": 302,
+      "top": 220,
+      "right": 441,
+      "bottom": 613
+    }
+  ]
+}

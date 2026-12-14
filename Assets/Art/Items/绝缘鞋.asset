@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 354e1bd54124fec408821ebd3f7ed4f4, type: 3}
+  m_Name: "\u7EDD\u7F18\u978B"
+  m_EditorClassIdentifier: Assembly-CSharp::TaskbarItemDefinition
+  itemName: "\u7EDD\u7F18\u978B_0"
+  icon: {fileID: -6071513972048093920, guid: 27b8a8b6ed4e2124880a8ff9bd37cbbc, type: 3}
+  countsTowardGate: 1
+  interaction: 0
+  outdoorOnly: 0
+  itemLocalPos: {x: 0, y: 0, z: -1}
+  itemLocalScale: {x: 0.2087, y: 0.3091, z: 1}
+  itemLocalRotZ: 0
+  slotSortingOrder: 0
+  visibleInsidePinkMask: 1
+  colliderSize: {x: 0, y: 0}
+  equipPointPath: Skeleton/LegNear/FootPoint
+  attachNodePath: Skeleton/LegNear
+  headHeightRatio: 0.92
+  headHorizontalRatio: 0.5
+  brimHeightRatio: 0.2
+  equipScale: {x: 0.4, y: 0.4, z: 1}
+  equipAngleZ: 0
+  equipOffset: {x: 0, y: 0}
+  bringToFront: 1
+  createChinStrap: 0
+  earPointPath: 
+  strapFrontLocal: {x: -7, y: -4, z: 0}
+  strapBackLocal: {x: 5.5, y: -3.5, z: 0}
+  strapThickness: 0.08
+  strapColor: {r: 0.051, g: 0.051, b: 0.071, a: 1}
+  strapGrowDuration: 1.2
+  collectedLabel: "\u5DF2\u62FF"
+  collectedTint: {r: 0.55, g: 1, b: 0.6, a: 0.85}
+  impactTrigger: 
+  addAirtightnessTest: 0
+  wornVariants:
+  - variantName: ShoeWorn_Near
+    icon: {fileID: 0}
+    localPos: {x: 0, y: 0, z: -1}
+    localScale: {x: 0.2087, y: 0.3091, z: 1}
+    localRotZ: 0
+    sortingOrder: 0
+    equipPointPath: Skeleton/LegNear/FootPoint
+    attachNodePath: Skeleton/LegNear
+    headHeightRatio: 0.92
+    headHorizontalRatio: 0.5
+    brimHeightRatio: 0
+    equipAngleZ: 0
+    equipOffset: {x: 0, y: 0}
+    bringToFront: 1
+  - variantName: ShoeWorn_Far
+    icon: {fileID: 0}
+    localPos: {x: 0, y: 0, z: -1}
+    localScale: {x: 0.2087, y: 0.3091, z: 1}
+    localRotZ: 0
+    sortingOrder: -3
+    equipPointPath: Skeleton/LegFar/FootPointFar
+    attachNodePath: Skeleton/LegFar
+    headHeightRatio: 0.92
+    headHorizontalRatio: 0.5
+    brimHeightRatio: 0
+    equipAngleZ: 0
+    equipOffset: {x: 0.18, y: 0.31}
+    bringToFront: 1

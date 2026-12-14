@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 354e1bd54124fec408821ebd3f7ed4f4, type: 3}
+  m_Name: "\u5B89\u5168\u5E26_\u7A7F\u6234"
+  m_EditorClassIdentifier: Assembly-CSharp::TaskbarItemDefinition
+  itemName: "\u5B89\u5168\u5E26_\u7A7F\u6234_0"
+  icon: {fileID: -2745866049882268639, guid: 0d165cca45738fe43a04a1242c916718, type: 3}
+  countsTowardGate: 0
+  interaction: 0
+  outdoorOnly: 1
+  itemLocalPos: {x: 0, y: 0, z: -1}
+  itemLocalScale: {x: 0.1352, y: 0.1313, z: 1}
+  itemLocalRotZ: 0
+  slotSortingOrder: 0
+  visibleInsidePinkMask: 1
+  colliderSize: {x: 0, y: 0}
+  equipPointPath: Skeleton/Body
+  attachNodePath: Skeleton/Body
+  headHeightRatio: 0.92
+  headHorizontalRatio: 0.5
+  brimHeightRatio: 0.5
+  equipScale: {x: 0.46593145, y: 0.46462482, z: 1.3182}
+  equipAngleZ: 0
+  equipOffset: {x: 0, y: 0.41}
+  bringToFront: 1
+  createChinStrap: 0
+  earPointPath: 
+  strapFrontLocal: {x: -7, y: -4, z: 0}
+  strapBackLocal: {x: 5.5, y: -3.5, z: 0}
+  strapThickness: 0.08
+  strapColor: {r: 0.051, g: 0.051, b: 0.071, a: 1}
+  strapGrowDuration: 1.2
+  collectedLabel: "\u5DF2\u62FF"
+  collectedTint: {r: 0.55, g: 1, b: 0.6, a: 0.85}
+  impactTrigger: 
+  wornVariants: []

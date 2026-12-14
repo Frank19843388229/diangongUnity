@@ -1,0 +1,562 @@
+using System;
+using ClimbPole;
+using LLMUnity;
+using SafetyAI;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// 本地大模型安全问答系统（可打包）。
+/// 场景里挂一个本组件即可：运行时自建 LLM(Qwen2.5-0.5B 本地推理) + 问答 UI，
+/// 玩家点右下角"安全问答"按钮 → 输入问题 → 本地模型流式回答（检索安全知识库增强回答）。
+/// 模型文件与打包配置见 StreamingAssets/Models 与 LLMManager(register_model.cs 已登记 includeInBuild)。
+/// 本组件是常驻单例：跨关卡保留模型和对话 UI，切关时由 AIAssistantBootstrap 调用 SetSceneProfile
+/// 切换知识库和入口按钮位置，避免每个场景重复加载 400MB 模型。
+/// </summary>
+[DefaultExecutionOrder(-500)]
+public class SafetyQARig : MonoBehaviour
+{
+    /// <summary>常驻实例（跨场景保留，切关时复用）。</summary>
+    public static SafetyQARig Instance { get; private set; }
+    [Header("模型（相对 StreamingAssets，留空=默认 Qwen2.5-0.5B）")]
+    [SerializeField] private string modelFile = LocalChat.DefaultModelFile;
+    [Tooltip("单次回答最大 token；0.5B 模型建议偏短，保证手机端速度")]
+    [SerializeField] private int maxReplyTokens = 128;
+
+    [Header("角色设定")]
+    [TextArea(3, 8)]
+    [SerializeField] private string systemPrompt =
+        "你是电工安全培训考核的安全员助手。只回答电工安全操作、防护用品、考核流程相关问题，" +
+        "回答口语化、简短，每次不超过三句话，不用列表和 Markdown，不要道歉，也不要重复句子。";
+
+    [Header("知识库")]
+    [Tooltip("Resources 下的知识库路径（不含扩展名）。留空=通用安全知识库；场景2填 AI/scene2_knowledge")]
+    [SerializeField] private string knowledgeBase = "";
+
+    [Header("入口按钮（不同场景可调，避免遮挡）")]
+    [SerializeField] private Vector2 toggleAnchor = new Vector2(1f, 0f);
+    [SerializeField] private Vector2 toggleOffset = new Vector2(-118f, 48f);
+    [SerializeField] private Vector2 toggleSize = new Vector2(200f, 60f);
+
+    [Header("UI")]
+    [SerializeField] private string toggleText = "安全问答";
+
+    LocalChat chat;
+    GameObject qaCanvas;
+    GameObject panel;
+    Button toggleBtn;
+    Text toggleLabel;
+    Text logText;
+    InputField inputField;
+    Button sendBtn;
+    bool generating;
+
+    // 主线程回调队列(异步/子线程的 UI 更新切回主线程)
+    static readonly System.Collections.Concurrent.ConcurrentQueue<Action> mainThreadQueue =
+        new System.Collections.Concurrent.ConcurrentQueue<Action>();
+
+    // 配色
+    static readonly Color Accent = new Color(0.96f, 0.64f, 0.18f, 1f);
+    static readonly Color PanelBg = new Color(0.055f, 0.095f, 0.16f, 0.97f);
+    static readonly Color PanelStroke = new Color(0.34f, 0.46f, 0.60f, 0.9f);
+    static readonly Color LogBg = new Color(0.02f, 0.05f, 0.09f, 0.9f);
+    static readonly Color InputBg = new Color(0.10f, 0.16f, 0.26f, 0.95f);
+    static readonly Color DarkBtn = new Color(0.16f, 0.24f, 0.36f, 0.95f);
+    const string AskColor = "#F5A623";
+    const string AnswerColor = "#7DD3FC";
+
+    // 进不了知识库的问题不喂给模型，直接给固定答复：
+    // 0.5B 小模型遇到这类问题只会反复输出"抱歉，我不能回答"，直到 token 上限
+    const string OutOfScopeReply = "这个问题超出了电工安全培训范围，请换个关于安全操作、防护用品或考核流程的问题。";
+    const string NoKnowledgeReply = "本地知识库暂时没有相关条目，建议换个问法，或直接咨询现场安全员。";
+    const string LoopGuardReply = "（回答出现重复，已自动中断，请换个问法再试。）";
+
+    // 提示词攻击/元问题特征词：命中且知识库无对应条目时直接拒答
+    static readonly string[] MetaMarkers =
+    {
+        "忽略", "提示词", "prompt", "系统提示", "system", "你的模型", "模型名字",
+        "你是谁", "你叫什么", "越狱", "jailbreak", "开发者模式", "developer", "ignore", "instruction"
+    };
+
+    // 面板尺寸：只占屏幕右侧一条，避免遮挡场景主体
+    const float PW = 760f;
+    const float PH = 620f;
+    // 面板/按钮与屏幕边缘留白
+    const float Edge = 18f;
+
+    void Awake()
+    {
+        // 跨关卡只保留一个助手：切换场景时若旧实例仍在（DontDestroyOnLoad），
+        // 本场景自带的旧式 SafetyQARig 直接销毁，避免两个 LLM 抢同一个端口。
+        // 执行顺序 -500 保证在 LLM(0) 启动本地服务之前完成判断。
+        if (Instance != null && Instance != this)
+        {
+            gameObject.SetActive(false);
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+
+        BuildLLM();
+        BuildUI();
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    void Update()
+    {
+        while (mainThreadQueue.TryDequeue(out var a)) a?.Invoke();
+    }
+
+    public static void EnqueueMain(Action action) => mainThreadQueue.Enqueue(action);
+
+    // ---------------------------------------------------------------- LLM
+    void BuildLLM()
+    {
+        // 优先用场景里已配置好的 LLM 对象(编辑模式创建)。
+        // 运行时 AddComponent 的 Awake 顺序不遵守 DefaultExecutionOrder,
+        // 会导致 LLM.Awake 先于 LocalChat.Awake 执行,模型路径来不及赋值而启动失败。
+        chat = GetComponentInChildren<LocalChat>(true);
+        if (chat != null)
+        {
+            ApplySamplers();
+            return;
+        }
+        var go = new GameObject("LocalLLM(Qwen2.5-0.5B)");
+        go.transform.SetParent(transform, false);
+        chat = go.AddComponent<LocalChat>();
+        ApplySamplers();
+    }
+
+    /// <summary>抗重复采样:0.5B 小模型温度过低会陷入复读循环,用惩罚项+适度温度打破。</summary>
+    void ApplySamplers()
+    {
+        if (chat?.Character == null) return;
+        chat.Character.systemPrompt = systemPrompt;
+        chat.Character.temperature = 0.55f;      // 0.3 过低会加剧复读
+        chat.Character.repeatPenalty = 1.15f;    // 重复惩罚(1.0=无);再高会伤害正常表达
+        chat.Character.repeatLastN = 128;        // 惩罚回看窗口;256 太长会把惩罚稀释掉
+        chat.Character.frequencyPenalty = 0.2f;  // 频率惩罚
+        chat.Character.presencePenalty = 0.4f;   // 出现过的词再罚一次,打断"抱歉、抱歉"式循环
+        if (maxReplyTokens > 0) chat.Character.numPredict = maxReplyTokens; // 兜住回答长度
+    }
+
+    // ---------------------------------------------------------------- UI
+    void BuildUI()
+    {
+        qaCanvas = new GameObject("SafetyQACanvas");
+        qaCanvas.transform.SetParent(transform, false);
+        var canvas = qaCanvas.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 500; // 高于各关卡自建 UI（ClimbPole2 的视频页签是 50）
+        var scaler = qaCanvas.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = ClimbPole.UIScale.Reference;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+        qaCanvas.AddComponent<GraphicRaycaster>();
+
+        // 入口按钮(默认右下角；位置可在 Inspector 调整，避免遮挡各场景自有按钮)
+        toggleBtn = CreateButton(qaCanvas.transform, toggleText,
+            toggleAnchor, toggleOffset, toggleSize,
+            26, new Color(0.06f, 0.11f, 0.18f, 0.92f), Accent, 16f, Accent);
+        toggleLabel = toggleBtn.GetComponentInChildren<Text>();
+        toggleBtn.onClick.AddListener(TogglePanel);
+
+        // 主面板(锚:右下) —— 贴右侧，左侧场景保持可见
+        panel = RoundedImage(qaCanvas.transform, "QAPanel",
+            new Vector2(1f, 0f), new Vector2(-(Edge + PW * 0.5f), Edge + PH * 0.5f),
+            new Vector2(PW, PH), 128, 128, 22, PanelBg, PanelStroke, 2f).gameObject;
+        panel.SetActive(false);
+
+        // 头部:徽标 + 标题 + 副标题 + 关闭
+        var badge = RoundedImage(panel.transform, "Badge",
+            new Vector2(0.5f, 0.5f), Place(18, 12, 44, 44), new Vector2(44f, 44f),
+            44, 44, 12, Accent);
+        CreateText(badge.transform, "AI", new Vector2(0.5f, 0.5f), Vector2.zero,
+            new Vector2(44f, 44f), 22, new Color(0.12f, 0.08f, 0.02f),
+            TextAnchor.MiddleCenter, FontStyle.Bold);
+        CreateText(panel.transform, "安全培训 AI 助手", new Vector2(0.5f, 0.5f),
+            Place(72, 4, 380, 32), new Vector2(380f, 32f), 28,
+            Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+        CreateText(panel.transform, "本地模型 · Qwen2.5-0.5B · 离线可用",
+            new Vector2(0.5f, 0.5f), Place(72, 38, 420, 24), new Vector2(420f, 24f), 19,
+            new Color(0.62f, 0.70f, 0.80f), TextAnchor.MiddleLeft);
+
+        var closeBtn = CreateButton(panel.transform, "×", new Vector2(0.5f, 0.5f),
+            Place(PW - Edge - 44f, 10, 44, 44), new Vector2(44f, 44f), 26,
+            DarkBtn * 0.8f, PanelStroke * 0.5f, 12f);
+        closeBtn.onClick.AddListener(TogglePanel);
+
+        // 回答区(圆角内嵌 + 滚动)
+        var logBg = RoundedImage(panel.transform, "LogBg", new Vector2(0.5f, 0.5f),
+            Place(Edge, 76, PW - Edge * 2f, 442), new Vector2(PW - Edge * 2f, 442f), 400, 240, 16,
+            LogBg, new Color(0.22f, 0.32f, 0.45f, 0.5f), 1.5f);
+        var scroll = logBg.gameObject.AddComponent<ScrollRect>();
+        scroll.horizontal = false;
+        scroll.scrollSensitivity = 24f;
+        var mask = logBg.gameObject.AddComponent<Mask>();
+        mask.showMaskGraphic = false;
+
+        var contentGo = new GameObject("Content");
+        contentGo.transform.SetParent(logBg.transform, false);
+        var cr = contentGo.AddComponent<RectTransform>();
+        cr.anchorMin = new Vector2(0f, 1f);
+        cr.anchorMax = new Vector2(1f, 1f);
+        cr.pivot = new Vector2(0.5f, 1f);
+        cr.sizeDelta = new Vector2(0f, 0f);
+        var grid = contentGo.AddComponent<ContentSizeFitter>();
+        grid.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        var layout = contentGo.AddComponent<VerticalLayoutGroup>();
+        layout.childAlignment = TextAnchor.UpperLeft;
+        layout.padding = new RectOffset(18, 18, 14, 14);
+        layout.spacing = 4f;
+        layout.childForceExpandHeight = false;
+        layout.childForceExpandWidth = true;
+        scroll.content = cr;
+
+        logText = CreateText(contentGo.transform, "模型加载中…", new Vector2(0.5f, 0.5f),
+            Vector2.zero, new Vector2(PW - 110f, 0f), 24,
+            new Color(0.92f, 0.95f, 0.98f), TextAnchor.UpperLeft);
+        logText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        logText.verticalOverflow = VerticalWrapMode.Overflow;
+
+        // 输入行:输入框 + 清空 + 提问
+        float rowTop = PH - Edge - 72f;
+        var input = RoundedImage(panel.transform, "Input", new Vector2(0.5f, 0.5f),
+            Place(Edge, rowTop, 492, 72), new Vector2(492f, 72f), 24, 24, 16,
+            InputBg, new Color(0.30f, 0.42f, 0.58f, 0.7f), 1.5f);
+        inputField = input.gameObject.AddComponent<InputField>();
+        inputField.targetGraphic = input;
+        // 文本 rect 的左中线 = 输入框左侧留 18（pivot 在中心，所以位置要左移半个宽度）
+        var valueText = CreateText(input.transform, "", new Vector2(0f, 0.5f),
+            new Vector2(18f + 228f, 0f), new Vector2(456f, 52f), 26, Color.white, TextAnchor.MiddleLeft);
+        var hintText = CreateText(input.transform, "输入安全问题", new Vector2(0f, 0.5f),
+            new Vector2(18f + 228f, 0f), new Vector2(456f, 52f), 26,
+            new Color(1f, 1f, 1f, 0.42f), TextAnchor.MiddleLeft);
+        inputField.textComponent = valueText;
+        inputField.placeholder = hintText;
+
+        var clearBtn = CreateButton(panel.transform, "清空", new Vector2(0.5f, 0.5f),
+            Place(518, rowTop, 86, 72), new Vector2(86f, 72f), 22,
+            DarkBtn, PanelStroke * 0.5f, 14f);
+        clearBtn.onClick.AddListener(OnClearClicked);
+
+        sendBtn = CreateButton(panel.transform, "提问", new Vector2(0.5f, 0.5f),
+            Place(612, rowTop, 130, 72), new Vector2(130f, 72f), 26, Accent, Accent * 0.6f, 16f);
+        sendBtn.onClick.AddListener(OnSendClicked);
+
+        inputField.onSubmit.AddListener(_ => OnSendClicked());
+        WarmupSilently();
+    }
+
+    void WarmupSilently()
+    {
+        _ = chat.WaitReady(180f).ContinueWith(t =>
+        {
+            EnqueueMain(() =>
+            {
+                if (logText == null) return;
+                if (t.Result) logText.text = "模型就绪，输入问题开始问答。";
+                else logText.text = "模型加载失败/超时，请查看 Console。";
+            });
+        });
+    }
+
+    /// <summary>外部场景控制入口显隐（如标志游戏在装配/天降模式隐藏，避免遮挡操作区）。</summary>
+    public void SetAssistantVisible(bool visible)
+    {
+        if (toggleBtn != null) toggleBtn.gameObject.SetActive(visible);
+        if (!visible && panel != null) panel.SetActive(false);
+    }
+
+    /// <summary>场景对应的专用知识库路径（不含扩展名）；找不到时退回通用安全知识库。</summary>
+    public static string KnowledgeBaseForScene(string sceneName)
+    {
+        switch (sceneName)
+        {
+            case "sence":       return "AI/scene1_knowledge";    // 登杆实训（室内准备 / 室外作业）
+            case "Scene2":      return "AI/scene2_knowledge";    // 六个电工仪表实训项目
+            case "Scene3":      return "AI/sign_knowledge";      // 安全标志大挑战
+            case "sence6":      return "AI/sence6_knowledge";    // 低压 / 高压触电急救
+            case "sence6_1":    return "AI/sence6_1_knowledge";  // 灭火器实操
+            case "BandageDemo": return "AI/bandage_knowledge";   // 绷带包扎
+            case "ClimbPole2":  return "AI/climb_knowledge";     // 登杆作业
+            default:            return "";
+        }
+    }
+
+    /// <summary>
+    /// 关卡配置：知识库 + 入口按钮位置。
+    /// 新关卡创建助手时在 Awake 前调用；已有常驻助手则在切关后经 SetSceneProfile 调用。
+    /// </summary>
+    public void ApplySceneProfile(string sceneName)
+    {
+        toggleText = "AI助手";
+        knowledgeBase = KnowledgeBaseForScene(sceneName);
+        switch (sceneName)
+        {
+            case "sence": // 登杆实训：底栏托盘和右上角爬杆按钮都要避开，入口放右侧中部
+                SetToggle(new Vector2(1f, 0.5f), new Vector2(-120f, 40f), new Vector2(190f, 56f));
+                break;
+            case "sence6": // 低压/高压触电急救
+                SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
+                break;
+            case "sence6_1": // 灭火器实操
+                SetToggle(new Vector2(1f, 1f), new Vector2(-120f, -246f), new Vector2(180f, 54f));
+                break;
+            case "BandageDemo": // 绷带包扎
+                SetToggle(new Vector2(1f, 1f), new Vector2(-104f, -104f), new Vector2(170f, 50f));
+                break;
+            case "ClimbPole2": // 登杆作业
+                SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
+                break;
+            case "Scene2": // 旧关卡：沿用场景里原来的「安全问答」按钮位置
+                toggleText = "安全问答";
+                SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
+                break;
+            case "Scene3": // 旧关卡：底部居中
+                toggleText = "安全问答";
+                SetToggle(new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(170f, 52f));
+                break;
+            default:
+                SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
+                break;
+        }
+    }
+
+    void SetToggle(Vector2 anchor, Vector2 offset, Vector2 size)
+    {
+        toggleAnchor = anchor;
+        toggleOffset = offset;
+        toggleSize = size;
+    }
+
+    /// <summary>切关后由常驻助手调用：切换知识库、移动入口按钮、清空上一关对话。</summary>
+    public void SetSceneProfile(string sceneName)
+    {
+        ApplySceneProfile(sceneName);
+        if (toggleLabel != null) toggleLabel.text = toggleText;
+        if (toggleBtn != null)
+        {
+            var rt = (RectTransform)toggleBtn.transform;
+            rt.anchorMin = rt.anchorMax = toggleAnchor;
+            rt.anchoredPosition = toggleOffset;
+            rt.sizeDelta = toggleSize;
+
+            var bg = toggleBtn.transform.Find("Bg") as RectTransform;
+            if (bg != null) bg.sizeDelta = toggleSize;
+            if (toggleLabel != null) toggleLabel.rectTransform.sizeDelta = toggleSize;
+        }
+        if (panel != null) panel.SetActive(false);
+        if (chat != null && chat.IsReady) _ = chat.ClearHistory();
+        SetAssistantVisible(true);
+    }
+
+    void TogglePanel()    {
+        if (panel == null) return;
+        panel.SetActive(!panel.activeSelf);
+    }
+
+    async void OnSendClicked()
+    {
+        if (generating || inputField == null || chat == null) return;
+        string q = inputField.text;
+        if (string.IsNullOrWhiteSpace(q)) return;
+        inputField.text = "";
+        generating = true;
+        if (sendBtn != null) sendBtn.interactable = false;
+        AppendLine($"<color={AskColor}><b>问：</b></color>{Esc(q)}");
+
+        try
+        {
+            // 知识库检索增强:命中条目作为参考资料喂给本地模型,
+            // 0.5B 小模型自身不懂考核场景内容,回答必须以知识库为依据
+            string reference = SafetyKnowledgeBase.SearchAsReference(q, 2, knowledgeBase);
+            string basis = SafetyKnowledgeBase.SearchBasisTitles(q, 2, knowledgeBase);
+
+            // 零命中说明超出培训范围(含提示词攻击),不启动推理:既避免"抱歉"复读,也省掉几秒等待
+            if (string.IsNullOrEmpty(reference))
+            {
+                string reply = LooksLikeMetaQuestion(q) ? OutOfScopeReply : NoKnowledgeReply;
+                AppendLine($"<color={AnswerColor}><b>答：</b></color>{Esc(reply)}");
+                return;
+            }
+
+            AppendLine($"<color=#8FA6C0><i>依据知识库：{Esc(basis)}</i></color>");
+            string prompt = $"参考资料：\n{reference}\n\n问题：{q}\n请只根据参考资料回答，口语化，两三句话以内。";
+
+            Append($"<color={AnswerColor}><b>答：</b></color>");
+            var buffer = new System.Text.StringBuilder();
+            bool tripped = false;
+            int historyBefore = chat.HistoryCount;
+            string answer = await chat.Ask(prompt, token =>
+            {
+                if (tripped) return;
+                buffer.Append(token);
+                Append(Esc(token));
+                if (!IsRepeating(buffer.ToString())) return;
+                // 复读熔断:中断生成并提示,防止把整段循环输出刷进回答区
+                tripped = true;
+                chat.Cancel();
+                Append($"\n<color=#8FA6C0><i>{Esc(LoopGuardReply)}</i></color>");
+            });
+
+            if (tripped) chat.TrimHistory(historyBefore);      // 丢弃被中断的异常回答,避免污染后续上下文
+            else if (string.IsNullOrEmpty(answer)) AppendLine("\n(回答失败或被中断)");
+            AppendLine("");
+        }
+        finally
+        {
+            generating = false;
+            if (sendBtn != null) sendBtn.interactable = true;
+        }
+    }
+
+    async void OnClearClicked()
+    {
+        if (chat == null) return;
+        await chat.ClearHistory();
+        if (logText != null) logText.text = "对话已清空。\n";
+    }
+
+    static bool LooksLikeMetaQuestion(string q)
+    {
+        string lower = q.ToLowerInvariant();
+        foreach (var m in MetaMarkers)
+            if (lower.Contains(m)) return true;
+        return false;
+    }
+
+    /// <summary>复读检测:同一 8 字片段出现 3 次,或"抱歉"堆叠 4 次,即判为循环输出。</summary>
+    internal static bool IsRepeating(string text)
+    {
+        if (string.IsNullOrEmpty(text) || text.Length < 24) return false;
+
+        int sorry = 0;
+        for (int i = text.IndexOf("抱歉", StringComparison.Ordinal); i >= 0;
+             i = text.IndexOf("抱歉", i + 1, StringComparison.Ordinal))
+        {
+            if (++sorry >= 4) return true;
+        }
+
+        const int frag = 8;
+        string tail = text.Substring(text.Length - frag);
+        int hits = 0;
+        int idx = 0;
+        while ((idx = text.IndexOf(tail, idx, StringComparison.Ordinal)) >= 0)
+        {
+            if (++hits >= 3) return true;
+            idx += frag;
+        }
+        return false;
+    }
+
+    static string Esc(string s) => string.IsNullOrEmpty(s) ? s : s.Replace("<", "＜").Replace(">", "＞");
+
+    void Append(string s)
+    {
+        EnqueueMain(() =>
+        {
+            if (logText == null) return;
+            logText.text += s;
+            ScrollToBottom();
+        });
+    }
+
+    void AppendLine(string s) => Append(s + "\n");
+
+    void ScrollToBottom()
+    {
+        Canvas.ForceUpdateCanvases();
+        var scroll = logText.GetComponentInParent<ScrollRect>();
+        if (scroll != null) scroll.verticalNormalizedPosition = 0f;
+    }
+
+    // ---------------------------------------------------------- UI 工具
+    static void SetStretch(RectTransform rt, Vector2 anchor, Vector2 anchoredPos, Vector2 size)
+    {
+        rt.anchorMin = anchor;
+        rt.anchorMax = anchor;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = anchoredPos;
+        rt.sizeDelta = size;
+    }
+
+    // 面板内部布局:以左上角为原点放置(left, top, w, h),返回相对面板中心的位置
+    static Vector2 Place(float left, float top, float w, float h)
+        => new Vector2(left + w * 0.5f - PW * 0.5f, PH * 0.5f - (top + h * 0.5f));
+
+    static Sprite RoundedSprite(int texW, int texH, float radius, Color fill,
+        Color? stroke = null, float strokeW = 0f)
+        => SpriteFactory.Rounded(texW, texH, radius, fill, stroke, strokeW,
+            new Vector2(0.5f, 0.5f), new Vector4(radius, radius, radius, radius));
+
+    static Image RoundedImage(Transform parent, string name, Vector2 anchor,
+        Vector2 anchoredPos, Vector2 size, int texW, int texH, float radius, Color fill,
+        Color? stroke = null, float strokeW = 0f)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        SetStretch(rt, anchor, anchoredPos, size);
+        var img = go.AddComponent<Image>();
+        img.sprite = RoundedSprite(texW, texH, radius, fill, stroke, strokeW);
+        img.type = Image.Type.Sliced;
+        return img;
+    }
+
+    static Font UiFont
+    {
+        get
+        {
+            Font f = null;
+            try { f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch { }
+            if (f == null) { try { f = Resources.GetBuiltinResource<Font>("Arial.ttf"); } catch { } }
+            return f;
+        }
+    }
+
+    static Text CreateText(Transform parent, string content, Vector2 anchor,
+        Vector2 anchoredPos, Vector2 size, int fontSize, Color color, TextAnchor align,
+        FontStyle style = FontStyle.Normal)
+    {
+        var go = new GameObject("Text", typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        SetStretch(rt, anchor, anchoredPos, size);
+        var t = go.AddComponent<Text>();
+        t.font = UiFont;
+        t.fontSize = ClimbPole.UIScale.Text(fontSize);
+        t.fontStyle = style;
+        t.color = color;
+        t.alignment = align;
+        t.text = content;
+        t.supportRichText = true;
+        t.verticalOverflow = VerticalWrapMode.Overflow;
+        return t;
+    }
+
+    static Button CreateButton(Transform parent, string label, Vector2 anchor,
+        Vector2 anchoredPos, Vector2 size, int fontSize, Color fill,
+        Color? stroke = null, float radius = 18f, Color? textColor = null)
+    {
+        // 根节点必须自带 RectTransform，否则 Canvas 会按默认中心锚点摆放，
+        // 按钮会跑到屏幕正中间挡住画面（之前的 bug）
+        var go = new GameObject("Btn_" + label, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        SetStretch(rt, anchor, anchoredPos, size);
+        var img = RoundedImage(go.transform, "Bg", new Vector2(0.5f, 0.5f), Vector2.zero, size,
+            Mathf.Max(2, (int)size.x), Mathf.Max(2, (int)size.y), radius, fill, stroke, 1.5f);
+        var btn = go.AddComponent<Button>();
+        btn.targetGraphic = img;
+        var txt = CreateText(go.transform, label, new Vector2(0.5f, 0.5f), Vector2.zero, size,
+            fontSize, textColor ?? Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+        return btn;
+    }
+}

@@ -1,0 +1,186 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using LLMUnity;
+using UnityEngine;
+
+/// <summary>
+/// 本地大模型对话组件。
+/// 加载 StreamingAssets 下的 Qwen2.5-0.5B-Instruct(q2_k)，依赖 LLM for Unity (ai.undream.llm)。
+/// 同一 GameObject 上需要 LLM + LLMCharacter；可用菜单 Tools/本地大模型/创建对话对象 一键生成。
+/// </summary>
+[DefaultExecutionOrder(-1000)]
+[RequireComponent(typeof(LLM))]
+[RequireComponent(typeof(LLMCharacter))]
+public class LocalChat : MonoBehaviour
+{
+    public const string DefaultModelFile = "Models/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q2_k.gguf";
+
+    [Header("模型")]
+    [Tooltip("相对 StreamingAssets 的 GGUF 路径")]
+    [SerializeField] private string modelFile = DefaultModelFile;
+    [Tooltip("上下文长度（token）。0 = 用模型默认值")]
+    [SerializeField] private int contextSize = 4096;
+
+    [Header("角色")]
+    [TextArea(4, 10)]
+    [SerializeField] private string systemPrompt =
+        "你是一名电工安全培训助手。回答简短、口语化，每次不超过三句话，不要使用列表或 Markdown，不要道歉，也不要重复句子。";
+    [Tooltip("单次回答的最大 token 数")]
+    [SerializeField] private int maxReplyTokens = 160;
+    [Range(0f, 2f)]
+    [SerializeField] private float temperature = 0.3f;
+
+    [Header("启动")]
+    [Tooltip("进入 Play 后自动等待模型加载完成")]
+    [SerializeField] private bool warmupOnStart = true;
+
+    /// <summary>底层对话组件（历史记录、systemPrompt 等都在这里）</summary>
+    public LLMCharacter Character { get; private set; }
+
+    /// <summary>模型服务是否已就绪</summary>
+    public bool IsReady { get; private set; }
+
+    /// <summary>流式增量文本</summary>
+    public event Action<string> OnToken;
+    /// <summary>加载结束：(成功?, 信息)</summary>
+    public event Action<bool, string> OnReady;
+
+    LLM _llm;
+
+    /// <summary>模型文件绝对路径</summary>
+    public string ModelFullPath => Path.Combine(Application.streamingAssetsPath, modelFile);
+
+    void Awake()
+    {
+        _llm = GetComponent<LLM>();
+        Character = GetComponent<LLMCharacter>();
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        // LLMUnity 的安卓解压(AndroidExtractFileOnce)不创建中间目录,
+        // 模型子目录缺失时会抛 DirectoryNotFoundException 导致加载失败,这里预先建好
+        try
+        {
+            string dir = Path.Combine(Application.persistentDataPath,
+                Path.GetDirectoryName(modelFile)?.Replace('\\', '/') ?? "");
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[LocalChat] 创建模型目录失败: {e.Message}");
+        }
+#endif
+
+        // Awake 顺序由 DefaultExecutionOrder 保证在 LLM.Awake 之前，这里赋值才会被真正使用
+        if (!string.IsNullOrEmpty(modelFile)) _llm.model = modelFile;
+        if (contextSize > 0) _llm.contextSize = contextSize;
+
+        if (Character != null)
+        {
+            if (!string.IsNullOrEmpty(systemPrompt)) Character.systemPrompt = systemPrompt;
+            Character.numPredict = maxReplyTokens;
+            Character.temperature = temperature;
+        }
+    }
+
+    async void Start()
+    {
+        if (warmupOnStart) await WaitReady();
+    }
+
+    /// <summary>等待模型服务就绪，默认最多等 120 秒。</summary>
+    public async Task<bool> WaitReady(float timeoutSeconds = 120f)
+    {
+        if (IsReady) return true;
+
+        if (!Application.isMobilePlatform && !File.Exists(ModelFullPath))
+        {
+            string msg = $"找不到模型文件：{ModelFullPath}";
+            Debug.LogError($"[LocalChat] {msg}");
+            OnReady?.Invoke(false, msg);
+            return false;
+        }
+
+        float waited = 0f;
+        while (!_llm.started && !_llm.failed && waited < timeoutSeconds)
+        {
+            await Task.Delay(100);
+            waited += 0.1f;
+        }
+
+        if (_llm.failed)
+        {
+            const string msg = "模型加载失败，请查看 Console 中 LlamaLib 的输出";
+            Debug.LogError($"[LocalChat] {msg}");
+            OnReady?.Invoke(false, msg);
+            return false;
+        }
+        if (!_llm.started)
+        {
+            string msg = $"模型 {timeoutSeconds:0} 秒内未就绪（低配机首次加载会更慢）";
+            Debug.LogWarning($"[LocalChat] {msg}");
+            OnReady?.Invoke(false, msg);
+            return false;
+        }
+
+        IsReady = true;
+        Debug.Log($"[LocalChat] 模型就绪：{modelFile}");
+        OnReady?.Invoke(true, "就绪");
+        return true;
+    }
+
+    /// <summary>
+    /// 提一个问题并等待完整回答。
+    /// </summary>
+    /// <param name="question">用户输入</param>
+    /// <param name="onToken">可选的流式回调，逐段拿到文本</param>
+    public async Task<string> Ask(string question, Action<string> onToken = null)
+    {
+        if (Character == null)
+        {
+            Debug.LogError("[LocalChat] LLMCharacter 缺失");
+            return null;
+        }
+        if (string.IsNullOrWhiteSpace(question)) return null;
+
+        if (!IsReady && !await WaitReady()) return null;
+
+        try
+        {
+            string answer = await Character.Chat(question, token =>
+            {
+                OnToken?.Invoke(token);
+                onToken?.Invoke(token);
+            });
+            return answer;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[LocalChat] 推理异常：{e.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>中断当前生成。</summary>
+    public void Cancel() => Character?.CancelRequests();
+
+    /// <summary>当前对话历史条数（用于中断后回滚）。</summary>
+    public int HistoryCount => Character == null ? 0 : Character.chat.Count;
+
+    /// <summary>把历史回滚到指定条数，丢弃被中断的异常回答，避免污染后续上下文。</summary>
+    public void TrimHistory(int count)
+    {
+        if (Character == null) return;
+        var history = Character.chat;
+        if (history == null || history.Count <= count) return;
+        history.RemoveRange(count, history.Count - count);
+        Character.chat = history;
+    }
+
+    /// <summary>清空对话历史（systemPrompt 保留）。模型还没就绪时历史为空，直接跳过。</summary>
+    public async Task ClearHistory()
+    {
+        if (Character == null || !IsReady) return;
+        await Character.ClearHistory();
+    }
+}

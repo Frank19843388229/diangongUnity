@@ -1,0 +1,641 @@
+<presentation id="AmsVsjUpoleLdjdM37OcFuTrnMg" xmlns="https://www.larkoffice.com/sml/2.0" width="960" height="540">
+  <title>电工实操仿真实训系统 · 场景效果图集</title>
+  <theme>
+    <textStyles>
+      <headline fontColor="rgba(31, 35, 41, 1)"/>
+      <sub-headline fontColor="rgba(31, 35, 41, 1)"/>
+      <body fontColor="rgba(31, 35, 41, 1)"/>
+      <caption fontColor="rgba(155, 158, 162, 1)" fontSize="14"/>
+    </textStyles>
+  </theme>
+  <slide id="pcc">
+    <style>
+      <fill id="fcc">
+        <fillColor color="rgba(28, 69, 116, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="60" height="6" topLeftX="120" topLeftY="196" presetHandlers="0" type="rect" id="bXx">
+        <fill>
+          <fillColor color="rgba(214, 110, 34, 1)"/>
+        </fill>
+        <content fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)"/>
+      </shape>
+      <shape width="720" height="64" topLeftX="120" topLeftY="220" type="text" id="bXz">
+        <content textType="title" fontSize="40" fontFamily="思源黑体" color="rgba(255, 255, 255, 1)" bold="true" textAlign="left" wrap="false">
+          <p>电工实操仿真实训系统</p>
+        </content>
+      </shape>
+      <shape width="720" height="32" topLeftX="120" topLeftY="300" type="text" id="bXc">
+        <content textType="sub-headline" fontSize="20" fontFamily="思源黑体" color="rgba(210, 222, 235, 1)" bold="true" textAlign="left" wrap="false">
+          <p>场景与关卡界面效果图集</p>
+        </content>
+      </shape>
+      <shape width="720" height="24" topLeftX="120" topLeftY="470" type="text" id="bXA">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(170, 190, 210, 1)" textAlign="left">
+          <p>覆盖登杆作业、仪表测量、标志辨识、隐患排查、急救消防与包扎实训</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bXC">
+      <content>
+        <p>本图集汇总电工实操仿真实训系统各业务场景与关卡的实际运行界面效果，按实训模块依次呈现，供评审展示。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcH">
+    <style>
+      <fill id="fcH">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bXa">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>急救消防实训 · 关卡选择入口</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bXR">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 01</p>
+        </content>
+      </shape>
+      <line id="bXG" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bXh" src="KhVdb5fqXoA5sFxjYrMceJmvnHc" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bXV">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>系统首页并列触电急救、灭火器实操、绷带包扎三张实训卡片，点击进入对应模块。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bXt">
+      <content>
+        <p>本页为急救消防实训的关卡选择入口，页面并列三张实训卡片，分别对应触电急救演练、灭火器实操和绷带包扎，学员点击卡片即可进入对应场景。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcw">
+    <style>
+      <fill id="fcw">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bXJ">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>登杆作业实训 · 室内准备</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bXp">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 02</p>
+        </content>
+      </shape>
+      <line id="bXS" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bXr" src="Hi2Abo2IOova10x4RtMch1N8nSc" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bXT">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>登杆前的室内准备环节，按任务卡穿戴安全帽等防护装备，底栏列出装备领取与穿戴状态。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bXH">
+      <content>
+        <p>登杆作业实训先进入室内准备环节，任务提示穿戴安全帽等防护用品，学员从装备托盘将防护用具穿戴到工人身上，底栏实时显示安全帽、绝缘手套、绝缘鞋、脚扣、安全带等装备的状态。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcK">
+    <style>
+      <fill id="fcK">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bDi">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>登杆作业实训 · 室外电杆作业</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bDM">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 02</p>
+        </content>
+      </shape>
+      <line id="bDQ" startX="60" startY="88" endX="900.0011904753469" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bDl" src="QkqDbG9rGoFb44xv1O3cALYHnOe" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bDe">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>防护装备齐备后进入室外电杆作业区，在电杆旁完成爬杆前的站位与装备确认，就绪后点击右上角爬杆按钮开始登杆。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bDI">
+      <content>
+        <p>完成室内防护装备穿戴后，学员转场到室外电杆作业区，画面呈现电杆、草地与蓝天环境，工人在电杆旁就位，底栏列出脚扣、安全带、围杆带、安全绳等装备的齐备状态，确认就绪后点击右上角爬杆按钮开始登杆作业。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcf">
+    <style>
+      <fill id="fcf">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bDs">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>电工仪表测量 · 关卡总览</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bsg">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 03</p>
+        </content>
+      </shape>
+      <line id="bsY" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bsK" src="FHLYbgz8Zo372exQwmFcDlLknqe" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bDX">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>测量模块整体关卡排布，覆盖插座、漏电保护、回路判断及多类电工仪表与电路。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bXU">
+      <content>
+        <p>电工仪表测量模块总览，场景内排布插座验电、漏电保护、交直流回路判断，以及漏电保护测试仪、数字万用表、指针万用表等器材，下方分设六个测量子关。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcm">
+    <style>
+      <fill id="fcm">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bDD">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>插座验电检查</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bDU">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 03 · 仪表测量</p>
+        </content>
+      </shape>
+      <line id="bDN" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bDZ" src="GRwGbKYdNoMW76xuzNhcJe4znAd" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bDV">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>对电源插座面板进行验电检查，确认插孔与带电状态。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bXw">
+      <content>
+        <p>第一子关为插座验电检查，学员对照插座面板确认插孔形态与带电情况，完成验电判断。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pca">
+    <style>
+      <fill id="fca">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bDT">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>漏电保护测试</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bDH">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 03 · 仪表测量</p>
+        </content>
+      </shape>
+      <line id="bDJ" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bDS" src="Cco7bNvL0omUxgxKWfZcI5Knnng" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bDr">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>操作漏电保护器与漏电保护测试仪，测试漏电动作特性。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bXo">
+      <content>
+        <p>第二子关为漏电保护测试，学员配合漏电保护器与漏电保护测试仪，检验漏电保护的动作特性。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pce">
+    <style>
+      <fill id="fce">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bDt">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>数字万用表通断测量</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bDa">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 03 · 仪表测量</p>
+        </content>
+      </shape>
+      <line id="bDR" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bDG" src="B6zEbQLuyo23yfxV5PScyVvCnVg" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bDh">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>使用数字万用表测量线路通断，依据蜂鸣与读数判断导通。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bXQ">
+      <content>
+        <p>第三子关为数字万用表通断测量，学员使用数字万用表测量线路通断，结合蜂鸣提示与读数判断回路是否导通。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcG">
+    <style>
+      <fill id="fcG">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bDC">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>指针万用表电压测量</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bDx">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 03 · 仪表测量</p>
+        </content>
+      </shape>
+      <line id="bDp" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bDc" src="S4dUbZwoCoAr9LxQyNJckTiZnkc" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bDA">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>使用指针万用表测量电压，读取表盘指针指示值。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bXl">
+      <content>
+        <p>第四子关为指针万用表电压测量，学员使用指针万用表测量交流或直流电压，读取表盘上的指针指示值。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcZ">
+    <style>
+      <fill id="fcZ">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bDf">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>兆欧表使用前检查</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bDO">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 03 · 仪表测量</p>
+        </content>
+      </shape>
+      <line id="bDy" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bDz" src="GXWfbSjG0oa1UKxoh7lcm9sKn2G" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bDP">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>使用兆欧表进行使用前的开路与短路检查。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bXY">
+      <content>
+        <p>第五子关为兆欧表使用前检查，学员在测量绝缘电阻前，先对兆欧表做开路与短路检查，确认仪表处于可用状态。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pci">
+    <style>
+      <fill id="fci">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bDv">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>接地电阻测试</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bDw">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 03 · 仪表测量</p>
+        </content>
+      </shape>
+      <line id="bDn" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bDo" src="EQYrbyx7uoorgdxRikbcPCpMn9d" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bDL">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>使用接地电阻测试仪测量接地装置的接地电阻。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bsD">
+      <content>
+        <p>第六子关为接地电阻测试，学员使用接地电阻测试仪测量接地装置的接地电阻，判断接地是否合格。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pct">
+    <style>
+      <fill id="fct">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bsa">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>安全标志辨识 · 主菜单</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bsR">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 04</p>
+        </content>
+      </shape>
+      <line id="bsG" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bsh" src="VtsQb0It7oyboVxLCWIcxI2Xn5f" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bsS">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>安全标志大挑战提供标志抢答、工位装配、天降特训三种玩法，覆盖 139 个国标标志。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bst">
+      <content>
+        <p>安全标志辨识模块主菜单，主题为安全标志大挑战，提供标志抢答、工位装配、天降特训三种玩法，覆盖 139 个国家标准标志，同时支持点按、鼠标与键盘操作。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcS">
+    <style>
+      <fill id="fcS">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bsc">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>安全标志辨识 · 标志抢答</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bsr">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 04 · 标志辨识</p>
+        </content>
+      </shape>
+      <line id="bsT" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bsH" src="ZmUTbBvdworw5pxiL9tcXguxnVf" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bsJ">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>限时四选一抢答，顶部显示题号、得分与倒计时。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bsp">
+      <content>
+        <p>标志抢答模式为限时四选一，顶部显示当前题号、累计得分与倒计时，学员根据给出的安全标志从四个含义选项中选出正确答案。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pch">
+    <style>
+      <fill id="fch">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bsC">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>安全标志辨识 · 工位装配</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bsx">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 04 · 标志辨识</p>
+        </content>
+      </shape>
+      <line id="bsz" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bsP" src="HZE0b8cyio6MtkxhrY0chdREnRc" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bsf">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>按检修情境从标志架挑选合适标志挂入工位槽，提交后给出评价与解析。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bsA">
+      <content>
+        <p>工位装配模式给出具体检修情境，学员从标志架中挑选合适的安全标志挂入工位标志槽，提交装配后系统给出评价、得分以及选型依据解析。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcI">
+    <style>
+      <fill id="fcI">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bso">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>现场隐患排查</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bsL">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 05</p>
+        </content>
+      </shape>
+      <line id="bsO" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bsy" src="OCo6bDNxnotNYjxtdQFczBc8n3b" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bsw">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>在仿真人、配电柜与工作台周边辨识着装与线路隐患，提交后隐患判分。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bsn">
+      <content>
+        <p>现场隐患排查场景中，学员围绕仿真人、配电柜和多孔工作台，辨识着装佩戴、线路敷设等方面的隐患，完成排查后通过隐患判分按钮提交评分。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcg">
+    <style>
+      <fill id="fcg">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bsB">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>触电急救演练 · 低压应急处置</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bsq">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 06</p>
+        </content>
+      </shape>
+      <line id="bsd" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bsE" src="GvjwbGcukoyLWMxZzJ8crMznnHc" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bsm">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>先操作漏电保护器切断电源，再借助绝缘木棒脱离带电体，严禁徒手接触伤者。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bsv">
+      <content>
+        <p>触电急救演练低压应急处置开场，首要任务是切断电源，学员点击漏电保护器闸柄拉闸，切勿徒手接触伤者或导线；画面提供绝缘木棒，用于使伤者脱离带电体，场景可切换高压情境。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcs">
+    <style>
+      <fill id="fcs">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bsi">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>灭火器选型实操</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bsM">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 07</p>
+        </content>
+      </shape>
+      <line id="bsQ" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bsl" src="AGd2bdmlyoj4SaxI7vZcYYSanSd" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bse">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>五个真实火场轮换，从五类灭火器中按燃烧物与带电情况选型，选错说明原因并扣分。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bsI">
+      <content>
+        <p>灭火器选型实训开场说明，五个真实火场依次轮换，学员从干粉、二氧化碳、水基型、泡沫、金属五类灭火器中，根据燃烧物类型和是否带电选型；选错会说明不能使用的原因并扣分，五轮结束后按总分评级并附选型对照表。</p>
+      </content>
+    </note>
+  </slide>
+  <slide id="pcq">
+    <style>
+      <fill id="fcq">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="620" height="42" topLeftX="60" topLeftY="34" type="text" id="bDB">
+        <content textType="title" fontSize="28" fontFamily="思源黑体" color="rgba(28, 69, 116, 1)" bold="true" textAlign="left" wrap="false">
+          <p>绷带包扎 · 前臂螺旋反折</p>
+        </content>
+      </shape>
+      <shape width="220" height="28" topLeftX="680" topLeftY="40" type="text" id="bDq">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="right" wrap="false">
+          <p>模块 08</p>
+        </content>
+      </shape>
+      <line id="bDd" startX="60" startY="88" endX="900.0005952378843" endY="88">
+        <border color="rgba(226, 230, 236, 1)" width="1"/>
+      </line>
+      <img id="bDE" src="WXFcbiiMNoRFHixCzzhcsAX3nne" width="720" height="405" topLeftX="120" topLeftY="104">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="720" height="22" topLeftX="120" topLeftY="514" type="text" id="bDm">
+        <content textType="caption" fontSize="14" fontFamily="思源黑体" color="rgba(120, 128, 138, 1)" textAlign="center" wrap="false">
+          <p>前臂模型第一关，拖拽绷带卷沿前臂缠绕固定。</p>
+        </content>
+      </shape>
+    </data>
+    <note id="bsF">
+      <content>
+        <p>绷带包扎模块第一关为前臂螺旋反折包扎，画面给出前臂模型与绷带卷，学员拖拽绷带沿前臂螺旋缠绕并固定，完成包扎操作。</p>
+      </content>
+    </note>
+  </slide>
+</presentation>

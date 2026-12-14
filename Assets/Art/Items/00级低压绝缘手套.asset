@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 354e1bd54124fec408821ebd3f7ed4f4, type: 3}
+  m_Name: "00\u7EA7\u4F4E\u538B\u7EDD\u7F18\u624B\u5957"
+  m_EditorClassIdentifier: Assembly-CSharp::TaskbarItemDefinition
+  itemName: "00\u7EA7\u4F4E\u538B\u7EDD\u7F18\u624B\u5957_0"
+  icon: {fileID: 2331786724042402841, guid: 8eec78ccda37597448ab294fa488fd26, type: 3}
+  countsTowardGate: 1
+  interaction: 0
+  outdoorOnly: 0
+  itemLocalPos: {x: -0.0185, y: -0.1222, z: -1}
+  itemLocalScale: {x: 0.1011, y: -0.0887, z: 0.7586}
+  itemLocalRotZ: 0
+  slotSortingOrder: 0
+  visibleInsidePinkMask: 1
+  colliderSize: {x: 0, y: 0}
+  equipPointPath: Skeleton/Body/ArmNear/HandPoint
+  attachNodePath: Skeleton/Body/ArmNear
+  headHeightRatio: 0.92
+  headHorizontalRatio: 0.319
+  brimHeightRatio: 0.5
+  equipScale: {x: 0.155, y: -0.143, z: 1}
+  equipAngleZ: 0
+  equipOffset: {x: 0, y: 0}
+  bringToFront: 1
+  createChinStrap: 0
+  earPointPath: 
+  strapFrontLocal: {x: -7, y: -4, z: 0}
+  strapBackLocal: {x: 5.5, y: -3.5, z: 0}
+  strapThickness: 0.08
+  strapColor: {r: 0.051, g: 0.051, b: 0.071, a: 1}
+  strapGrowDuration: 1.2
+  collectedLabel: "\u5DF2\u62FF"
+  collectedTint: {r: 0.55, g: 1, b: 0.6, a: 0.85}
+  impactTrigger: 
+  addAirtightnessTest: 1
+  wornVariants:
+  - variantName: GloveWorn_Near
+    icon: {fileID: 0}
+    localPos: {x: -0.0185, y: -0.1222, z: -1}
+    localScale: {x: 0.1011, y: -0.0887, z: 0.7586}
+    localRotZ: 0
+    sortingOrder: 0
+    equipPointPath: Skeleton/Body/ArmNear/HandPoint
+    attachNodePath: Skeleton/Body/ArmNear
+    headHeightRatio: 0.92
+    headHorizontalRatio: 0.319
+    brimHeightRatio: 0.5
+    equipAngleZ: 0
+    equipOffset: {x: -0.06, y: 0.09}
+    bringToFront: 1
+  - variantName: GloveWorn_Far
+    icon: {fileID: 0}
+    localPos: {x: -0.0185, y: -0.1222, z: -1}
+    localScale: {x: 0.1011, y: -0.0887, z: 0.7586}
+    localRotZ: 0
+    sortingOrder: -4
+    equipPointPath: Skeleton/Body/ArmFar/HandPointFar
+    attachNodePath: Skeleton/Body/ArmFar
+    headHeightRatio: 0.92
+    headHorizontalRatio: 0.319
+    brimHeightRatio: 0.5
+    equipAngleZ: 0
+    equipOffset: {x: 0.02, y: 0.14}
+    bringToFront: 1

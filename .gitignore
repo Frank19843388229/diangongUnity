@@ -1,0 +1,72 @@
+# ---------------------------------------------------------------
+# Unity 生成目录（可重新生成，不入库）
+# ---------------------------------------------------------------
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/[Aa]ssets/[Aa]ssetStoreTools*
+/[Aa]ssets/[Pp]lugins/[Ee]ditor/JetBrains*
+
+# ---------------------------------------------------------------
+# IDE / 工程文件
+# ---------------------------------------------------------------
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# ---------------------------------------------------------------
+# 系统文件
+# ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------
+# 本项目：本地备份、截图、临时素材、依赖缓存
+# ---------------------------------------------------------------
+/Backups/
+/Screenshots/
+/node_modules/
+/llm_cache/
+/ai_models/
+/vibe_images/
+/LLMUnityBuild/
+/.workbuddy/
+/.workbuddy-ai/
+/.trae/
+/.utmp/
+/.creative-design/
+/.dsh-office-*/
+/.bili_hash_index.json
+/ucmds.json
+/package.json
+/pnpm-lock.yaml
+/AgentScripts/
+
+# ---------------------------------------------------------------
+# 打包产物
+# ---------------------------------------------------------------
+*.apk
+*.aab
+*.unitypackage
+*.keystore
+*.jks
