@@ -1,0 +1,69 @@
+# 电工实操仿真实训
+
+基于 Unity 的低压电工实训仿真系统，包含 7 个实训关卡、运行时生成的界面与本地大模型安全问答。
+
+## 环境
+
+- Unity **6000.6.3f1**（Unity 6.3）
+- 渲染管线：Built-in
+- 目标平台：Windows / Android（ARM64）
+
+## 打开工程
+
+```bash
+git clone https://github.com/Frank19843388229/diangongUnity.git
+cd diangongUnity
+```
+
+大文件（模型、视频、原生推理库）使用 **Git LFS**，clone 前请先安装：
+
+```bash
+git lfs install
+git lfs pull
+```
+
+然后用 Unity Hub 以 6000.6.3f1 打开工程。首次导入约需几分钟。
+
+## 关卡
+
+启动场景为 `Assets/Scenes/sence6/LevelSelect.unity`（关卡大厅），关卡清单在
+`Assets/Scripts/Scene/Sence6LevelSelect.cs` 的 `BuiltInLevels()` 中维护。
+
+| # | 关卡 | 场景 |
+|---|---|---|
+| 01 | 视频实操考核（科目一安全用具选择） | `ClimbPole2` |
+| 02 | 电工仪表测量 | `Scene2` |
+| 03 | 安全标志辨识 | `Scene3` |
+| 04 | 现场隐患排查 | `Sence4` |
+| 05 | 触电急救演练 | `sence6` |
+| 06 | 灭火器选型实操 | `sence6_1` |
+| 07 | 绷带包扎 | `BandageDemo` |
+
+## 主要目录
+
+```
+Assets/Scripts/Scene/          关卡大厅与场景级脚本
+Assets/Scripts/ClimbPole2/     视频互动答题（VgGame）
+Assets/Scripts/ClimbPoleShared/ 通用 UI 工具（UIKit / PixelCanvas / 主题）
+Assets/Scripts/AI/             本地大模型安全问答
+Assets/Scenes/                 各关卡场景
+Assets/Resources/              运行时加载的贴图、视频、封面
+Assets/StreamingAssets/        GGUF 模型与 llama 原生库
+Assets/Editor/                 打包、场景同步等编辑器工具
+```
+
+## 打包 Android
+
+编辑器菜单 **工具 → 打包 Android APK**，或命令行（需先关闭 Unity）：
+
+```bash
+Unity.exe -batchmode -quit -projectPath . \
+  -executeMethod BuildGameAndroid.Run -logFile Build/build.log
+```
+
+输出 `Build/DianGong.apk`，同时写入 `Build/build_summary.txt`。
+
+## 未入库的内容
+
+`Library/`、`Build/`、`Logs/`、`Temp/`、`Screenshots/`、`Backups/` 等可再生成的目录已在
+`.gitignore` 中排除，clone 后由 Unity 自动重建。
