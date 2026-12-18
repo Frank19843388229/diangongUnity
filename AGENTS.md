@@ -1,0 +1,58 @@
+# AGENTS.md — diangongUnity
+
+Unity 电工实训仿真项目。主要脚本在 `Assets/Scripts/`（`AI`、`PowerBox`、`Scene`、`Bandage`、`ClimbPole2`、`ClimbPoleShared`、`SafetySignGame`、`Hazard`、`Fire`、`Tools`）。
+
+所有需要接线的关卡，螺丝刀拧螺钉交互统一遵循 `WIRING_SCREWDRIVER_STANDARD.md`（拧松出橙圈 → 接线 → 复紧后校验）。
+
+## 关卡接入约定（从选关页进入必须可用）
+
+- 关卡入口脚本要么**直接挂在场景里**（组件序列化在 `.unity` 中），要么在 `[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]` 之外**同时挂 `SceneManager.sceneLoaded`** 钩子；只在 AfterSceneLoad 创建关卡对象的脚本，从选关页 `LoadScene` 进入时不会执行。
+- 新增关卡要同时改三处：`Sence6LevelSelect.cs` 的 `BuiltInLevels()`（含 `LevelSelect.unity` 里序列化的清单）、`ProjectSettings/EditorBuildSettings.asset`、以及激活的 Build Profile `Assets/Settings/Build Profiles/Android™.asset`（勾了 `m_OverrideGlobalSceneList`，会覆盖全局场景清单，漏改会导致选关卡片「暂不可用」）。`Assets/Editor/LevelSelectBuildSetup.cs` 的 `ScenePaths` 也要同步。
+- 项目关闭了 Reload Domain：播放中改脚本触发的是热重载，不会重跑 `Start()/Build()`，改完要停止播放 → 重新编译 → 再播放。
+- 单相照明接线关卡的详细改动（排版、任务系统、选关接入、其余关卡排查结论）见 `HANDOFF_singlephase_20261218.md`。
+
+## 记忆来源：Trae CN 记忆库（只读）
+
+除 OpenCode 自己的 memory MCP 外，Trae 中文版在磁盘上留了一份跨会话记忆。本文件说明去哪读、怎么读、什么时候必须读。
+
+### 位置
+
+```
+C:\Users\HUAWEI\.trae-cn\memory\projects\-e-diangongUnity--p2-a33c22952973032ee8f6\
+```
+
+### 结构
+
+| 路径 | 内容 | 用法 |
+| --- | --- | --- |
+| `project_memory.md` | 长期沉淀的规则，分 `Hard Constraints` / `Engineering Conventions` / `Lessons Learned` 三节 | 开工先读 |
+| `YYYYMMDD/topics.md` | 当天会话主题摘要（每条带 `session_id` 和时间戳） | 需要「那天做了什么」时读 |
+| `YYYYMMDD/session_memory_<sid>.jsonl` | 消息级记忆，一行一个 JSON | 定位到日期后按关键词搜 |
+
+`jsonl` 字段：
+
+- `intent` — 用户意图
+- `actions` — 本轮做了哪些动作（数组）
+- `outcome` — 结果
+- `learned` — 得到的经验（数组）
+- `message_summary_time` / `message_id`
+
+### 读取顺序（省 token）
+
+1. 先读 `project_memory.md`。
+2. 再挑最近 2～3 个日期目录读 `topics.md`。
+3. 只有需要细节时才进 `jsonl`：用 `grep -i "关键词"` 或直接 `Read` 命中的文件。
+
+### 注意事项
+
+- 内容是 UTF-8（无 BOM）。优先用文件读取工具；走 shell 时 PowerShell 5.1 必须 `Get-Content -Encoding UTF8`，否则中文乱码。
+- `project_memory.md` 多为英文，`session_memory_*.jsonl` 与 `topics.md` 多为中文；搜关键词时两种语言都试。
+- 该目录由 Trae 维护，**只读**。不要把结论写回去；新记忆写 OpenCode memory MCP 或仓库内文档。
+- 记忆是历史快照，可能与当前代码不一致：以仓库代码为准，记忆只作背景。
+- 目录名由项目路径推导（本项目为 `-e-diangongUnity--p2-a33c22952973032ee8f6`），换机器或路径后需在 `...\memory\projects\` 下重新匹配。
+
+### 何时必须查
+
+- 改动这些模块前：PowerBox（配电箱断路器）、兆欧表/摇柄、指针万用表（机械调零）、验电笔与测试线、安全带 8 字包扎、ClimbPole2 爬杆问答、安全标志问答 —— 均有多次踩坑记录。
+- 用户提到「之前说过 / 上次 / 以前改过」。
+- 需要复现某个交互细节，但代码里看不出来。

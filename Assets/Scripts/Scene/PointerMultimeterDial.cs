@@ -154,7 +154,7 @@ public class PointerMultimeterDial : MonoBehaviour
 
     void HandleSelector()
     {
-        if (InteractionLock.Locked || TaskbarCatalog.IsPointerOverScrollbar(PointerCompat.Screen)) return;
+        if (InteractionLock.Locked) return;
         if (!PointerCompat.PressedThisFrame || ohmAdjusting) return;
         if (!PointerOnKnob()) return;
 
@@ -680,8 +680,7 @@ public class PointerMultimeterDial : MonoBehaviour
 
     static bool CanPress()
     {
-        return !InteractionLock.Locked &&
-               !TaskbarCatalog.IsPointerOverScrollbar(PointerCompat.Screen);
+        return !InteractionLock.Locked;
     }
 
     Vector3 ScreenToWorld(Vector2 screen)

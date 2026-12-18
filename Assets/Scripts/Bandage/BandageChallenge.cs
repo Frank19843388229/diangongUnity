@@ -24,7 +24,7 @@ internal sealed class BandageChallenge : IBandageLevel
     readonly Mesh ribbon;
     readonly BandageRollModel roll;
     readonly Transform seal;
-    readonly Text title, sub, action, counter, target, retry, back, orbitHint;
+    readonly Text title, sub, action, counter, target, retry, back, hall, orbitHint;
     readonly RectTransform ringRect, dot, bar;
     readonly Color ink = new Color(0.075f,0.14f,0.19f,0.96f), mint = new Color(0.46f,0.96f,0.79f);
     Vector3[] verts;
@@ -93,6 +93,7 @@ internal sealed class BandageChallenge : IBandageLevel
         title=BandageHud.Label(BandageHud.Box(hud.transform,"标题",ink),font,"包扎挑战  /  螺旋反折",TextAnchor.MiddleLeft);
         sub=BandageHud.Label(BandageHud.Box(hud.transform,"进度",ink),font,"",TextAnchor.MiddleLeft);
         back=BandageHud.Label(BandageHud.Box(hud.transform,"选关",ink),font,"选关",TextAnchor.MiddleCenter);
+        hall=BandageHud.Label(BandageHud.Box(hud.transform,"退出选关",ink),font,"退出选关",TextAnchor.MiddleCenter);
         retry=BandageHud.Label(BandageHud.Box(hud.transform,"重开",ink),font,"重新挑战",TextAnchor.MiddleCenter);
         action=BandageHud.Label(BandageHud.Box(hud.transform,"操作提示",ink),font,"",TextAnchor.MiddleCenter);
         counter=BandageHud.Label(BandageHud.Box(hud.transform,"折数",ink),font,"",TextAnchor.MiddleRight);
@@ -245,13 +246,13 @@ internal sealed class BandageChallenge : IBandageLevel
     void Next(Phase p){Stage=p;held=false;rolling=false;hintUntil=0;}
     public bool Input(BandagePointer.State s){
         Layout(); if(s.canceled){CancelPointer();return false;}
-        bool hitRetry=BandageHud.Inside(retry,s.position),hitBack=BandageHud.Inside(back,s.position);
-        if(s.pressed){command=hitRetry?2:hitBack?3:0;held=false;rolling=false;warned=false;down=s.position;
+        bool hitRetry=BandageHud.Inside(retry,s.position),hitBack=BandageHud.Inside(back,s.position),hitHall=BandageHud.Inside(hall,s.position);
+        if(s.pressed){command=hitRetry?2:hitBack?3:hitHall?4:0;held=false;rolling=false;warned=false;down=s.position;
             if(command==0){bool onRoll=rollFacing && roll.Covers(s.position,cam,6f);
                 if(Stage==Phase.Wind){bool onKnob=Vector2.Distance(s.position,Knob)<=Hit;rolling=onRoll;held=onKnob||onRoll;angle=Heading(s.position);
                     if(!held)Hint("抓住金色抓取点或布卷，顺时针沿圆环拖动");}
                 else if(Stage!=Phase.Complete){held=Vector2.Distance(s.position,Mark)<=Hit*1.25f || onRoll;if(!held)Hint("请从布面上的标记开始");}}}
-        if(command!=0){if(s.released){int c=command;CancelPointer();if(c==2 && hitRetry)Reset();if(c==3 && hitBack)return true;}return false;}
+        if(command!=0){if(s.released){int c=command;CancelPointer();if(c==2 && hitRetry)Reset();if(c==3 && hitBack)return true;if(c==4 && hitHall)LevelExit.ToLevelSelect();}return false;}
         if(held && (s.held || s.released)){
             if(Stage==Phase.Wind){Vector2 d=s.position-ScreenCenter;float a=Heading(s.position),delta=Mathf.DeltaAngle(angle,a);angle=a;
                 bool free=rolling;
@@ -278,8 +279,10 @@ internal sealed class BandageChallenge : IBandageLevel
         float left=pad+MobileAdapt.InsetLeft,right=w-pad-MobileAdapt.InsetRight;
         float bottom=pad+MobileAdapt.InsetBottom,top=h-pad-MobileAdapt.InsetTop,row=top-bh/2;
         BandageHud.Fit(title,left+107*u,row,214*u,bh,18*u);
-        BandageHud.Fit(back,right-42*u,row,84*u,bh,14*u);BandageHud.Fit(retry,right-138*u,row,92*u,bh,14*u);
-        float titleRight=left+214*u,retryLeft=right-184*u;
+        BandageHud.Fit(hall,right-48*u,row,96*u,bh,14*u);
+        BandageHud.Fit(back,right-144*u,row,84*u,bh,14*u);
+        BandageHud.Fit(retry,right-240*u,row,92*u,bh,14*u);
+        float titleRight=left+214*u,retryLeft=right-286*u;
         BandageHud.Fit(orbitHint,(titleRight+retryLeft)*0.5f,row,Mathf.Max(70f,Mathf.Min(250*u,retryLeft-titleRight-10*u)),bh,13*u);
         BandageHud.Fit(action,(left+right)*0.5f,bottom+bh/2,right-left,bh,16*u);BandageHud.Fit(sub,left+59*u,bottom+bh+18*u,118*u,28*u,14*u);BandageHud.Fit(counter,right-116*u,bottom+bh+18*u,232*u,28*u,14*u);
         if(lastFold!=Folds || lastPhase!=(int)Stage || lastMistakes!=Mistakes){sub.text=Stages[(int)Stage];counter.text=Stage==Phase.Complete?"通关  ·  "+Mathf.Max(0,100-5*Mistakes)+" 分":"反折  "+Folds+" / "+Goal+"     失误  "+Mistakes;lastFold=Folds;lastPhase=(int)Stage;lastMistakes=Mistakes;}

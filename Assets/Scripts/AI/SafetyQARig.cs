@@ -41,15 +41,27 @@ public class SafetyQARig : MonoBehaviour
     [Header("UI")]
     [SerializeField] private string toggleText = "安全问答";
 
+    [Header("抽屉模式")]
+    [Tooltip("开启后面板从屏幕右侧滑出，右侧贴边；关闭则保持原来的浮层面板")]
+    [SerializeField] private bool drawerMode = false;
+    [Tooltip("抽屉滑出速度（每秒完成的比例）")]
+    [SerializeField] private float drawerSpeed = 7f;
+
     LocalChat chat;
     GameObject qaCanvas;
     GameObject panel;
+    RectTransform panelRect;
     Button toggleBtn;
     Text toggleLabel;
     Text logText;
     InputField inputField;
     Button sendBtn;
     bool generating;
+    bool panelOpen;
+    bool assistantVisible = true;
+    float drawerT;
+    Vector2 panelShownPos;
+    Vector2 panelHiddenPos;
 
     // 主线程回调队列(异步/子线程的 UI 更新切回主线程)
     static readonly System.Collections.Concurrent.ConcurrentQueue<Action> mainThreadQueue =
@@ -70,6 +82,7 @@ public class SafetyQARig : MonoBehaviour
     const string OutOfScopeReply = "这个问题超出了电工安全培训范围，请换个关于安全操作、防护用品或考核流程的问题。";
     const string NoKnowledgeReply = "本地知识库暂时没有相关条目，建议换个问法，或直接咨询现场安全员。";
     const string LoopGuardReply = "（回答出现重复，已自动中断，请换个问法再试。）";
+    const string UnavailableText = "不可以用AI";
 
     // 提示词攻击/元问题特征词：命中且知识库无对应条目时直接拒答
     static readonly string[] MetaMarkers =
@@ -98,6 +111,7 @@ public class SafetyQARig : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
+        if (!LLMAvailability.Available) toggleText = UnavailableText;
         BuildLLM();
         BuildUI();
     }
@@ -110,6 +124,7 @@ public class SafetyQARig : MonoBehaviour
     void Update()
     {
         while (mainThreadQueue.TryDequeue(out var a)) a?.Invoke();
+        UpdateDrawer();
     }
 
     public static void EnqueueMain(Action action) => mainThreadQueue.Enqueue(action);
@@ -121,6 +136,13 @@ public class SafetyQARig : MonoBehaviour
         // 运行时 AddComponent 的 Awake 顺序不遵守 DefaultExecutionOrder,
         // 会导致 LLM.Awake 先于 LocalChat.Awake 执行,模型路径来不及赋值而启动失败。
         chat = GetComponentInChildren<LocalChat>(true);
+        if (!LLMAvailability.Available)
+        {
+            // 设备不可以用AI：不创建也不启动本地模型（旧场景里序列化的 LLM 子物体一并停用）
+            if (chat != null && chat.gameObject != gameObject) chat.gameObject.SetActive(false);
+            chat = null;
+            return;
+        }
         if (chat != null)
         {
             ApplySamplers();
@@ -165,13 +187,21 @@ public class SafetyQARig : MonoBehaviour
             toggleAnchor, toggleOffset, toggleSize,
             26, new Color(0.06f, 0.11f, 0.18f, 0.92f), Accent, 16f, Accent);
         toggleLabel = toggleBtn.GetComponentInChildren<Text>();
+        if (!LLMAvailability.Available)
+        {
+            // 「不可以用AI」比「AI助手」长，窄按钮（配电箱 136 宽）用自适应字号避免溢出
+            toggleLabel.resizeTextForBestFit = true;
+            toggleLabel.resizeTextMinSize = ClimbPole.UIScale.Text(14);
+            toggleLabel.resizeTextMaxSize = toggleLabel.fontSize;
+        }
         toggleBtn.onClick.AddListener(TogglePanel);
 
         // 主面板(锚:右下) —— 贴右侧，左侧场景保持可见
         panel = RoundedImage(qaCanvas.transform, "QAPanel",
             new Vector2(1f, 0f), new Vector2(-(Edge + PW * 0.5f), Edge + PH * 0.5f),
             new Vector2(PW, PH), 128, 128, 22, PanelBg, PanelStroke, 2f).gameObject;
-        panel.SetActive(false);
+        panelRect = (RectTransform)panel.transform;
+        ResetPanel();
 
         // 头部:徽标 + 标题 + 副标题 + 关闭
         var badge = RoundedImage(panel.transform, "Badge",
@@ -183,7 +213,7 @@ public class SafetyQARig : MonoBehaviour
         CreateText(panel.transform, "安全培训 AI 助手", new Vector2(0.5f, 0.5f),
             Place(72, 4, 380, 32), new Vector2(380f, 32f), 28,
             Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
-        CreateText(panel.transform, "本地模型 · Qwen2.5-0.5B · 离线可用",
+        CreateText(panel.transform, LLMAvailability.Available ? "本地模型 · Qwen2.5-0.5B · 离线可用" : UnavailableText,
             new Vector2(0.5f, 0.5f), Place(72, 38, 420, 24), new Vector2(420f, 24f), 19,
             new Color(0.62f, 0.70f, 0.80f), TextAnchor.MiddleLeft);
 
@@ -219,7 +249,7 @@ public class SafetyQARig : MonoBehaviour
         layout.childForceExpandWidth = true;
         scroll.content = cr;
 
-        logText = CreateText(contentGo.transform, "模型加载中…", new Vector2(0.5f, 0.5f),
+        logText = CreateText(contentGo.transform, LLMAvailability.Available ? "模型加载中…" : UnavailableText, new Vector2(0.5f, 0.5f),
             Vector2.zero, new Vector2(PW - 110f, 0f), 24,
             new Color(0.92f, 0.95f, 0.98f), TextAnchor.UpperLeft);
         logText.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -251,11 +281,22 @@ public class SafetyQARig : MonoBehaviour
         sendBtn.onClick.AddListener(OnSendClicked);
 
         inputField.onSubmit.AddListener(_ => OnSendClicked());
+        if (!LLMAvailability.Available)
+        {
+            inputField.interactable = false;
+            hintText.text = UnavailableText;
+            sendBtn.interactable = false;
+        }
         WarmupSilently();
     }
 
     void WarmupSilently()
     {
+        if (!LLMAvailability.Available || chat == null)
+        {
+            if (logText != null) logText.text = UnavailableText;
+            return;
+        }
         _ = chat.WaitReady(180f).ContinueWith(t =>
         {
             EnqueueMain(() =>
@@ -270,8 +311,9 @@ public class SafetyQARig : MonoBehaviour
     /// <summary>外部场景控制入口显隐（如标志游戏在装配/天降模式隐藏，避免遮挡操作区）。</summary>
     public void SetAssistantVisible(bool visible)
     {
-        if (toggleBtn != null) toggleBtn.gameObject.SetActive(visible);
-        if (!visible && panel != null) panel.SetActive(false);
+        assistantVisible = visible;
+        if (toggleBtn != null) toggleBtn.gameObject.SetActive(visible && !panelOpen);
+        if (!visible) ResetPanel();
     }
 
     /// <summary>场景对应的专用知识库路径（不含扩展名）；找不到时退回通用安全知识库。</summary>
@@ -286,6 +328,7 @@ public class SafetyQARig : MonoBehaviour
             case "sence6_1":    return "AI/sence6_1_knowledge";  // 灭火器实操
             case "BandageDemo": return "AI/bandage_knowledge";   // 绷带包扎
             case "ClimbPole2":  return "AI/climb_knowledge";     // 登杆作业
+            case "PowerBox":    return "AI/powerbox_knowledge";  // 配电箱断路器安装
             default:            return "";
         }
     }
@@ -297,6 +340,7 @@ public class SafetyQARig : MonoBehaviour
     public void ApplySceneProfile(string sceneName)
     {
         toggleText = "AI助手";
+        drawerMode = false;
         knowledgeBase = KnowledgeBaseForScene(sceneName);
         switch (sceneName)
         {
@@ -315,6 +359,10 @@ public class SafetyQARig : MonoBehaviour
             case "ClimbPole2": // 登杆作业
                 SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
                 break;
+            case "PowerBox": // 配电箱安装：右侧空白栏中部，面板从右侧滑出成抽屉
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0.5f), new Vector2(-126f, 0f), new Vector2(136f, 48f));
+                break;
             case "Scene2": // 旧关卡：沿用场景里原来的「安全问答」按钮位置
                 toggleText = "安全问答";
                 SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
@@ -327,6 +375,7 @@ public class SafetyQARig : MonoBehaviour
                 SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
                 break;
         }
+        if (!LLMAvailability.Available) toggleText = UnavailableText;
     }
 
     void SetToggle(Vector2 anchor, Vector2 offset, Vector2 size)
@@ -352,18 +401,62 @@ public class SafetyQARig : MonoBehaviour
             if (bg != null) bg.sizeDelta = toggleSize;
             if (toggleLabel != null) toggleLabel.rectTransform.sizeDelta = toggleSize;
         }
-        if (panel != null) panel.SetActive(false);
+        ResetPanel();
         if (chat != null && chat.IsReady) _ = chat.ClearHistory();
         SetAssistantVisible(true);
     }
 
-    void TogglePanel()    {
+    /// <summary>关闭并把面板放回起始位置（抽屉模式会移到屏幕右侧外）。</summary>
+    void ResetPanel()
+    {
+        panelOpen = false;
+        drawerT = 0f;
+        if (drawerMode)
+        {
+            panelShownPos = new Vector2(-PW * 0.5f, Edge + PH * 0.5f);
+            panelHiddenPos = new Vector2(PW * 0.5f + 24f, Edge + PH * 0.5f);
+        }
+        else
+        {
+            panelShownPos = new Vector2(-(Edge + PW * 0.5f), Edge + PH * 0.5f);
+            panelHiddenPos = panelShownPos;
+        }
+        if (panelRect != null) panelRect.anchoredPosition = panelHiddenPos;
+        if (panel != null) panel.SetActive(false);
+        if (toggleBtn != null) toggleBtn.gameObject.SetActive(assistantVisible);
+    }
+
+    void UpdateDrawer()
+    {
+        if (!drawerMode || panel == null || panelRect == null) return;
+        float target = panelOpen ? 1f : 0f;
+        if (Mathf.Approximately(drawerT, target)) return;
+        drawerT = Mathf.MoveTowards(drawerT, target,
+            Mathf.Max(0.01f, drawerSpeed) * Time.unscaledDeltaTime);
+        panelRect.anchoredPosition = Vector2.LerpUnclamped(panelHiddenPos, panelShownPos, drawerT);
+        if (!panelOpen && drawerT <= 0f && panel.activeSelf) panel.SetActive(false);
+    }
+
+    void TogglePanel()
+    {
         if (panel == null) return;
+        if (drawerMode)
+        {
+            panelOpen = !panelOpen;
+            if (panelOpen) panel.SetActive(true);
+            if (toggleBtn != null) toggleBtn.gameObject.SetActive(assistantVisible && !panelOpen);
+            return;
+        }
         panel.SetActive(!panel.activeSelf);
     }
 
     async void OnSendClicked()
     {
+        if (!LLMAvailability.Available)
+        {
+            AppendLine(UnavailableText);
+            return;
+        }
         if (generating || inputField == null || chat == null) return;
         string q = inputField.text;
         if (string.IsNullOrWhiteSpace(q)) return;
@@ -419,7 +512,11 @@ public class SafetyQARig : MonoBehaviour
 
     async void OnClearClicked()
     {
-        if (chat == null) return;
+        if (!LLMAvailability.Available || chat == null)
+        {
+            if (logText != null) logText.text = UnavailableText;
+            return;
+        }
         await chat.ClearHistory();
         if (logText != null) logText.text = "对话已清空。\n";
     }

@@ -258,10 +258,13 @@ public class EarthTesterLevel : MonoBehaviour
         layout.childForceExpandWidth = false;
 
         var again = UIKit.Button(btnRow, "再测一次", 24, UITheme.Accent, Retake, ButtonStyle.Primary, 4);
-        again.rect.sizeDelta = new Vector2(300, 80);
+        again.rect.sizeDelta = new Vector2(210, 80);
+
+        var exit = UIKit.Button(btnRow, "返回选关", 24, UITheme.Good, LevelExit.ToLevelSelect, ButtonStyle.Primary, 4);
+        exit.rect.sizeDelta = new Vector2(210, 80);
 
         var close = UIKit.Button(btnRow, "关闭", 24, UITheme.Accent, CloseResult, ButtonStyle.Ghost, 4);
-        close.rect.sizeDelta = new Vector2(300, 80);
+        close.rect.sizeDelta = new Vector2(210, 80);
 
         resultRoot.SetActive(false);
     }

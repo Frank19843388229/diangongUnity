@@ -6,7 +6,7 @@ using UnityEngine;
 /// ① 点一下 → 飞到屏幕中央放大（背景压暗）；
 /// ② 再点一下（或点空白） → 缩回原位；
 /// ③ 缩回后解锁拖动：按住可把工具拖到任意位置，松手停住，之后还能继续拖。
-/// 与 TapCollectItem 的区别：不"拿走消失"，缩回后转为可拖动。
+/// 与“点一下直接拿走”的交互不同：不"拿走消失"，缩回后转为可拖动。
 /// 双击缩小那个手势若仍按着不放，缩回结束会直接接着拖动。
 /// </summary>
 [DisallowMultipleComponent]
@@ -256,7 +256,7 @@ public class TapInspectDrag : MonoBehaviour
 
     private bool CanInteract()
     {
-        return !InteractionLock.Locked && !TaskbarCatalog.IsPointerOverScrollbar(PointerCompat.Screen);
+        return !InteractionLock.Locked;
     }
 
     private void BeginInspect()

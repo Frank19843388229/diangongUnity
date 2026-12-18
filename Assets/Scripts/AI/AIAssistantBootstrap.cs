@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 /// 给每个实训关卡自动安装 AI 助手。
 ///
 /// 设计要点：
-/// - 五个实训关卡都会创建助手：sence / sence6 / sence6_1 / BandageDemo / ClimbPole2。
+/// - 六个实训关卡都会创建助手：sence / sence6 / sence6_1 / BandageDemo / ClimbPole2 / PowerBox。
 /// - 助手是常驻单例（SafetyQARig + LLM 都是 DontDestroyOnLoad），切关时复用同一份模型，
 ///   不会每关重复加载 400MB 的 GGUF；切关只切换知识库和按钮位置。
 /// - 离开实训关卡（菜单 / 关卡选择）时隐藏入口，避免从上一关遗留一个悬浮按钮。
@@ -23,6 +23,7 @@ public static class AIAssistantBootstrap
         "sence6_1",     // 灭火器实操
         "BandageDemo",  // 绷带包扎
         "ClimbPole2",   // 登杆作业
+        "PowerBox",     // 配电箱断路器安装
     };
 
     // 场景自带助手的旧关卡：切关后把常驻助手切回这些场景的知识库和按钮位置
@@ -98,17 +99,21 @@ public static class AIAssistantBootstrap
         var root = new GameObject("AI助手");
         root.SetActive(false);
 
-        var llmGo = new GameObject("LocalLLM(Qwen2.5-0.5B)");
-        llmGo.transform.SetParent(root.transform, false);
+        // 设备不可以用AI时不创建 LLM/LocalChat，只保留助手外壳用来显示「不可以用AI」
+        if (LLMAvailability.Available)
+        {
+            var llmGo = new GameObject("LocalLLM(Qwen2.5-0.5B)");
+            llmGo.transform.SetParent(root.transform, false);
 
-        var llm = llmGo.AddComponent<LLM>();
-        var character = llmGo.AddComponent<LLMCharacter>();
-        llmGo.AddComponent<LocalChat>();
+            var llm = llmGo.AddComponent<LLM>();
+            var character = llmGo.AddComponent<LLMCharacter>();
+            llmGo.AddComponent<LocalChat>();
 
-        llm.model = LocalChat.DefaultModelFile;
-        llm.contextSize = 2048;
-        llm.dontDestroyOnLoad = true;
-        character.llm = llm;
+            llm.model = LocalChat.DefaultModelFile;
+            llm.contextSize = 2048;
+            llm.dontDestroyOnLoad = true;
+            character.llm = llm;
+        }
 
         var rig = root.AddComponent<SafetyQARig>();
         rig.ApplySceneProfile(sceneName);

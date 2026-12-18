@@ -1,6 +1,6 @@
 # 电工实操仿真实训
 
-基于 Unity 的低压电工实训仿真系统，包含 7 个实训关卡、运行时生成的界面与本地大模型安全问答。
+基于 Unity 的低压电工实训仿真系统，包含 9 个实训关卡、运行时生成的界面与本地大模型安全问答。
 
 ## 环境
 
@@ -38,11 +38,18 @@ git lfs pull
 | 05 | 触电急救演练 | `sence6` |
 | 06 | 灭火器选型实操 | `sence6_1` |
 | 07 | 绷带包扎 | `BandageDemo` |
+| 08 | 配电箱安装 | `PowerBox` |
+| 09 | 单相照明接线 | `SinglePhaseWiring` |
+
+> 场景清单同时受 `ProjectSettings/EditorBuildSettings.asset` 与
+> `Assets/Settings/Build Profiles/Android™.asset`（激活的 Build Profile，勾了「覆盖全局场景列表」）约束，
+> 新增关卡时两处都要加，否则选关页卡片会显示「暂不可用」。
 
 ## 主要目录
 
 ```
 Assets/Scripts/Scene/          关卡大厅与场景级脚本
+Assets/Scripts/SinglePhaseWiring/ 单相照明接线（SinglePhaseWiringLevel，布局 / 任务系统 / 接线校验）
 Assets/Scripts/ClimbPole2/     视频互动答题（VgGame）
 Assets/Scripts/ClimbPoleShared/ 通用 UI 工具（UIKit / PixelCanvas / 主题）
 Assets/Scripts/AI/             本地大模型安全问答
