@@ -47,6 +47,7 @@ public class LocalChat : MonoBehaviour
     public event Action<bool, string> OnReady;
 
     LLM _llm;
+    Task<bool> probeTask;
 
     /// <summary>模型文件绝对路径</summary>
     public string ModelFullPath => Path.Combine(Application.streamingAssetsPath, modelFile);
@@ -82,7 +83,14 @@ public class LocalChat : MonoBehaviour
 
         // Awake 顺序由 DefaultExecutionOrder 保证在 LLM.Awake 之前，这里赋值才会被真正使用
         if (!string.IsNullOrEmpty(modelFile)) _llm.model = modelFile;
-        if (contextSize > 0) _llm.contextSize = contextSize;
+        int effectiveContext = contextSize > 0 ? contextSize : LLMAvailability.RecommendedContextSize;
+        // 上下文压低到推荐值：0.5B 问答不需要 4K 上下文，减少移动端峰值内存
+        effectiveContext = Mathf.Min(effectiveContext, LLMAvailability.RecommendedContextSize);
+        if (effectiveContext > 0) _llm.contextSize = effectiveContext;
+        // iOS 显存管理不确定；低显存设备回退 CPU 推理，避免 GPU 分配失败拖垮进程
+        if (Application.platform == RuntimePlatform.IPhonePlayer ||
+            (SystemInfo.graphicsMemorySize > 0 && SystemInfo.graphicsMemorySize < LLMAvailability.MinVramMB))
+            _llm.numGPULayers = 0;
 
         if (Character != null)
         {
@@ -111,6 +119,7 @@ public class LocalChat : MonoBehaviour
         {
             string msg = $"找不到模型文件：{ModelFullPath}";
             Debug.LogError($"[LocalChat] {msg}");
+            LLMAvailability.MarkLoadFailed("缺少本地模型文件");
             OnReady?.Invoke(false, msg);
             return false;
         }
@@ -126,6 +135,7 @@ public class LocalChat : MonoBehaviour
         {
             const string msg = "模型加载失败，请查看 Console 中 LlamaLib 的输出";
             Debug.LogError($"[LocalChat] {msg}");
+            LLMAvailability.MarkLoadFailed("模型加载失败");
             OnReady?.Invoke(false, msg);
             return false;
         }
@@ -133,14 +143,61 @@ public class LocalChat : MonoBehaviour
         {
             string msg = $"模型 {timeoutSeconds:0} 秒内未就绪（低配机首次加载会更慢）";
             Debug.LogWarning($"[LocalChat] {msg}");
+            LLMAvailability.MarkLoadFailed("模型加载超时");
             OnReady?.Invoke(false, msg);
             return false;
         }
 
-        IsReady = true;
-        Debug.Log($"[LocalChat] 模型就绪：{modelFile}");
-        OnReady?.Invoke(true, "就绪");
+        // 加载成功后做一次轻量预热探测（只处理 system prompt、不生成 token），
+        // 确认推理阶段不会崩溃/内存不足；多个调用方共用同一次探测。
+        if (probeTask == null) probeTask = ProbeInference();
+        if (!await probeTask) return false;
+        if (LLMAvailability.Available && _llm.failed)
+        {
+            const string msg = "模型加载后异常退出";
+            Debug.LogError($"[LocalChat] {msg}");
+            LLMAvailability.MarkLoadFailed(msg);
+            OnReady?.Invoke(false, msg);
+            return false;
+        }
+
+        if (!IsReady)
+        {
+            IsReady = true;
+            Debug.Log($"[LocalChat] 模型就绪：{modelFile}");
+            OnReady?.Invoke(true, "就绪");
+        }
         return true;
+    }
+
+    /// <summary>加载成功后的轻量推理探测：模型能正常处理一次 prompt 才最终判定设备可用。</summary>
+    async Task<bool> ProbeInference()
+    {
+        try
+        {
+            if (Character != null)
+            {
+                // LLM.started 后 LLMCharacter 还在异步建立本地连接，等它初始化完再预热
+                float waitCaller = 0f;
+                while (Character.llmAgent == null && !_llm.failed && waitCaller < 10f)
+                {
+                    await Task.Delay(50);
+                    waitCaller += 0.05f;
+                }
+                if (Character.llmAgent == null) throw new InvalidOperationException("对话组件初始化超时");
+                await Character.Warmup();
+            }
+            LLMAvailability.MarkReady();
+            return true;
+        }
+        catch (Exception e)
+        {
+            string msg = "模型推理探测失败：" + e.Message;
+            Debug.LogWarning($"[LocalChat] {msg}");
+            LLMAvailability.MarkLoadFailed(msg);
+            OnReady?.Invoke(false, msg);
+            return false;
+        }
     }
 
     /// <summary>
