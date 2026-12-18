@@ -110,7 +110,8 @@ public static class AIAssistantBootstrap
             llmGo.AddComponent<LocalChat>();
 
             llm.model = LocalChat.DefaultModelFile;
-            llm.contextSize = 2048;
+            llm.contextSize = LLMAvailability.RecommendedContextSize;
+            llm.numGPULayers = 0; // 纯 CPU 推理：不依赖显存，避免低显存设备 GPU 分配失败
             llm.dontDestroyOnLoad = true;
             character.llm = llm;
         }

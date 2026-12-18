@@ -53,6 +53,8 @@ public class SafetyQARig : MonoBehaviour
     RectTransform panelRect;
     Button toggleBtn;
     Text toggleLabel;
+    Text subTitleText;
+    Text hintText;
     Text logText;
     InputField inputField;
     Button sendBtn;
@@ -213,7 +215,7 @@ public class SafetyQARig : MonoBehaviour
         CreateText(panel.transform, "安全培训 AI 助手", new Vector2(0.5f, 0.5f),
             Place(72, 4, 380, 32), new Vector2(380f, 32f), 28,
             Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
-        CreateText(panel.transform, LLMAvailability.Available ? "本地模型 · Qwen2.5-0.5B · 离线可用" : UnavailableText,
+        subTitleText = CreateText(panel.transform, LLMAvailability.Available ? "本地模型 · Qwen2.5-0.5B · 离线可用" : UnavailableText + " · 本地知识库",
             new Vector2(0.5f, 0.5f), Place(72, 38, 420, 24), new Vector2(420f, 24f), 19,
             new Color(0.62f, 0.70f, 0.80f), TextAnchor.MiddleLeft);
 
@@ -265,7 +267,7 @@ public class SafetyQARig : MonoBehaviour
         // 文本 rect 的左中线 = 输入框左侧留 18（pivot 在中心，所以位置要左移半个宽度）
         var valueText = CreateText(input.transform, "", new Vector2(0f, 0.5f),
             new Vector2(18f + 228f, 0f), new Vector2(456f, 52f), 26, Color.white, TextAnchor.MiddleLeft);
-        var hintText = CreateText(input.transform, "输入安全问题", new Vector2(0f, 0.5f),
+        hintText = CreateText(input.transform, "输入安全问题", new Vector2(0f, 0.5f),
             new Vector2(18f + 228f, 0f), new Vector2(456f, 52f), 26,
             new Color(1f, 1f, 1f, 0.42f), TextAnchor.MiddleLeft);
         inputField.textComponent = valueText;
@@ -283,27 +285,54 @@ public class SafetyQARig : MonoBehaviour
         inputField.onSubmit.AddListener(_ => OnSendClicked());
         if (!LLMAvailability.Available)
         {
-            inputField.interactable = false;
-            hintText.text = UnavailableText;
-            sendBtn.interactable = false;
+            // 不可用：不启动模型，保留输入框走本地知识库检索的脚本问答
+            hintText.text = "输入问题（本地知识库）";
+            if (logText != null) logText.text = OfflineWelcome(LLMAvailability.Reason);
         }
         WarmupSilently();
+    }
+
+    static string OfflineWelcome(string why)
+    {
+        string detail = string.IsNullOrEmpty(why) ? "" : "：" + why;
+        return $"不可以用AI{detail}\n已切换为本地知识库问答，可继续输入问题查询。";
+    }
+
+    /// <summary>加载/推理失败或超时后，自动把助手切到本地知识库脚本问答并提示中文原因。</summary>
+    void SwitchToOfflineMode(string why)
+    {
+        toggleText = UnavailableText;
+        if (toggleLabel != null)
+        {
+            toggleLabel.text = toggleText;
+            toggleLabel.resizeTextForBestFit = true;
+            toggleLabel.resizeTextMinSize = ClimbPole.UIScale.Text(14);
+            toggleLabel.resizeTextMaxSize = Mathf.Max(toggleLabel.fontSize, 20);
+        }
+        if (subTitleText != null) subTitleText.text = UnavailableText + " · 本地知识库";
+        if (hintText != null) hintText.text = "输入问题（本地知识库）";
+        if (logText != null) logText.text = OfflineWelcome(why);
     }
 
     void WarmupSilently()
     {
         if (!LLMAvailability.Available || chat == null)
         {
-            if (logText != null) logText.text = UnavailableText;
+            SwitchToOfflineMode(LLMAvailability.Reason);
             return;
         }
         _ = chat.WaitReady(180f).ContinueWith(t =>
         {
             EnqueueMain(() =>
             {
-                if (logText == null) return;
-                if (t.Result) logText.text = "模型就绪，输入问题开始问答。";
-                else logText.text = "模型加载失败/超时，请查看 Console。";
+                if (t.Result)
+                {
+                    if (logText != null) logText.text = "模型就绪，输入问题开始问答。";
+                }
+                else
+                {
+                    SwitchToOfflineMode(LLMAvailability.Reason);
+                }
             });
         });
     }
@@ -452,15 +481,16 @@ public class SafetyQARig : MonoBehaviour
 
     async void OnSendClicked()
     {
-        if (!LLMAvailability.Available)
-        {
-            AppendLine(UnavailableText);
-            return;
-        }
-        if (generating || inputField == null || chat == null) return;
+        if (generating || inputField == null) return;
         string q = inputField.text;
         if (string.IsNullOrWhiteSpace(q)) return;
         inputField.text = "";
+        if (!LLMAvailability.Available || chat == null)
+        {
+            // 设备不可用/模型未就绪：降级为本地知识库脚本问答
+            AnswerFromKnowledgeBase(q);
+            return;
+        }
         generating = true;
         if (sendBtn != null) sendBtn.interactable = false;
         AppendLine($"<color={AskColor}><b>问：</b></color>{Esc(q)}");
@@ -510,11 +540,33 @@ public class SafetyQARig : MonoBehaviour
         }
     }
 
+    /// <summary>脚本降级问答：直接展示本地知识库检索命中的条目，不依赖大模型。</summary>
+    void AnswerFromKnowledgeBase(string q)
+    {
+        AppendLine($"<color={AskColor}><b>问：</b></color>{Esc(q)}");
+        var hits = SafetyKnowledgeBase.Search(q, 2, knowledgeBase);
+        if (hits.Count == 0)
+        {
+            string reply = LooksLikeMetaQuestion(q) ? OutOfScopeReply : NoKnowledgeReply;
+            AppendLine($"<color={AnswerColor}><b>答：</b></color>{Esc(reply)}");
+            return;
+        }
+        var titles = new System.Text.StringBuilder();
+        for (int i = 0; i < hits.Count; i++)
+        {
+            if (i > 0) titles.Append("、");
+            titles.Append(hits[i].entry.title);
+        }
+        AppendLine($"<color=#8FA6C0><i>依据知识库：{Esc(titles.ToString())}</i></color>");
+        AppendLine($"<color={AnswerColor}><b>答：</b></color>{Esc(hits[0].entry.content)}");
+        AppendLine("");
+    }
+
     async void OnClearClicked()
     {
         if (!LLMAvailability.Available || chat == null)
         {
-            if (logText != null) logText.text = UnavailableText;
+            if (logText != null) logText.text = OfflineWelcome(LLMAvailability.Reason);
             return;
         }
         await chat.ClearHistory();

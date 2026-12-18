@@ -144,6 +144,12 @@ public class Sence6LevelSelect : MonoBehaviour
         public bool ready;
     }
 
+    sealed class StartupCheckRow
+    {
+        public Image dot;
+        public Text value;
+    }
+
     readonly List<StageCard> cards = new List<StageCard>();
     readonly List<Sprite> generatedSprites = new List<Sprite>();
     Canvas canvas;
@@ -217,86 +223,145 @@ public class Sence6LevelSelect : MonoBehaviour
         UIKit.Stretch(back.rectTransform, 0f, 0f, 0f, 0f);
         PlaceInRow(Block(root, "顶部信号线", Signal).rectTransform, 0f, 0f, 0f, 5f);
 
-        var kicker = UIKit.Label(root, "实训中心  /  启动检测", 16, Signal, TextAnchor.MiddleCenter, true);
-        UIKit.Anchor(kicker.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -56f), new Vector2(0f, -28f));
-        var title = UIKit.Label(root, heading, 36, TitleInk, TextAnchor.MiddleCenter, true);
-        UIKit.Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -112f), new Vector2(0f, -60f));
-        var status = UIKit.Label(root, "正在检测本地 AI 是否可用…", 20, SubInk, TextAnchor.MiddleCenter);
-        UIKit.Anchor(status.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -142f), new Vector2(0f, -114f));
-        var reason = UIKit.Label(root, "", 16, SubInk, TextAnchor.MiddleCenter);
-        UIKit.Anchor(reason.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -166f), new Vector2(0f, -142f));
+        // 页眉：与选关大厅保持左对齐，避免居中排版与大页风格割裂
+        var kicker = UIKit.Label(root, "实训中心  /  启动检测", 16, Signal, TextAnchor.MiddleLeft, true);
+        PlaceInRow(kicker.rectTransform, PageInset, -PageInset, -20f, 28f);
+        var title = UIKit.Label(root, heading, 38, TitleInk, TextAnchor.MiddleLeft, true);
+        PlaceInRow(title.rectTransform, PageInset, -PageInset, -48f, 58f);
+        var headerTag = UIKit.Label(root, "LOCAL AI  ·  设备能力自检", 15, SubInk, TextAnchor.MiddleRight);
+        PlaceInRow(headerTag.rectTransform, PageInset, -PageInset, -68f, 28f);
+        PlaceInRow(Block(root, "页眉分隔", CardLine).rectTransform, PageInset, -PageInset, -126f, 2f);
 
-        var barBg = Block(root, "检测进度底", CardLine);
-        UIKit.Anchor(barBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-180f, -182f), new Vector2(180f, -176f));
-        var barFill = Block(barBg.transform, "检测进度", Signal);
+        const float MainTop = 150f, MainBottom = 36f, LeftW = 420f, CardGap = 24f;
+        var cardFill = new Color(0.047f, 0.086f, 0.133f, 0.92f);
+        var cardStroke = new Color(0.34f, 0.46f, 0.60f, 0.55f);
+
+        // 左侧：检测状态卡片
+        var leftCard = UIKit.PanelStroked(root, "启动检测卡片", cardFill, cardStroke, 20, 1.5f);
+        UIKit.Anchor(leftCard.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f),
+            new Vector2(PageInset, MainBottom), new Vector2(PageInset + LeftW, -MainTop));
+
+        var badge = UIKit.Panel(leftCard.transform, "检测徽标", new Color(0.96f, 0.64f, 0.18f, 1f), 22);
+        UIKit.Anchor(badge.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(32f, -92f), new Vector2(96f, -28f));
+        var badgeText = UIKit.Label(badge.transform, "AI", 24, new Color(0.12f, 0.08f, 0.02f), TextAnchor.MiddleCenter, true);
+        UIKit.Stretch(badgeText.rectTransform, 0f, 0f, 0f, 0f);
+
+        var badgeKicker = UIKit.Label(leftCard.transform, "本地模型 · 设备能力", 17, SubInk, TextAnchor.MiddleLeft);
+        UIKit.Anchor(badgeKicker.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(114f, -58f), new Vector2(-32f, -32f));
+        var status = UIKit.Label(leftCard.transform, "正在检测本地 AI…", 27, TitleInk, TextAnchor.MiddleLeft, true);
+        UIKit.Anchor(status.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(114f, -100f), new Vector2(-32f, -62f));
+
+        var leftLine = Block(leftCard.transform, "分隔线", CardLine);
+        UIKit.Anchor(leftLine.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(32f, -128f), new Vector2(-32f, -126f));
+
+        var reason = UIKit.Label(leftCard.transform, "正在检查内存、处理器与模型文件…", 20, SubInk, TextAnchor.UpperLeft);
+        reason.lineSpacing = 1.25f;
+        reason.verticalOverflow = VerticalWrapMode.Overflow;
+        UIKit.Anchor(reason.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(32f, -212f), new Vector2(-32f, -146f));
+
+        var barBg = UIKit.Panel(leftCard.transform, "检测进度底", new Color(0.20f, 0.28f, 0.37f, 0.9f), 6);
+        UIKit.Anchor(barBg.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(32f, -242f), new Vector2(-32f, -234f));
+        var barFill = UIKit.Panel(barBg.transform, "检测进度", Signal, 6);
         barFill.rectTransform.anchorMin = new Vector2(0f, 0f);
         barFill.rectTransform.anchorMax = new Vector2(0f, 1f);
         barFill.rectTransform.offsetMin = Vector2.zero;
         barFill.rectTransform.offsetMax = Vector2.zero;
 
-        // 安全操作规程（加载过程展示）
-        var rules = UIKit.PanelStroked(root, "安全操作规程", new Color(0.055f, 0.095f, 0.16f, 0.88f),
-            new Color(0.34f, 0.46f, 0.60f, 0.75f), 18, 1.5f);
-        UIKit.Anchor(rules.rectTransform, Vector2.zero, Vector2.one, new Vector2(PageInset, 24f), new Vector2(-PageInset, -200f));
-        var rulesTitle = UIKit.Label(rules.transform, "安全操作规程", 20, Signal, TextAnchor.MiddleLeft, true);
-        UIKit.Anchor(rulesTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -46f), new Vector2(328f, -14f));
+        var progressHint = UIKit.Label(leftCard.transform, "正在检测…", 16, SubInk, TextAnchor.MiddleLeft);
+        UIKit.Anchor(progressHint.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(32f, -274f), new Vector2(-32f, -250f));
+
+        var hwRow = BuildCheckRow(leftCard.transform, 294f, "硬件环境");
+        var aiRow = BuildCheckRow(leftCard.transform, 348f, "本地 AI 模型");
+        var kbRow = BuildCheckRow(leftCard.transform, 402f, "降级知识库");
+
+        var note = UIKit.PanelStroked(leftCard.transform, "离线说明", new Color(0.08f, 0.14f, 0.21f, 0.75f),
+            new Color(0.30f, 0.42f, 0.58f, 0.45f), 14, 1f);
+        UIKit.Anchor(note.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(32f, -590f), new Vector2(-32f, -472f));
+        var noteTitle = UIKit.Label(note.transform, "离线运行  ·  数据保存在本机", 17, TitleInk, TextAnchor.MiddleLeft, true);
+        UIKit.Anchor(noteTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(16f, -42f), new Vector2(-16f, -12f));
+        var noteBody = UIKit.Label(note.transform, "本地模型与安全知识库随应用打包，无需联网即可使用。", 16, SubInk, TextAnchor.UpperLeft);
+        noteBody.lineSpacing = 1.15f;
+        noteBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+        noteBody.verticalOverflow = VerticalWrapMode.Overflow;
+        UIKit.Anchor(noteBody.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f),
+            new Vector2(16f, 10f), new Vector2(-16f, -46f));
+
+        // 右侧：安全操作规程（两列排版，填满卡片而不是堆在上半部）
+        var rules = UIKit.PanelStroked(root, "安全操作规程", cardFill, cardStroke, 20, 1.5f);
+        UIKit.Anchor(rules.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f),
+            new Vector2(PageInset + LeftW + CardGap, MainBottom), new Vector2(-PageInset, -MainTop));
+
+        var titleMark = Block(rules.transform, "标题色条", Signal);
+        UIKit.Anchor(titleMark.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(28f, -54f), new Vector2(34f, -28f));
+        var rulesTitle = UIKit.Label(rules.transform, "安全操作规程", 24, TitleInk, TextAnchor.MiddleLeft, true);
+        UIKit.Anchor(rulesTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(48f, -56f), new Vector2(308f, -26f));
+        var rulesSub = UIKit.Label(rules.transform, "实训前必读  ·  共 " + SafetyRules.Length + " 条", 16, SubInk, TextAnchor.MiddleRight);
+        UIKit.Anchor(rulesSub.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+            new Vector2(-268f, -54f), new Vector2(-28f, -28f));
         var rulesLine = Block(rules.transform, "标题分隔", CardLine);
-        UIKit.Anchor(rulesLine.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -54f), new Vector2(-28f, -52f));
+        UIKit.Anchor(rulesLine.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(28f, -76f), new Vector2(-28f, -74f));
 
-        var listGo = UIKit.Node(rules.transform, "规程列表");
-        listGo.anchorMin = new Vector2(0f, 1f);
-        listGo.anchorMax = new Vector2(1f, 1f);
-        listGo.pivot = new Vector2(0.5f, 1f);
-        listGo.anchoredPosition = new Vector2(0f, -60f);
-        listGo.sizeDelta = Vector2.zero;
-        var fitter = listGo.gameObject.AddComponent<ContentSizeFitter>();
-        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        var layout = listGo.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.childAlignment = TextAnchor.UpperLeft;
-        layout.padding = new RectOffset(28, 28, 6, 10);
-        layout.spacing = 4f;
-        layout.childForceExpandHeight = false;
-        layout.childForceExpandWidth = true;
-        for (int i = 0; i < SafetyRules.Length; i++)
-        {
-            var item = UIKit.Label(listGo, (i + 1) + ". " + SafetyRules[i], 17,
-                new Color(0.88f, 0.92f, 0.97f), TextAnchor.UpperLeft);
-            item.horizontalOverflow = HorizontalWrapMode.Wrap;
-            item.verticalOverflow = VerticalWrapMode.Overflow;
-        }
+        // 按文字量平衡两列：1–7 条左列，8–11 条右列（10、11 条较长），避免右列溢出版面
+        BuildRuleColumn(rules.transform, 0f, 0.5f, 28f, 14f, 0, 7);
+        BuildRuleColumn(rules.transform, 0.5f, 1f, 14f, 28f, 7, SafetyRules.Length);
 
-        // 先渲染一帧，保证加载界面显示出来再开始判断
+        // 先渲染一帧极轻首屏，再同步执行检测：避免检测与跳转挤在同一帧、页面一闪而过
         yield return null;
 
-        float t = 0f;
-        while (t < 0.45f)
-        {
-            t += Time.unscaledDeltaTime;
-            barFill.rectTransform.anchorMax = new Vector2(Mathf.Lerp(0f, 0.2f, Mathf.Clamp01(t / 0.45f)), 1f);
-            yield return null;
-        }
-
-        // 判断本地大模型（LM）能不能用：按手机性能
+        // 按真实检测结果显示状态（Evaluate 本身是同步的硬件/模型文件检查）
         if (LLMAvailability.Evaluate())
         {
             status.text = "本地 AI 可用";
             status.color = UITheme.Good;
-            reason.text = "设备性能满足，正在进入实训大厅…";
+            reason.text = "设备性能满足运行本地大模型，正在进入实训大厅…";
+            SetCheckRow(hwRow, true, "通过");
+            SetCheckRow(aiRow, true, "已就绪");
+            SetCheckRow(kbRow, true, "已启用");
+            progressHint.text = "检测完成  ·  本地 AI 模式";
         }
         else
         {
             status.text = "不可以用AI";
             status.color = UITheme.Bad;
-            reason.text = LLMAvailability.Reason;
+            string why = LLMAvailability.Reason;
+            reason.text = string.IsNullOrEmpty(why)
+                ? "当前设备暂不满足本地大模型运行要求，已切换为本地知识库问答。"
+                : why + "，已切换为本地知识库问答。";
+            SetCheckRow(hwRow, false, "不满足");
+            SetCheckRow(aiRow, false, "不可用");
+            SetCheckRow(kbRow, true, "已切换");
+            progressHint.text = "检测完成  ·  知识库降级模式";
         }
 
-        // 进度走满并停留一会儿，让玩家看清判断结果与安全操作规程
+        // 进度条对应真实检测结果：失败也走到 100% 表示流程结束，不假装按时间加载
+        const float fillSeconds = 0.3f;
+        float t = 0f;
+        while (t < fillSeconds)
+        {
+            t += Time.unscaledDeltaTime;
+            SetStartupProgress(barFill, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / fillSeconds)));
+            yield return null;
+        }
+        SetStartupProgress(barFill, 1f);
+
+        // 短暂停留让玩家看清结果，不做长时间强制展示
         t = 0f;
-        const float holdSeconds = 3f;
+        const float holdSeconds = 0.4f;
         while (t < holdSeconds)
         {
             t += Time.unscaledDeltaTime;
-            barFill.rectTransform.anchorMax = new Vector2(Mathf.Lerp(0.2f, 1f, Mathf.Clamp01(t / holdSeconds)), 1f);
             yield return null;
         }
 
@@ -324,6 +389,64 @@ public class Sence6LevelSelect : MonoBehaviour
             }
             pageFade.alpha = 1f;
         }
+    }
+
+    static StartupCheckRow BuildCheckRow(Transform parent, float top, string title)
+    {
+        var row = UIKit.PanelStroked(parent, "检查项_" + title, new Color(0.09f, 0.15f, 0.22f, 0.85f),
+            new Color(0.30f, 0.40f, 0.52f, 0.45f), 12, 1f);
+        UIKit.Anchor(row.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(32f, -(top + 46f)), new Vector2(-32f, -top));
+        var dot = UIKit.Panel(row.transform, "状态点", Color.white, 7);
+        dot.color = UITheme.Dim;
+        UIKit.Anchor(dot.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+            new Vector2(16f, -7f), new Vector2(30f, 7f));
+        var label = UIKit.Label(row.transform, title, 18, UITheme.Text, TextAnchor.MiddleLeft);
+        UIKit.Anchor(label.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f),
+            new Vector2(40f, 0f), new Vector2(-100f, 0f));
+        var value = UIKit.Label(row.transform, "待检测", 17, UITheme.Muted, TextAnchor.MiddleRight);
+        UIKit.Anchor(value.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f),
+            new Vector2(-106f, 0f), new Vector2(-14f, 0f));
+        return new StartupCheckRow { dot = dot, value = value };
+    }
+
+    static void SetCheckRow(StartupCheckRow row, bool ok, string text)
+    {
+        if (row == null) return;
+        Color c = ok ? UITheme.Good : UITheme.Bad;
+        if (row.dot != null) row.dot.color = c;
+        if (row.value != null)
+        {
+            row.value.text = text;
+            row.value.color = c;
+        }
+    }
+
+    static void SetStartupProgress(Image fill, float value)
+    {
+        if (fill == null) return;
+        fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(value), 1f);
+    }
+
+    static void BuildRuleColumn(Transform parent, float anchorMinX, float anchorMaxX,
+        float left, float right, int start, int end)
+    {
+        var col = UIKit.Node(parent, "规程列");
+        UIKit.Anchor(col, new Vector2(anchorMinX, 0f), new Vector2(anchorMaxX, 1f),
+            new Vector2(left, 20f), new Vector2(-right, -90f));
+        // 用单个富文本一次性排版：自动换行可靠，避免 VerticalLayoutGroup 低估换行后的文本高度
+        var sb = new System.Text.StringBuilder();
+        for (int i = start; i < end; i++)
+        {
+            if (i > start) sb.Append('\n');
+            sb.Append($"<color=#FFC44E><b>{(i + 1):D2}</b></color>  {SafetyRules[i]}");
+        }
+        var item = UIKit.Label(col, sb.ToString(), 17, new Color(0.88f, 0.92f, 0.97f), TextAnchor.UpperLeft);
+        item.horizontalOverflow = HorizontalWrapMode.Wrap;
+        item.verticalOverflow = VerticalWrapMode.Overflow;
+        item.lineSpacing = 1.15f;
+        item.supportRichText = true;
+        UIKit.Stretch(item.rectTransform, 0f, 0f, 0f, 0f);
     }
 
     static void EnsureEventSystem()
