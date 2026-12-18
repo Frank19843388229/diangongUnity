@@ -16,7 +16,7 @@ using UnityEngine.UI;
 public class Sence6LevelSelect : MonoBehaviour
 {
     // 顺序即场景里序列化的 icon 值，改动时要同步 LevelSelect.unity。
-    public enum IconKind { Bolt, Extinguisher, Bandage, Gear, Pole, Meter, Sign, Hazard }
+    public enum IconKind { Bolt, Extinguisher, Bandage, Gear, Pole, Meter, Sign, Hazard, Cabinet, Lamp }
 
     [System.Serializable]
     public class LevelEntry
@@ -43,7 +43,7 @@ public class Sence6LevelSelect : MonoBehaviour
     [Header("画布")]
     public int canvasSortingOrder = 100;
 
-    /// <summary>全部实训关卡，按实训模块顺序排列（视频考核 → 仪表 → 标志 → 隐患 → 急救 → 消防 → 包扎）。</summary>
+    /// <summary>全部实训关卡，按实训模块顺序排列（视频考核 → 仪表 → 标志 → 隐患 → 急救 → 消防 → 包扎 → 配电箱安装 → 单相照明接线）。</summary>
     static List<LevelEntry> BuiltInLevels()
     {
         return new List<LevelEntry>
@@ -90,8 +90,36 @@ public class Sence6LevelSelect : MonoBehaviour
                 description = "前臂螺旋反折包扎 · 拖拽绷带沿前臂缠绕固定",
                 icon = IconKind.Bandage, accent = UITheme.Hex("#2E9E68"), tint = UITheme.Hex("#E2F3EA")
             },
+            new LevelEntry
+            {
+                title = "配电箱安装", sceneName = "PowerBox",
+                description = "器件检测 / 导轨排布 / 三色接线 · 配电箱实操安装",
+                icon = IconKind.Cabinet, accent = UITheme.Hex("#2563EB"), tint = UITheme.Hex("#DCEAFF")
+            },
+            new LevelEntry
+            {
+                title = "单相照明接线", sceneName = "SinglePhaseWiring",
+                description = "电度表 / 断路器 / 端子排 · 单相照明设备接线与校验",
+                icon = IconKind.Lamp, accent = UITheme.Hex("#0891B2"), tint = UITheme.Hex("#DCF4FA")
+            },
         };
     }
+
+    // 启动加载界面展示的安全操作规程
+    static readonly string[] SafetyRules =
+    {
+        "工作时按规定戴好防护用品，检查安全用具的完好性与绝缘性。",
+        "设备检维修时严禁带电作业，必须切断设备电源并验明无电后方可作业。",
+        "禁止带负荷拉合闸。",
+        "电机检修后必须遥测相间及相对地绝缘电阻，绝缘电阻合格方可试车。空载电流应不超过规定范围。",
+        "凡是暂时拆除的电气设备的导线电源端必须用绝缘胶布包好，不得有裸露部分。对不再使用的电源管线应拆除。",
+        "电器设备的保护接地或接零必须完好、合格。",
+        "螺口灯头的开关必须接在相线上，灯口螺纹必须接在零线上。",
+        "临时装设的电器设备，必须符合临时接线安全技术规程。",
+        "每次作业完工后，必须清点所有工具、材料及零配件，以防遗失和留在设备内造成事故。",
+        "低压电停电时，按规定办理停电手续，并会同申请停电人去现场检查、验电、挂地线或设遮拦，在开关的操作把上挂“禁止合闸，有人作业”的警示牌。在同一线路上有两组或以上人员同时工作时，必须分别办理停电手续，并在此路断路器上挂以数量相等的警示牌；必须在各组完全完工后，方可摘警示牌送电。",
+        "在动力配电盘、配电箱、开关、变压器等各种电器设备的附近，不准堆放易燃易爆、潮湿或其他危及安全，影响维护检修的物品。遇火情时严禁用泡沫或水基灭火器，应用干粉或二氧化碳灭火器扑救。",
+    };
 
     static readonly Color PageBack = UITheme.Hex("#0A111A");
     static readonly Color PanelBack = UITheme.Hex("#141F2B");
@@ -128,6 +156,11 @@ public class Sence6LevelSelect : MonoBehaviour
     int lastColumnCount;
     int selectedIndex = -1;
     bool loading;
+    static bool startupLoadingShown;
+
+    // 项目关闭了 Reload Domain，静态状态要在每次进入 Play 时手动复位
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStartupLoading() => startupLoadingShown = false;
 
     void Awake()
     {
@@ -162,7 +195,135 @@ public class Sence6LevelSelect : MonoBehaviour
     {
         EnsureEventSystem();
         BuildCanvas();
+        if (startupLoadingShown)
+        {
+            BuildPage();
+            return;
+        }
+        startupLoadingShown = true;
+        StartCoroutine(StartupLoadingRoutine());
+    }
+
+    /// <summary>启动加载界面：判断本机能不能用本地大模型（LM），并展示安全操作规程，再进入选关大厅。</summary>
+    IEnumerator StartupLoadingRoutine()
+    {
+        var root = UIKit.Node(canvas.transform, "启动加载界面");
+        UIKit.Stretch(root, 0f, 0f, 0f, 0f);
+        var group = root.gameObject.AddComponent<CanvasGroup>();
+
+        var back = UIKit.Img(root, "背景", BuildBackdrop());
+        back.preserveAspect = false;
+        back.raycastTarget = true;
+        UIKit.Stretch(back.rectTransform, 0f, 0f, 0f, 0f);
+        PlaceInRow(Block(root, "顶部信号线", Signal).rectTransform, 0f, 0f, 0f, 5f);
+
+        var kicker = UIKit.Label(root, "实训中心  /  启动检测", 16, Signal, TextAnchor.MiddleCenter, true);
+        UIKit.Anchor(kicker.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -56f), new Vector2(0f, -28f));
+        var title = UIKit.Label(root, heading, 36, TitleInk, TextAnchor.MiddleCenter, true);
+        UIKit.Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -112f), new Vector2(0f, -60f));
+        var status = UIKit.Label(root, "正在检测本地 AI 是否可用…", 20, SubInk, TextAnchor.MiddleCenter);
+        UIKit.Anchor(status.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -142f), new Vector2(0f, -114f));
+        var reason = UIKit.Label(root, "", 16, SubInk, TextAnchor.MiddleCenter);
+        UIKit.Anchor(reason.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -166f), new Vector2(0f, -142f));
+
+        var barBg = Block(root, "检测进度底", CardLine);
+        UIKit.Anchor(barBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-180f, -182f), new Vector2(180f, -176f));
+        var barFill = Block(barBg.transform, "检测进度", Signal);
+        barFill.rectTransform.anchorMin = new Vector2(0f, 0f);
+        barFill.rectTransform.anchorMax = new Vector2(0f, 1f);
+        barFill.rectTransform.offsetMin = Vector2.zero;
+        barFill.rectTransform.offsetMax = Vector2.zero;
+
+        // 安全操作规程（加载过程展示）
+        var rules = UIKit.PanelStroked(root, "安全操作规程", new Color(0.055f, 0.095f, 0.16f, 0.88f),
+            new Color(0.34f, 0.46f, 0.60f, 0.75f), 18, 1.5f);
+        UIKit.Anchor(rules.rectTransform, Vector2.zero, Vector2.one, new Vector2(PageInset, 24f), new Vector2(-PageInset, -200f));
+        var rulesTitle = UIKit.Label(rules.transform, "安全操作规程", 20, Signal, TextAnchor.MiddleLeft, true);
+        UIKit.Anchor(rulesTitle.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -46f), new Vector2(328f, -14f));
+        var rulesLine = Block(rules.transform, "标题分隔", CardLine);
+        UIKit.Anchor(rulesLine.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -54f), new Vector2(-28f, -52f));
+
+        var listGo = UIKit.Node(rules.transform, "规程列表");
+        listGo.anchorMin = new Vector2(0f, 1f);
+        listGo.anchorMax = new Vector2(1f, 1f);
+        listGo.pivot = new Vector2(0.5f, 1f);
+        listGo.anchoredPosition = new Vector2(0f, -60f);
+        listGo.sizeDelta = Vector2.zero;
+        var fitter = listGo.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        var layout = listGo.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.childAlignment = TextAnchor.UpperLeft;
+        layout.padding = new RectOffset(28, 28, 6, 10);
+        layout.spacing = 4f;
+        layout.childForceExpandHeight = false;
+        layout.childForceExpandWidth = true;
+        for (int i = 0; i < SafetyRules.Length; i++)
+        {
+            var item = UIKit.Label(listGo, (i + 1) + ". " + SafetyRules[i], 17,
+                new Color(0.88f, 0.92f, 0.97f), TextAnchor.UpperLeft);
+            item.horizontalOverflow = HorizontalWrapMode.Wrap;
+            item.verticalOverflow = VerticalWrapMode.Overflow;
+        }
+
+        // 先渲染一帧，保证加载界面显示出来再开始判断
+        yield return null;
+
+        float t = 0f;
+        while (t < 0.45f)
+        {
+            t += Time.unscaledDeltaTime;
+            barFill.rectTransform.anchorMax = new Vector2(Mathf.Lerp(0f, 0.2f, Mathf.Clamp01(t / 0.45f)), 1f);
+            yield return null;
+        }
+
+        // 判断本地大模型（LM）能不能用：按手机性能
+        if (LLMAvailability.Evaluate())
+        {
+            status.text = "本地 AI 可用";
+            status.color = UITheme.Good;
+            reason.text = "设备性能满足，正在进入实训大厅…";
+        }
+        else
+        {
+            status.text = "不可以用AI";
+            status.color = UITheme.Bad;
+            reason.text = LLMAvailability.Reason;
+        }
+
+        // 进度走满并停留一会儿，让玩家看清判断结果与安全操作规程
+        t = 0f;
+        const float holdSeconds = 3f;
+        while (t < holdSeconds)
+        {
+            t += Time.unscaledDeltaTime;
+            barFill.rectTransform.anchorMax = new Vector2(Mathf.Lerp(0.2f, 1f, Mathf.Clamp01(t / holdSeconds)), 1f);
+            yield return null;
+        }
+
+        // 淡出加载界面
+        t = 0f;
+        while (t < 0.25f)
+        {
+            t += Time.unscaledDeltaTime;
+            group.alpha = Mathf.Lerp(1f, 0f, Mathf.Clamp01(t / 0.25f));
+            yield return null;
+        }
+        Destroy(root.gameObject);
+
+        // 构建并淡入选关页
         BuildPage();
+        if (pageFade != null)
+        {
+            pageFade.alpha = 0f;
+            t = 0f;
+            while (t < 0.25f)
+            {
+                t += Time.unscaledDeltaTime;
+                pageFade.alpha = Mathf.Lerp(0f, 1f, Mathf.Clamp01(t / 0.25f));
+                yield return null;
+            }
+            pageFade.alpha = 1f;
+        }
     }
 
     static void EnsureEventSystem()
@@ -528,6 +689,27 @@ public class Sence6LevelSelect : MonoBehaviour
             case IconKind.Hazard: // 放大镜
                 c.Ring(54f, 70f, 30f, 11f, accent);
                 c.Line(new Vector2(76f, 48f), new Vector2(106f, 18f), 14f, accent);
+                break;
+            case IconKind.Cabinet: // 配电箱：箱体 + 面板 + 三只断路器 + 进线口
+                c.RoundRect(14f, 16f, 100f, 96f, 12f, accent);
+                c.RoundRect(24f, 50f, 80f, 50f, 7f, light);
+                c.RoundRect(32f, 58f, 16f, 34f, 4f, accent);
+                c.RoundRect(56f, 58f, 16f, 34f, 4f, accent);
+                c.RoundRect(80f, 58f, 16f, 34f, 4f, accent);
+                c.RoundRect(46f, 24f, 36f, 8f, 4f, light);
+                break;
+            case IconKind.Lamp: // 照明：灯泡 + 灯头 + 光芒
+                c.Ellipse(64f, 78f, 31f, 31f, accent);
+                c.Ellipse(64f, 78f, 19f, 19f, light);
+                c.Line(new Vector2(64f, 68f), new Vector2(64f, 88f), 5f, accent);
+                c.Line(new Vector2(64f, 88f), new Vector2(72f, 80f), 4f, accent);
+                c.RoundRect(52f, 36f, 24f, 14f, 4f, accent);
+                c.RoundRect(55f, 22f, 18f, 12f, 4f, accent);
+                c.Line(new Vector2(64f, 122f), new Vector2(64f, 114f), 7f, accent);
+                c.Line(new Vector2(22f, 78f), new Vector2(14f, 78f), 7f, accent);
+                c.Line(new Vector2(114f, 78f), new Vector2(106f, 78f), 7f, accent);
+                c.Line(new Vector2(31f, 109f), new Vector2(37f, 103f), 7f, accent);
+                c.Line(new Vector2(97f, 109f), new Vector2(91f, 103f), 7f, accent);
                 break;
         }
         return c.ToSprite(128);

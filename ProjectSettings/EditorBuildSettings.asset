@@ -18,7 +18,7 @@ EditorBuildSettings:
     path: Assets/Scenes/sence6/BandageDemo.unity
     guid: 51278d804d02dd54cb2c06fc721b5bc3
   - enabled: 1
-    path: Assets/Scenes/ClimbPole2.unity
+    path: Assets/Scenes/Scene1/ClimbPole2.unity
     guid: f55015c61582ea84296dd97fbd5f81ab
   - enabled: 1
     path: Assets/Scenes/Scene2/Scene2.unity
@@ -29,6 +29,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Sence4/Sence4.unity
     guid: 56db989f5d2266e49a97a9f9c2943963
+  - enabled: 1
+    path: Assets/Scenes/PowerBox/PowerBox.unity
+    guid: 183bb26dd9da9084ea8349c8ce15a0f7
+  - enabled: 1
+    path: Assets/Scenes/SinglePhaseWiring/SinglePhaseWiring.unity
+    guid: e2fff88e8cce2904daf31156961e1acd
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

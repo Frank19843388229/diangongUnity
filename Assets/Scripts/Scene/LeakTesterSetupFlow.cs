@@ -1066,17 +1066,20 @@ public class LeakTesterSetupFlow : MonoBehaviour
         UIKit.Anchor(row, new Vector2(0f, 0f), new Vector2(1f, 0f),
             new Vector2(60f, 36f), new Vector2(-60f, 116f));
         var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-        layout.spacing = 24f;
+        layout.spacing = 16f;
         layout.childAlignment = TextAnchor.MiddleCenter;
         layout.childControlWidth = false;
         layout.childControlHeight = false;
         layout.childForceExpandWidth = false;
 
-        var again = UIKit.Button(row, "再测一次", 26, UITheme.Accent, RetakeTest, ButtonStyle.Ghost, 6);
-        again.rect.sizeDelta = new Vector2(280f, 80f);
+        var again = UIKit.Button(row, "再测一次", 24, UITheme.Accent, RetakeTest, ButtonStyle.Ghost, 6);
+        again.rect.sizeDelta = new Vector2(180f, 80f);
 
-        var next = UIKit.Button(row, "下一关  ›", 26, UITheme.Accent, GoNextLevel, ButtonStyle.Primary, 6);
-        next.rect.sizeDelta = new Vector2(320f, 80f);
+        var exit = UIKit.Button(row, "返回选关", 24, UITheme.Good, LevelExit.ToLevelSelect, ButtonStyle.Primary, 6);
+        exit.rect.sizeDelta = new Vector2(200f, 80f);
+
+        var next = UIKit.Button(row, "下一关  ›", 24, UITheme.Accent, GoNextLevel, ButtonStyle.Primary, 6);
+        next.rect.sizeDelta = new Vector2(210f, 80f);
 
         resultRoot.gameObject.SetActive(false);
     }

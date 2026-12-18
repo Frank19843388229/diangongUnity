@@ -823,7 +823,10 @@ public class FireExtinguisherLevel : MonoBehaviour
             new Vector2(36f, 96f), new Vector2(-36f, -252f));
 
         var again = Btn(card.transform, "再练一次", 22, new Color(0.16f, 0.40f, 0.58f, 0.95f), Restart, 12);
-        Place(again.rect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-110f, 30f), new Vector2(110f, 82f));
+        Place(again.rect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-340f, 30f), new Vector2(-120f, 82f));
+
+        var exit = Btn(card.transform, "返回选关", 22, new Color(0.16f, 0.44f, 0.30f, 0.95f), LevelExit.ToLevelSelect, 12);
+        Place(exit.rect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(120f, 30f), new Vector2(340f, 82f));
     }
 
     void FillResultTable()

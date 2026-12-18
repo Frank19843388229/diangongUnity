@@ -104,7 +104,7 @@ public class ProbeDrag2D : MonoBehaviour
 
     static bool CanInteract()
     {
-        return !InteractionLock.Locked && !TaskbarCatalog.IsPointerOverScrollbar(PointerCompat.Screen);
+        return !InteractionLock.Locked;
     }
 
     /// <summary>本实例当前是否允许交互（含流程锁）</summary>

@@ -375,8 +375,7 @@ public class PointerMultimeterZero : MonoBehaviour
 
     static bool CanPress()
     {
-        return !InteractionLock.Locked &&
-               !TaskbarCatalog.IsPointerOverScrollbar(PointerCompat.Screen);
+        return !InteractionLock.Locked;
     }
 
     bool PointerOnMeter(Vector3 world)

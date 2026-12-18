@@ -151,46 +151,58 @@ MonoBehaviour:
   levels:
   - title: "\u89C6\u9891\u5B9E\u64CD\u8003\u6838"
     sceneName: ClimbPole2
-    description: "\u79D1\u76EE\u4E00\u5B89\u5168\u7528\u5177\u9009\u62E9 \u00B7 \u8FB9\u770B\u89C6\u9891\u8FB9\u7B54\u9898"
+    description: "\u79D1\u76EE\u4E00\u5B89\u5168\u7528\u5177\u9009\u62E9 \xB7 \u8FB9\u770B\u89C6\u9891\u8FB9\u7B54\u9898"
     icon: 4
-    accent: {r: 0.1215686, g: 0.5607843, b: 0.6196078, a: 1}
-    tint: {r: 0.8745098, g: 0.945098, b: 0.9529412, a: 1}
+    accent: {r: 0.12156863, g: 0.56078434, b: 0.61960787, a: 1}
+    tint: {r: 0.8745098, g: 0.94509804, b: 0.9529412, a: 1}
   - title: "\u7535\u5DE5\u4EEA\u8868\u6D4B\u91CF"
     sceneName: Scene2
     description: "\u63D2\u5EA7\u9A8C\u7535 / \u6F0F\u4FDD / \u4E07\u7528\u8868 / \u5146\u6B27\u8868 \u5171 6 \u4E2A\u5B50\u5173"
     icon: 5
-    accent: {r: 0.3803922, g: 0.3411765, b: 0.7686275, a: 1}
-    tint: {r: 0.9137255, g: 0.9058824, b: 0.972549, a: 1}
+    accent: {r: 0.38039216, g: 0.34117648, b: 0.76862746, a: 1}
+    tint: {r: 0.9137255, g: 0.90588236, b: 0.972549, a: 1}
   - title: "\u5B89\u5168\u6807\u5FD7\u8FA8\u8BC6"
     sceneName: Scene3
-    description: "\u62A2\u7B54 / \u5DE5\u4F4D\u88C5\u914D / \u5929\u964D\u7279\u8BAD \u00B7 139 \u4E2A\u56FD\u6807\u6807\u5FD7"
+    description: "\u62A2\u7B54 / \u5DE5\u4F4D\u88C5\u914D / \u5929\u964D\u7279\u8BAD \xB7 139 \u4E2A\u56FD\u6807\u6807\u5FD7"
     icon: 6
-    accent: {r: 0.7058824, g: 0.3254902, b: 0.0352941, a: 1}
-    tint: {r: 0.9686275, g: 0.9098039, b: 0.8509804, a: 1}
+    accent: {r: 0.7058824, g: 0.3254902, b: 0.03529412, a: 1}
+    tint: {r: 0.96862745, g: 0.9098039, b: 0.8509804, a: 1}
   - title: "\u73B0\u573A\u9690\u60A3\u6392\u67E5"
     sceneName: Sence4
     description: "\u4EFF\u771F\u4EBA / \u914D\u7535\u67DC / \u5DE5\u4F5C\u53F0\u5468\u8FB9\u9690\u60A3\u8FA8\u8BC6\u4E0E\u5224\u5206"
     icon: 7
-    accent: {r: 0.6980392, g: 0.227451, b: 0.4196078, a: 1}
-    tint: {r: 0.972549, g: 0.8941176, b: 0.9254902, a: 1}
+    accent: {r: 0.69803923, g: 0.22745098, b: 0.41960785, a: 1}
+    tint: {r: 0.972549, g: 0.89411765, b: 0.9254902, a: 1}
   - title: "\u89E6\u7535\u6025\u6551\u6F14\u7EC3"
     sceneName: sence6
-    description: "\u4F4E\u538B / \u9AD8\u538B\u89E6\u7535\u5E94\u6025\u5904\u7F6E \u00B7 \u65AD\u7535\u3001\u8131\u79BB\u5E26\u7535\u4F53"
+    description: "\u4F4E\u538B / \u9AD8\u538B\u89E6\u7535\u5E94\u6025\u5904\u7F6E \xB7 \u65AD\u7535\u3001\u8131\u79BB\u5E26\u7535\u4F53"
     icon: 0
-    accent: {r: 0.8901961, g: 0.6039216, b: 0.1098039, a: 1}
-    tint: {r: 0.9921569, g: 0.9490196, b: 0.8627451, a: 1}
+    accent: {r: 0.8901961, g: 0.6039216, b: 0.10980392, a: 1}
+    tint: {r: 0.99215686, g: 0.9490196, b: 0.8627451, a: 1}
   - title: "\u706D\u706B\u5668\u9009\u578B\u5B9E\u64CD"
     sceneName: sence6_1
-    description: "\u4E94\u7C7B\u706B\u573A\u8F6E\u6362 \u00B7 \u4E94\u7C7B\u706D\u706B\u5668\u9009\u578B\u4E0E\u539F\u56E0\u89E3\u6790"
+    description: "\u4E94\u7C7B\u706B\u573A\u8F6E\u6362 \xB7 \u4E94\u7C7B\u706D\u706B\u5668\u9009\u578B\u4E0E\u539F\u56E0\u89E3\u6790"
     icon: 1
-    accent: {r: 0.8627451, g: 0.2980392, b: 0.2431373, a: 1}
+    accent: {r: 0.8627451, g: 0.29803923, b: 0.24313726, a: 1}
     tint: {r: 0.9843137, g: 0.8980392, b: 0.8862745, a: 1}
   - title: "\u7EF7\u5E26\u5305\u624E"
     sceneName: BandageDemo
-    description: "\u524D\u81C2\u87BA\u65CB\u53CD\u6298\u5305\u624E \u00B7 \u62D6\u62FD\u7EF7\u5E26\u6CBF\u524D\u81C2\u7F20\u7ED5\u56FA\u5B9A"
+    description: "\u524D\u81C2\u87BA\u65CB\u53CD\u6298\u5305\u624E \xB7 \u62D6\u62FD\u7EF7\u5E26\u6CBF\u524D\u81C2\u7F20\u7ED5\u56FA\u5B9A"
     icon: 2
-    accent: {r: 0.1803922, g: 0.6196078, b: 0.4078431, a: 1}
-    tint: {r: 0.8862745, g: 0.9529412, b: 0.9176471, a: 1}
+    accent: {r: 0.18039216, g: 0.61960787, b: 0.40784314, a: 1}
+    tint: {r: 0.8862745, g: 0.9529412, b: 0.91764706, a: 1}
+  - title: "\u914D\u7535\u7BB1\u5B89\u88C5"
+    sceneName: PowerBox
+    description: "\u5668\u4EF6\u68C0\u6D4B / \u5BFC\u8F68\u6392\u5E03 / \u4E09\u8272\u63A5\u7EBF \xB7 \u914D\u7535\u7BB1\u5B9E\u64CD\u5B89\u88C5"
+    icon: 8
+    accent: {r: 0.14509805, g: 0.3882353, b: 0.92156863, a: 1}
+    tint: {r: 0.8627451, g: 0.91764706, b: 1, a: 1}
+  - title: "\u5355\u76F8\u7167\u660E\u63A5\u7EBF"
+    sceneName: SinglePhaseWiring
+    description: "\u7535\u5EA6\u8868 / \u65AD\u8DEF\u5668 / \u7AEF\u5B50\u6392 \xB7 \u5355\u76F8\u7167\u660E\u8BBE\u5907\u63A5\u7EBF\u4E0E\u6821\u9A8C"
+    icon: 9
+    accent: {r: 0.03137255, g: 0.5686275, b: 0.69803923, a: 1}
+    tint: {r: 0.8627451, g: 0.95686275, b: 0.98039216, a: 1}
   heading: "\u7535\u5DE5\u5B9E\u64CD\u4EFF\u771F\u5B9E\u8BAD"
   subHeading: "\u9009\u62E9\u5173\u5361\u5F00\u59CB\u7EC3\u4E60"
   canvasSortingOrder: 100

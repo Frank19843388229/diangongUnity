@@ -56,6 +56,15 @@ public class LocalChat : MonoBehaviour
         _llm = GetComponent<LLM>();
         Character = GetComponent<LLMCharacter>();
 
+        // 设备不可以用AI：直接停用整个模型对象，避免白白加载几百 MB 的模型
+        if (!LLMAvailability.Available)
+        {
+            Debug.Log($"[LocalChat] 不可以用AI（{LLMAvailability.Reason}），跳过模型加载");
+            if (_llm != null) _llm.enabled = false; // LLM.Awake 会检查 enabled，确保不启动本地服务
+            gameObject.SetActive(false);
+            return;
+        }
+
 #if UNITY_ANDROID && !UNITY_EDITOR
         // LLMUnity 的安卓解压(AndroidExtractFileOnce)不创建中间目录,
         // 模型子目录缺失时会抛 DirectoryNotFoundException 导致加载失败,这里预先建好
@@ -91,6 +100,11 @@ public class LocalChat : MonoBehaviour
     /// <summary>等待模型服务就绪，默认最多等 120 秒。</summary>
     public async Task<bool> WaitReady(float timeoutSeconds = 120f)
     {
+        if (!LLMAvailability.Available)
+        {
+            OnReady?.Invoke(false, "不可以用AI");
+            return false;
+        }
         if (IsReady) return true;
 
         if (!Application.isMobilePlatform && !File.Exists(ModelFullPath))

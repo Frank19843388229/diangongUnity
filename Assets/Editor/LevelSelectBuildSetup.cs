@@ -13,13 +13,15 @@ public static class LevelSelectBuildSetup
     static readonly string[] ScenePaths =
     {
         "Assets/Scenes/sence6/LevelSelect.unity",
-        "Assets/Scenes/ClimbPole2.unity",
+        "Assets/Scenes/Scene1/ClimbPole2.unity",
         "Assets/Scenes/Scene2/Scene2.unity",
         "Assets/Scenes/Scene3/Scene3.unity",
         "Assets/Scenes/Sence4/Sence4.unity",
         "Assets/Scenes/sence6/sence6.unity",
         "Assets/Scenes/sence6/sence6_1.unity",
         "Assets/Scenes/sence6/BandageDemo.unity",
+        "Assets/Scenes/PowerBox/PowerBox.unity",
+        "Assets/Scenes/SinglePhaseWiring/SinglePhaseWiring.unity",
     };
 
     [InitializeOnLoadMethod]

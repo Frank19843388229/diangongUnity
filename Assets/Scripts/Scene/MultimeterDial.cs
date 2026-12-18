@@ -53,6 +53,11 @@ public class MultimeterDial : MonoBehaviour
     public float snapDuration = 0.12f;
     public int canvasSortingOrder = 300;
 
+    [Tooltip("是否自建提示条（由外部关卡统一提示时关掉）")]
+    public bool ownToast = true;
+    [Tooltip("转到蜂鸣档就绪提示的第二行文案")]
+    public string continuityReadyHint = "短接表笔自检，再按 REL Δ 调零";
+
     [Header("档位标注")]
     [Tooltip("在旋钮周围显示各档名称")]
     public bool showGearLabels = true;
@@ -125,6 +130,7 @@ public class MultimeterDial : MonoBehaviour
 
     private void Start()
     {
+        if (!ownToast) return;
         toast = SceneToast.Create(transform, canvasSortingOrder);
         toast.Show("万用表旋钮", "拖动旋钮到 Ω))) 蜂鸣档，再做通断自检", UITheme.AccentLight, 3.5f);
     }
@@ -359,9 +365,10 @@ public class MultimeterDial : MonoBehaviour
                 CurrentIndex = snapIndex;
                 RefreshGearLabels();
                 bool beep = ContinuityEnabled;
-                toast.Show("旋钮 · " + CurrentName,
-                    beep ? "蜂鸣档已就绪：短接表笔自检，再按 REL Δ 调零" : "该档位不通断蜂鸣",
-                    beep ? UITheme.Good : UITheme.Muted, 1.8f);
+                if (toast != null)
+                    toast.Show("旋钮 · " + CurrentName,
+                        beep ? "蜂鸣档已就绪：" + continuityReadyHint : "该档位不通断蜂鸣",
+                        beep ? UITheme.Good : UITheme.Muted, 1.8f);
             }
         }
 

@@ -48,7 +48,7 @@ internal sealed class BandageFigure8 : IBandageLevel
     Vector3 frameFocus;                                  // 进关卡时定下的取景中心
     Vector3 lastCamPos; Quaternion lastCamRot; float lastFov;
     float grabRadius = 40f;                              // 抓取半径（像素），按屏幕短边放大
-    readonly Text title, sub, action, counter, target, retry, back, orbitHint;
+    readonly Text title, sub, action, counter, target, retry, back, hall, orbitHint;
     readonly RectTransform knob, knobCore, bar;
     readonly RectTransform[] guide = new RectTransform[Guide];
     readonly Color ink = new Color(0.075f, 0.14f, 0.19f, 0.96f), mint = new Color(0.46f, 0.96f, 0.79f);
@@ -135,6 +135,7 @@ internal sealed class BandageFigure8 : IBandageLevel
         title = BandageHud.Label(BandageHud.Box(hud.transform, "标题", ink), font, "包扎挑战  /  手部 8 字包扎", TextAnchor.MiddleLeft);
         sub = BandageHud.Label(BandageHud.Box(hud.transform, "进度", ink), font, "", TextAnchor.MiddleLeft);
         back = BandageHud.Label(BandageHud.Box(hud.transform, "选关", ink), font, "选关", TextAnchor.MiddleCenter);
+        hall = BandageHud.Label(BandageHud.Box(hud.transform, "退出选关", ink), font, "退出选关", TextAnchor.MiddleCenter);
         retry = BandageHud.Label(BandageHud.Box(hud.transform, "重开", ink), font, "重新挑战", TextAnchor.MiddleCenter);
         action = BandageHud.Label(BandageHud.Box(hud.transform, "操作提示", ink), font, "", TextAnchor.MiddleCenter);
         counter = BandageHud.Label(BandageHud.Box(hud.transform, "圈数", ink), font, "", TextAnchor.MiddleRight);
@@ -670,10 +671,10 @@ internal sealed class BandageFigure8 : IBandageLevel
     {
         Layout();
         if (s.canceled) { CancelPointer(); return false; }
-        bool hitRetry = BandageHud.Inside(retry, s.position), hitBack = BandageHud.Inside(back, s.position);
+        bool hitRetry = BandageHud.Inside(retry, s.position), hitBack = BandageHud.Inside(back, s.position), hitHall = BandageHud.Inside(hall, s.position);
         if (s.pressed)
         {
-            command = hitRetry ? 2 : hitBack ? 3 : 0;
+            command = hitRetry ? 2 : hitBack ? 3 : hitHall ? 4 : 0;
             held = false; rolling = false; warned = false; down = s.position;
             if (command == 0)
             {
@@ -710,6 +711,7 @@ internal sealed class BandageFigure8 : IBandageLevel
                 int c = command; CancelPointer();
                 if (c == 2 && hitRetry) Reset();
                 if (c == 3 && hitBack) return true;
+                if (c == 4 && hitHall) LevelExit.ToLevelSelect();
             }
             return false;
         }
@@ -800,10 +802,11 @@ internal sealed class BandageFigure8 : IBandageLevel
         // 命中半径按屏幕短边放大：手机 1080p 上 40px 只有一个指甲盖大，按不准
         grabRadius = Mathf.Max(40f, Mathf.Min(w, h) * 0.055f);
         BandageHud.Fit(title, left + 146 * u, row, 292 * u, bh, 17 * u);
-        BandageHud.Fit(back, right - 42 * u, row, 84 * u, bh, 14 * u);
-        BandageHud.Fit(retry, right - 138 * u, row, 92 * u, bh, 14 * u);
+        BandageHud.Fit(hall, right - 48 * u, row, 96 * u, bh, 14 * u);
+        BandageHud.Fit(back, right - 144 * u, row, 84 * u, bh, 14 * u);
+        BandageHud.Fit(retry, right - 240 * u, row, 92 * u, bh, 14 * u);
         // 视角提示夹在标题和「重新挑战」之间居中：窄屏或有刘海时不会和标题叠在一起
-        float titleRight = left + 292 * u, retryLeft = right - 184 * u;
+        float titleRight = left + 292 * u, retryLeft = right - 286 * u;
         BandageHud.Fit(orbitHint, (titleRight + retryLeft) * 0.5f, row,
             Mathf.Max(70f, Mathf.Min(250 * u, retryLeft - titleRight - 10 * u)), bh, 13 * u);
         BandageHud.Fit(action, (left + right) * 0.5f, bottom + bh / 2, right - left, bh, 16 * u);

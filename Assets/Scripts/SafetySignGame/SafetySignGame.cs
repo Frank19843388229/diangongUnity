@@ -1236,8 +1236,12 @@ public class SafetySignGame : MonoBehaviour
         faResultDetailText = detail;
 
         var menuBtn = MakeButton(rt, "回 主 菜 单", 40,
-            new Vector2(0.38f, 0.14f), new Vector2(0.62f, 0.26f), CatColor["指令"]);
+            new Vector2(0.25f, 0.14f), new Vector2(0.49f, 0.26f), CatColor["指令"]);
         menuBtn.onClick.AddListener(() => SetMode(Mode.Menu));
+
+        var exitBtn = MakeButton(rt, "退 出 选 关", 40,
+            new Vector2(0.51f, 0.14f), new Vector2(0.75f, 0.26f), CatColor["禁止"]);
+        exitBtn.onClick.AddListener(LevelExit.ToLevelSelect);
     }
 
     void ShowResult(string title, int score, string detail)

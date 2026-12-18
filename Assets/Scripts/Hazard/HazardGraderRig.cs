@@ -81,6 +81,7 @@ public class HazardGraderRig : MonoBehaviour
     {
         HazardUI.EnsureEventSystem();
         FindChat();
+        if (!LLMAvailability.Available) toggleText = "不可以用AI";
         BuildUI();
     }
 
@@ -99,6 +100,13 @@ public class HazardGraderRig : MonoBehaviour
     void FindChat()
     {
         chat = FindAnyObjectByType<LocalChat>();
+        if (!LLMAvailability.Available)
+        {
+            // 设备不可以用AI：不创建也不启动本地模型（场景里序列化的 LLM 一并停用）
+            if (chat != null && chat.gameObject != gameObject) chat.gameObject.SetActive(false);
+            chat = null;
+            return;
+        }
         if (chat == null)
         {
             // 兜底：场景没配模型时运行时创建（先禁用再启用，保证 Awake 顺序）
@@ -128,6 +136,16 @@ public class HazardGraderRig : MonoBehaviour
 
         toggleBtn = HazardUI.MakeButton(canvas.transform, toggleText, toggleAnchor, toggleOffset,
             toggleSize, 26, new Color(0.06f, 0.11f, 0.18f, 0.92f), HazardUI.Accent, 16f, HazardUI.Accent);
+        if (!LLMAvailability.Available)
+        {
+            var toggleLabel = toggleBtn.GetComponentInChildren<Text>();
+            if (toggleLabel != null)
+            {
+                toggleLabel.resizeTextForBestFit = true;
+                toggleLabel.resizeTextMinSize = ClimbPole.UIScale.Text(14);
+                toggleLabel.resizeTextMaxSize = toggleLabel.fontSize;
+            }
+        }
         toggleBtn.onClick.AddListener(TogglePanel);
 
         panel = HazardUI.RoundedImage(canvas.transform, "GradePanel", new Vector2(1f, 0f),
@@ -143,7 +161,8 @@ public class HazardGraderRig : MonoBehaviour
         HazardUI.Label(panel.transform, "作业现场隐患排查 · 判分", new Vector2(0.5f, 0.5f),
             Place(72f, 4f, 440f, 32f), new Vector2(440f, 32f), 28, Color.white,
             TextAnchor.MiddleLeft, FontStyle.Bold);
-        HazardUI.Label(panel.transform, "本地模型 Qwen2.5-0.5B · 离线阅卷",
+        HazardUI.Label(panel.transform,
+            LLMAvailability.Available ? "本地模型 Qwen2.5-0.5B · 离线阅卷" : "不可以用AI",
             new Vector2(0.5f, 0.5f), Place(72f, 40f, 460f, 24f), new Vector2(460f, 24f), 18,
             new Color(0.62f, 0.70f, 0.80f), TextAnchor.MiddleLeft);
 
@@ -152,7 +171,13 @@ public class HazardGraderRig : MonoBehaviour
             HazardUI.DarkBtn * 0.8f, HazardUI.PanelStroke * 0.5f, 12f);
         close.onClick.AddListener(TogglePanel);
 
-        statusText = HazardUI.Label(panel.transform, "本地模型加载中…（首次启动约需几秒）",
+        var exitBtn = HazardUI.MakeButton(panel.transform, "返回选关", new Vector2(0.5f, 0.5f),
+            Place(PW - Edge - 44f - 118f, 12f, 108f, 40f), new Vector2(108f, 40f), 18,
+            HazardUI.DarkBtn, HazardUI.PanelStroke * 0.5f, 12f);
+        exitBtn.onClick.AddListener(LevelExit.ToLevelSelect);
+
+        statusText = HazardUI.Label(panel.transform,
+            LLMAvailability.Available ? "本地模型加载中…（首次启动约需几秒）" : "不可以用AI",
             new Vector2(0.5f, 0.5f), Place(Edge, 76f, PW - Edge * 2f, 24f),
             new Vector2(PW - Edge * 2f, 24f), 18, new Color(0.62f, 0.70f, 0.80f),
             TextAnchor.MiddleLeft);
@@ -186,13 +211,22 @@ public class HazardGraderRig : MonoBehaviour
         {
             if (inputField != null) inputField.text = "";
             if (resultText != null) resultText.text = InitialHint;
-            if (statusText != null) statusText.text = modelReady ? "本地模型已就绪（Qwen2.5-0.5B），可以判分。" : "本地模型加载中…（首次启动约需几秒）";
+            if (statusText != null) statusText.text = modelReady ? "本地模型已就绪（Qwen2.5-0.5B），可以判分。"
+                : LLMAvailability.Available ? "本地模型加载中…（首次启动约需几秒）" : "不可以用AI";
         });
 
         gradeBtn = HazardUI.MakeButton(panel.transform, "开始判分", new Vector2(0.5f, 0.5f),
             Place(PW - Edge - 170f, 254f, 170f, 56f), new Vector2(170f, 56f), 24,
             HazardUI.Accent, HazardUI.Accent * 0.6f, 16f, new Color(0.12f, 0.08f, 0.02f));
         gradeBtn.onClick.AddListener(OnGradeClicked);
+        if (!LLMAvailability.Available)
+        {
+            // 设备不可以用AI：整个隐患判分禁用，只保留面板显示「不可以用AI」
+            inputField.interactable = false;
+            hintText.text = "不可以用AI";
+            clearBtn.interactable = false;
+            gradeBtn.interactable = false;
+        }
 
         // 判分结果
         var resultBg = HazardUI.RoundedImage(panel.transform, "Result", new Vector2(0.5f, 0.5f),
@@ -227,9 +261,10 @@ public class HazardGraderRig : MonoBehaviour
         resultText.verticalOverflow = VerticalWrapMode.Overflow;
     }
 
-    const string InitialHint =
-        "把你在画面中发现的隐患写进上面的输入框，点「开始判分」。\n" +
-        "本地 AI 会逐条与 11 条标准隐患比对，给出得分和未命中的漏项。";
+    static string InitialHint => LLMAvailability.Available
+        ? "把你在画面中发现的隐患写进上面的输入框，点「开始判分」。\n" +
+          "本地 AI 会逐条与 11 条标准隐患比对，给出得分和未命中的漏项。"
+        : "不可以用AI，当前设备无法使用隐患判分。";
 
     void TogglePanel()
     {
@@ -244,6 +279,11 @@ public class HazardGraderRig : MonoBehaviour
     // ------------------------------------------------------------ 判分
     async void OnGradeClicked()
     {
+        if (!LLMAvailability.Available)
+        {
+            SetStatus("不可以用AI");
+            return;
+        }
         if (generating) return;
         string input = inputField != null ? inputField.text.Trim() : "";
         if (input.Length == 0)
@@ -273,7 +313,9 @@ public class HazardGraderRig : MonoBehaviour
         }
 
         ShowResult(MergeHits(ruleHits, groupMatches, aiHits), aiUsed);
-        SetStatus(aiUsed ? "判分完成：本地 AI 阅卷。" : "判分完成：本地模型未就绪，本次按要点比对。");
+        SetStatus(aiUsed ? "判分完成：本地 AI 阅卷。"
+            : LLMAvailability.Available ? "判分完成：本地模型未就绪，本次按要点比对。"
+            : "不可以用AI，本次按要点比对。");
 
         generating = false;
         if (gradeBtn != null) gradeBtn.interactable = true;
@@ -400,7 +442,9 @@ public class HazardGraderRig : MonoBehaviour
           .Append(Answers.Length).Append("</color>\n");
         sb.Append(aiUsed
             ? "<color=#8FA6C0>阅卷方式：本地 AI（Qwen2.5-0.5B）+ 要点比对</color>\n"
-            : "<color=#8FA6C0>阅卷方式：要点比对（本地模型未就绪，加载后再试可用 AI 复核）</color>\n");
+            : LLMAvailability.Available
+                ? "<color=#8FA6C0>阅卷方式：要点比对（本地模型未就绪，加载后再试可用 AI 复核）</color>\n"
+                : "<color=#8FA6C0>阅卷方式：要点比对（不可以用AI）</color>\n");
 
         if (count > 0)
         {

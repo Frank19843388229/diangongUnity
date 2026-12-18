@@ -370,11 +370,14 @@ public partial class LowVoltageShockRescue
         Place(note.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -316), new Vector2(720, 70));
 
         var retry = MakeButton(card.transform, "重新练习", 21, Accent, () => ResetAll(true, true), false, 26);
-        Place(retry.rect, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-112, 42), new Vector2(250, 58));
+        Place(retry.rect, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-220, 42), new Vector2(220, 58));
+
+        var exit = MakeButton(card.transform, "返回选关", 21, Good, LevelExit.ToLevelSelect, false, 26);
+        Place(exit.rect, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(10, 42), new Vector2(200, 58));
 
         var close = MakeButton(card.transform, "查看现场", 19, Color.clear,
             () => { if (resultModal != null) resultModal.gameObject.SetActive(false); }, true, 24);
-        Place(close.rect, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(162, 42), new Vector2(230, 58));
+        Place(close.rect, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(218, 42), new Vector2(200, 58));
     }
 
     // ------------------------------------------------------------------ 手机

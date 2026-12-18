@@ -958,7 +958,7 @@ public class LevelModeController : MonoBehaviour
 
         var bar = Panel(bannerRoot, "侧栏", Color.white);
         Place(bar.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-            new Vector2(24f, 0f), new Vector2(268f, 570f));
+            new Vector2(24f, 0f), new Vector2(268f, 640f));
 
         var accent = Panel(bar.transform, "强调条", Accent);
         Place(accent.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
@@ -1020,6 +1020,12 @@ public class LevelModeController : MonoBehaviour
             new Vector2(0f, -470f), new Vector2(212f, 66f));
         var ntxt = MakeText(bannerNext.transform, "文字", "下一关", 24, Accent, TextAlignmentOptions.Center, true);
         Stretch(ntxt.rectTransform, 0, 0, 1, 1);
+
+        var exit = MakeButton(bar.transform, "退出选关", AccentSoft, LevelExit.ToLevelSelect);
+        Place((RectTransform)exit.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+            new Vector2(0f, -548f), new Vector2(212f, 62f));
+        var etxt = MakeText(exit.transform, "文字", "退出到选关大厅", 22, Accent, TextAlignmentOptions.Center, true);
+        Stretch(etxt.rectTransform, 0, 0, 1, 1);
     }
 
     // ---------------------------------------------------------------- 幕帘与自由模式小钮
