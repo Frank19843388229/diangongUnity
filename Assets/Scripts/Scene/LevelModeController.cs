@@ -57,22 +57,15 @@ public class LevelModeController : MonoBehaviour
 
     // ---------------------------------------------------------------- 关卡数据
     // keep = 保留哪几列（显隐的最小单位是列）；hide = 在本关里再单独藏掉的器材名。
-    // 指针表两关都要 keep {3,4}（AC 图和数字万用表同在第 3 列、指针表和 DC 图同在第 4 列），
-    // 所以只能靠 hide 把另一张电路图单独收起来，否则 04 和 05 看起来一模一样。
+    // 第 3 列 = 交流电路图 + 数字万用表，第 4 列 = 直流电路图 + 指针万用表；
+    // 数字万用表只测交流回路，指针万用表只测直流回路，各占一列，不再同屏出现。
     struct LevelDef { public string title; public string sub; public int[] keep; public string[] hide; public float focusX; public float focusY; public float ortho; }
     static readonly LevelDef[] Levels =
     {
         new LevelDef{ title="插座验电检查",       sub="验电笔 · 插座面板 · 插孔检查",     keep=new[]{1},    focusX=-7.2f,  focusY=-0.10f, ortho=3.90f },
         new LevelDef{ title="漏电保护测试",       sub="漏电保护器 · 测试仪 · 测试线",     keep=new[]{2},    focusX=-1.4f,  focusY=-0.10f, ortho=3.90f },
-        new LevelDef{ title="数字万用表 · 通断测试", sub="数字万用表 · 表笔 · 交/直流回路",  keep=new[]{3,4},  focusX=5.0f,   focusY=-0.15f, ortho=4.50f },
-        // 指针表原来一关要量 AC + DC 两个电路，现在拆成两关：一关只留交流图，一关只留直流图；
-        // 顺带把数字万用表和它的表笔收起来，免得一屏摆两台表分不清该用哪台
-        new LevelDef{ title="指针万用表 · 交流电压", sub="指针万用表 · 表笔 · 交流回路",    keep=new[]{3,4},
-                      hide=new[]{ "简单串联回路_DC", "数字万用表_抠图_0", "红表笔_a", "黑表笔_a" },
-                      focusX=5.0f, focusY=-0.15f, ortho=4.50f },
-        new LevelDef{ title="指针万用表 · 直流电压", sub="指针万用表 · 表笔 · 直流回路",    keep=new[]{3,4},
-                      hide=new[]{ "简单串联回路_AC", "简单串联回路_AC (1)", "数字万用表_抠图_0", "红表笔_a", "黑表笔_a" },
-                      focusX=5.0f, focusY=-0.15f, ortho=4.50f },
+        new LevelDef{ title="数字万用表 · 通断测试", sub="数字万用表 · 表笔 · 交流回路",     keep=new[]{3},    focusX=2.9f,   focusY=-0.15f, ortho=4.50f },
+        new LevelDef{ title="指针万用表 · 直流电压", sub="指针万用表 · 表笔 · 直流回路",     keep=new[]{4},    focusX=8.7f,   focusY=-0.15f, ortho=4.50f },
         new LevelDef{ title="兆欧表 · 使用前检查",  sub="兆欧表 · 三相电路图 · 摇柄",      keep=new[]{5},    focusX=16.0f,  focusY=-0.10f, ortho=3.90f },
         new LevelDef{ title="接地电阻测试",       sub="接地电阻测试仪 · 接线端子排",     keep=new[]{6},    focusX=20.3f,  focusY=-0.75f, ortho=5.0f },
     };
@@ -93,11 +86,15 @@ public class LevelModeController : MonoBehaviour
         new StationDef{ name="数字万用表_抠图_0", column=3 },
         new StationDef{ name="红表笔_a", column=3 },
         new StationDef{ name="黑表笔_a", column=3 },
+        new StationDef{ name="标题_数字万用表", column=3 },
+        new StationDef{ name="接触阴影_数字万用表_抠图_0", column=3 },
         new StationDef{ name="万用表通断测试", column=3 },
         new StationDef{ name="简单串联回路_DC", column=4 },
         new StationDef{ name="指针万用表_Sprite_0", column=4 },
         new StationDef{ name="红表笔_b", column=4 },
         new StationDef{ name="黑表笔_b", column=4 },
+        new StationDef{ name="标题_指针万用表", column=4 },
+        new StationDef{ name="接触阴影_指针万用表_Sprite_0", column=4 },
         new StationDef{ name="兆欧表_表体_无摇柄_0", column=5 },
         new StationDef{ name="电路图_去水印去N_0", column=5 },
         new StationDef{ name="兆欧表_使用前检查", column=5 },
@@ -729,10 +726,9 @@ public class LevelModeController : MonoBehaviour
                     var d = Object.FindAnyObjectByType<MultimeterDial>(); if (d != null) d.ResetDial();
                 }
                 break;
-            case 3: ResetPointerMeter(PointerMultimeterVoltage.MeasureTarget.AcOnly, 3); break;
-            case 4: ResetPointerMeter(PointerMultimeterVoltage.MeasureTarget.DcOnly, 4); break;
-            case 5: { var g = Object.FindAnyObjectByType<MegohmmeterFlow>(); if (g != null) g.ResetFlow(); } break;
-            case 6: { var e = Object.FindAnyObjectByType<EarthTesterSimulator>(); if (e != null) e.ResetFlow(); } break;
+            case 3: ResetPointerMeter(PointerMultimeterVoltage.MeasureTarget.DcOnly, 3); break;
+            case 4: { var g = Object.FindAnyObjectByType<MegohmmeterFlow>(); if (g != null) g.ResetFlow(); } break;
+            case 5: { var e = Object.FindAnyObjectByType<EarthTesterSimulator>(); if (e != null) e.ResetFlow(); } break;
         }
     }
 
