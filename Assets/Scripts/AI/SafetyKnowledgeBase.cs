@@ -36,6 +36,16 @@ namespace SafetyAI
 
         public static KnowledgeEntryList Entries => Get(DefaultResourcePath);
 
+        // 项目关闭了 Reload Domain，静态缓存在每次进入 Play 时要手动清掉，
+        // 否则改完知识库 JSON 再点播放，读到的还是上一次的旧内容。
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            cache = null;
+            cachePath = null;
+            loaded = false;
+        }
+
         /// <summary>按资源路径取知识库(不含扩展名)。路径为空时用默认通用知识库。</summary>
         public static KnowledgeEntryList Get(string resourcePath)
         {
@@ -101,7 +111,12 @@ namespace SafetyAI
                 if (score > 0) result.Add((e, score));
             }
 
-            return result.OrderByDescending(x => x.score).Take(maxResults).ToList();
+            var ordered = result.OrderByDescending(x => x.score).Take(maxResults).ToList();
+            // 得分不到第一条一半的命中，多半只是蹭到一个短词，和问题关系不大。0.5B 小模型会照着这条
+            // 不太相关的参考资料回答，所以这种情况下只保留第一条。
+            for (int i = ordered.Count - 1; i >= 1; i--)
+                if (ordered[i].score * 2 < ordered[0].score) ordered.RemoveAt(i);
+            return ordered;
         }
 
         /// <summary>检索命中的条目标题(用于在回答里展示依据)。</summary>

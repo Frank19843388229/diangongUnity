@@ -203,6 +203,12 @@ MonoBehaviour:
     icon: 9
     accent: {r: 0.03137255, g: 0.5686275, b: 0.69803923, a: 1}
     tint: {r: 0.8627451, g: 0.95686275, b: 0.98039216, a: 1}
+  - title: "K31-03 \u8FDE\u7EED\u8FD0\u8F6C\u5E26\u70B9\u52A8"
+    sceneName: K3103
+    description: "\u63A5\u89E6\u5668\u81EA\u9501 / \u590D\u5408\u6309\u94AE\u70B9\u52A8 \xB7 \u4E3B\u63A7\u56DE\u8DEF\u63A5\u7EBF"
+    icon: 8
+    accent: {r: 0.486275, g: 0.227451, b: 0.929412, a: 1}
+    tint: {r: 0.929412, g: 0.905882, b: 0.984314, a: 1}
   heading: "\u7535\u5DE5\u5B9E\u64CD\u4EFF\u771F\u5B9E\u8BAD"
   subHeading: "\u9009\u62E9\u5173\u5361\u5F00\u59CB\u7EC3\u4E60"
   canvasSortingOrder: 100

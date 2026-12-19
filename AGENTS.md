@@ -4,12 +4,16 @@ Unity 电工实训仿真项目。主要脚本在 `Assets/Scripts/`（`AI`、`Pow
 
 所有需要接线的关卡，螺丝刀拧螺钉交互统一遵循 `WIRING_SCREWDRIVER_STANDARD.md`（拧松出橙圈 → 接线 → 复紧后校验）。
 
+**例外：K31-03**（`Assets/Scripts/K3103/`，场景 `K3103`）不用螺丝刀——用户 2026-12-18 明确决定，流程是 选导线颜色 → 点两个端子接线 → 检查接线；校验按电气网络比对（触点反接等等价接法算对）。改动前先读 `K3103_LEVEL_DESIGN.md`（第 8 节是实现与设计的差异记录）。
+
 ## 关卡接入约定（从选关页进入必须可用）
 
 - 关卡入口脚本要么**直接挂在场景里**（组件序列化在 `.unity` 中），要么在 `[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]` 之外**同时挂 `SceneManager.sceneLoaded`** 钩子；只在 AfterSceneLoad 创建关卡对象的脚本，从选关页 `LoadScene` 进入时不会执行。
 - 新增关卡要同时改三处：`Sence6LevelSelect.cs` 的 `BuiltInLevels()`（含 `LevelSelect.unity` 里序列化的清单）、`ProjectSettings/EditorBuildSettings.asset`、以及激活的 Build Profile `Assets/Settings/Build Profiles/Android™.asset`（勾了 `m_OverrideGlobalSceneList`，会覆盖全局场景清单，漏改会导致选关卡片「暂不可用」）。`Assets/Editor/LevelSelectBuildSetup.cs` 的 `ScenePaths` 也要同步。
 - 项目关闭了 Reload Domain：播放中改脚本触发的是热重载，不会重跑 `Start()/Build()`，改完要停止播放 → 重新编译 → 再播放。
 - 单相照明接线关卡的详细改动（排版、任务系统、选关接入、其余关卡排查结论）见 `HANDOFF_singlephase_20261218.md`。
+- K31-03 连续运转带点动关卡（器件端子表、答案网络、桌面/手机布局坐标、改哪个文件）见 `K3103_LEVEL_DESIGN.md`。
+- 关卡要带 **AI 助手**要改三处：`Assets/Resources/AI/<关卡>_knowledge.json`（`title` / `keywords` / `content`；正文第一句就得是答案，关键词不用单字和泛词——模型只有 0.5B，基本照抄参考资料）、`AIAssistantBootstrap.LevelScenes` 登记场景名（不登记就不创建助手）、`SafetyQARig` 里 `KnowledgeBaseForScene` 映射知识库并在 `ApplySceneProfile` 指定按钮位置。检索没命中时不调模型，直接回固定话术。写法与踩坑见 `K3103_LEVEL_DESIGN.md` 8.5。
 
 ## 记忆来源：Trae CN 记忆库（只读）
 

@@ -156,16 +156,21 @@ public class SafetyQARig : MonoBehaviour
         ApplySamplers();
     }
 
-    /// <summary>抗重复采样:0.5B 小模型温度过低会陷入复读循环,用惩罚项+适度温度打破。</summary>
+    /// <summary>
+    /// 采样参数（2026-12-19 按对比实验调整）。提示词末尾紧挨着「参考资料」，重复 / 存在 / 频率惩罚的作用范围
+    /// 会把参考资料里的词一起罚掉，0.5B 小模型就不敢用参考里的词，只能胡编：旧参数（0.55 / 1.15 / 128 / 0.4 / 0.2）
+    /// 10 个问题只答对两三个，改成下面这组后答对 9 个以上。保留很弱的重复惩罚防复读；存在 / 频率惩罚实测会让
+    /// 回答走样甚至答完再从头复读，不再使用。万一还是复读，由 OnSendClicked 里的熔断兜底。
+    /// </summary>
     void ApplySamplers()
     {
         if (chat?.Character == null) return;
         chat.Character.systemPrompt = systemPrompt;
-        chat.Character.temperature = 0.55f;      // 0.3 过低会加剧复读
-        chat.Character.repeatPenalty = 1.15f;    // 重复惩罚(1.0=无);再高会伤害正常表达
-        chat.Character.repeatLastN = 128;        // 惩罚回看窗口;256 太长会把惩罚稀释掉
-        chat.Character.frequencyPenalty = 0.2f;  // 频率惩罚
-        chat.Character.presencePenalty = 0.4f;   // 出现过的词再罚一次,打断"抱歉、抱歉"式循环
+        chat.Character.temperature = 0.3f;
+        chat.Character.repeatPenalty = 1.05f;    // 1.12 以上开始伤回答质量
+        chat.Character.repeatLastN = 64;         // 窗口再长就盖到参考资料了
+        chat.Character.frequencyPenalty = 0f;
+        chat.Character.presencePenalty = 0f;
         if (maxReplyTokens > 0) chat.Character.numPredict = maxReplyTokens; // 兜住回答长度
     }
 
@@ -358,6 +363,7 @@ public class SafetyQARig : MonoBehaviour
             case "BandageDemo": return "AI/bandage_knowledge";   // 绷带包扎
             case "ClimbPole2":  return "AI/climb_knowledge";     // 登杆作业
             case "PowerBox":    return "AI/powerbox_knowledge";  // 配电箱断路器安装
+            case "K3103":       return "AI/k3103_knowledge";     // K31-03 电动机连续运转（带点动）
             default:            return "";
         }
     }
@@ -391,6 +397,10 @@ public class SafetyQARig : MonoBehaviour
             case "PowerBox": // 配电箱安装：右侧空白栏中部，面板从右侧滑出成抽屉
                 drawerMode = true;
                 SetToggle(new Vector2(1f, 0.5f), new Vector2(-126f, 0f), new Vector2(136f, 48f));
+                break;
+            case "K3103": // 电动机连续运转（带点动）：右下角空白处（上方是接线面板，避让），面板从右侧滑出成抽屉
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
                 break;
             case "Scene2": // 旧关卡：沿用场景里原来的「安全问答」按钮位置
                 toggleText = "安全问答";
@@ -517,11 +527,24 @@ public class SafetyQARig : MonoBehaviour
             var buffer = new System.Text.StringBuilder();
             bool tripped = false;
             int historyBefore = chat.HistoryCount;
+            string answerBase = null;   // 流式回答开始前回答区已有的内容
             string answer = await chat.Ask(prompt, token =>
             {
-                if (tripped) return;
+                if (tripped || string.IsNullOrEmpty(token)) return;
+                // LLM for Unity 3.x 的流式回调每次给的是「到目前为止的完整回答」，不是新增的几个字
+                // （2.x 旧版给的才是增量）。新文本以已有内容开头就按完整回答处理，两个版本都不会重复叠加。
+                string soFar = buffer.ToString();
+                if (token.Length >= soFar.Length && token.StartsWith(soFar, StringComparison.Ordinal)) buffer.Clear();
                 buffer.Append(token);
-                Append(Esc(token));
+                // 回答区整体替换而不是追加：追加会显示成「因为因为接触因为接触不良…」并误触发复读熔断。
+                // 与 Append 走同一个主线程队列，保证「答：」先写入、这里再接在后面。
+                EnqueueMain(() =>
+                {
+                    if (logText == null) return;
+                    if (answerBase == null) answerBase = logText.text;
+                    logText.text = answerBase + Esc(buffer.ToString());
+                    ScrollToBottom();
+                });
                 if (!IsRepeating(buffer.ToString())) return;
                 // 复读熔断:中断生成并提示,防止把整段循环输出刷进回答区
                 tripped = true;

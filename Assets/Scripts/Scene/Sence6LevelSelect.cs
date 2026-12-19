@@ -43,7 +43,7 @@ public class Sence6LevelSelect : MonoBehaviour
     [Header("画布")]
     public int canvasSortingOrder = 100;
 
-    /// <summary>全部实训关卡，按实训模块顺序排列（视频考核 → 仪表 → 标志 → 隐患 → 急救 → 消防 → 包扎 → 配电箱安装 → 单相照明接线）。</summary>
+    /// <summary>全部实训关卡，按实训模块顺序排列（视频考核 → 仪表 → 标志 → 隐患 → 急救 → 消防 → 包扎 → 配电箱安装 → 单相照明接线 → 电动机连续运转带点动）。</summary>
     static List<LevelEntry> BuiltInLevels()
     {
         return new List<LevelEntry>
@@ -101,6 +101,12 @@ public class Sence6LevelSelect : MonoBehaviour
                 title = "单相照明接线", sceneName = "SinglePhaseWiring",
                 description = "电度表 / 断路器 / 端子排 · 单相照明设备接线与校验",
                 icon = IconKind.Lamp, accent = UITheme.Hex("#0891B2"), tint = UITheme.Hex("#DCF4FA")
+            },
+            new LevelEntry
+            {
+                title = "K31-03 连续运转带点动", sceneName = "K3103",
+                description = "接触器自锁 / 复合按钮点动 · 主控回路接线",
+                icon = IconKind.Cabinet, accent = UITheme.Hex("#7C3AED"), tint = UITheme.Hex("#EDE7FB")
             },
         };
     }
