@@ -52,6 +52,9 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/Scenes/SinglePhaseWiring/SinglePhaseWiring.unity
     m_guid: e2fff88e8cce2904daf31156961e1acd
+  - m_enabled: 1
+    m_path: Assets/Scenes/K3103/K3103.unity
+    m_guid: a53e67c550cd4878827168e5044fdc6a
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:

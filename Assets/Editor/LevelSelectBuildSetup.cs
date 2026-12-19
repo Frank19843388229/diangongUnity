@@ -22,6 +22,7 @@ public static class LevelSelectBuildSetup
         "Assets/Scenes/sence6/BandageDemo.unity",
         "Assets/Scenes/PowerBox/PowerBox.unity",
         "Assets/Scenes/SinglePhaseWiring/SinglePhaseWiring.unity",
+        "Assets/Scenes/K3103/K3103.unity",
     };
 
     [InitializeOnLoadMethod]
