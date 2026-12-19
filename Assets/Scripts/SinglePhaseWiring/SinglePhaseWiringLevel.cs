@@ -1404,6 +1404,11 @@ namespace SinglePhaseWiring
             // ---------- 桌面：右侧接线面板（参考图卡下方） ----------
             BuildDesktopWiringPanel(root);
 
+            // ---------- 常驻返回选关（左下角，桌面/手机布局通用；放在放大层/抽屉层之前，面板打开时让位） ----------
+            MakeButtonSized(root, "返回选关", "返回选关", new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(20f, 20f), new Vector2(170f, 52f), SuccessGreen, Color.white,
+                LevelExit.ToLevelSelect, 24);
+
             // ---------- 手机：全屏 + 四边抽屉 ----------
             if (IsMobileUi()) SetupMobileLayout(root);
 

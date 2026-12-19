@@ -604,6 +604,10 @@ public class FireExtinguisherLevel : MonoBehaviour
         var restart = Btn(bar.transform, "重新开始", 20, new Color(0.12f, 0.17f, 0.24f, 0.9f), Restart, 10);
         Place(restart.rect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(22f, -24f), new Vector2(150f, 24f));
 
+        // 常驻返回选关大厅：放在「重新开始」右侧，顶栏左侧空位
+        var back = Btn(bar.transform, "返回选关", 20, new Color(0.12f, 0.44f, 0.30f, 0.92f), LevelExit.ToLevelSelect, 10);
+        Place(back.rect, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(166f, -24f), new Vector2(316f, 24f));
+
         titleLabel = Label(bar.transform, "", 26, Ink, TextAnchor.MiddleCenter, true);
         Place(titleLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
             new Vector2(-360f, -24f), new Vector2(360f, 24f));
@@ -896,6 +900,10 @@ public class FireExtinguisherLevel : MonoBehaviour
 
         var start = Btn(card.transform, "开始实训", 24, new Color(0.80f, 0.34f, 0.16f, 0.96f), StartRun, 12);
         Place(start.rect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-120f, 30f), new Vector2(120f, 88f));
+
+        // 开场卡内也要能直接回选关大厅（开场遮罩盖住了顶栏的返回键）
+        var back = Btn(card.transform, "返回选关", 24, new Color(0.20f, 0.27f, 0.36f, 0.96f), LevelExit.ToLevelSelect, 12);
+        Place(back.rect, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-360f, 30f), new Vector2(-140f, 88f));
     }
 
     // ================================================================

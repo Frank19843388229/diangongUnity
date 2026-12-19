@@ -134,6 +134,12 @@ public class HazardGraderRig : MonoBehaviour
     {
         canvas = HazardUI.CreateCanvas("HazardGradeCanvas", transform, 30);
 
+        // 常驻返回选关大厅（左上角）：不打开判分面板也能直接回大厅
+        var backBtn = HazardUI.MakeButton(canvas.transform, "返回选关", new Vector2(0f, 1f),
+            new Vector2(114f, -52f), new Vector2(180f, 56f), 20,
+            new Color(0.16f, 0.44f, 0.30f, 0.95f), HazardUI.PanelStroke * 0.5f, 16f);
+        backBtn.onClick.AddListener(LevelExit.ToLevelSelect);
+
         toggleBtn = HazardUI.MakeButton(canvas.transform, toggleText, toggleAnchor, toggleOffset,
             toggleSize, 26, new Color(0.06f, 0.11f, 0.18f, 0.92f), HazardUI.Accent, 16f, HazardUI.Accent);
         if (!LLMAvailability.Available)

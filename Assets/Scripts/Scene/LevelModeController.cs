@@ -891,6 +891,13 @@ public class LevelModeController : MonoBehaviour
 
         var moduleText = MakeText(page, "模块数量", $"共 {Levels.Length} 个实训项目", 22, SubInk, TextAlignmentOptions.Right);
         Place(moduleText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-64f, -86f), new Vector2(360f, 36f));
+
+        // 关卡选择页也要能直接回选关大厅（进入关卡后由侧栏「退出到选关大厅」/子关「返回选关」负责）
+        var hallBtn = MakeButton(page, "返回选关大厅", Accent, LevelExit.ToLevelSelect);
+        Place((RectTransform)hallBtn.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+            new Vector2(-64f, -136f), new Vector2(220f, 52f));
+        var hallTxt = MakeText(hallBtn.transform, "文字", "← 返回选关大厅", 22, Color.white, TextAlignmentOptions.Center, true);
+        Stretch(hallTxt.rectTransform, 0, 0, 1, 1);
         var headerRule = Panel(page, "分隔线", CardLine);
         Place(headerRule.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -214f), new Vector2(1792f, 2f));
 
