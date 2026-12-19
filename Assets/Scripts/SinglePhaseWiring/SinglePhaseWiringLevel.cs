@@ -15,7 +15,7 @@ namespace SinglePhaseWiring
     /// 玩法按 WIRING_SCREWDRIVER_STANDARD：螺丝刀点螺钉拧松出现橙圈 → 选导线颜色接线 → 螺丝刀复紧螺钉 → 检查接线。
     /// 器件图片已经摆在场景中，运行时只在其端子上叠加端子环/螺钉/导线，不修改原始图片资源。
     /// </summary>
-    public class SinglePhaseWiringLevel : MonoBehaviour
+    public partial class SinglePhaseWiringLevel : MonoBehaviour
     {
         const string TargetSceneName = "SinglePhaseWiring";
         const float BaseDiameter = 0.30f;
@@ -139,9 +139,9 @@ namespace SinglePhaseWiring
         string lastTaskTitle = "";
 
         // ---- 任务系统（对齐其他关卡：任务卡 + 步骤清单 + 用时/失误 + 结算评分）----
-        const int TaskStepCount = 4;
-        static readonly string[] TaskStepNums = { "①", "②", "③", "④" };
-        static readonly string[] TaskStepTitles = { "拧松端子", "连接导线", "复紧螺钉", "检查接线" };
+        const int TaskStepCount = 5;
+        static readonly string[] TaskStepNums = { "①", "②", "③", "④", "⑤" };
+        static readonly string[] TaskStepTitles = { "制作接头", "拧松端子", "连接导线", "复紧螺钉", "检查接线" };
         bool everLoosened;
         int taskMistakes;
         float taskTimerStart, taskTimerStop;
@@ -150,8 +150,8 @@ namespace SinglePhaseWiring
         int lastTaskSeconds = -1;
         int lastTaskCompleted = -1;
         int lastTaskMistakes = -1;
-        readonly int[] stepRowState = { -1, -1, -1, -1 };
-        readonly int[] stepChipState = { -1, -1, -1, -1 };
+        readonly int[] stepRowState = { -1, -1, -1, -1, -1 };
+        readonly int[] stepChipState = { -1, -1, -1, -1, -1 };
         // 桌面说明卡（手机端为左抽屉）里的步骤清单
         readonly Image[] stepRowBgs = new Image[TaskStepCount];
         readonly Image[] stepDots = new Image[TaskStepCount];
@@ -285,7 +285,8 @@ namespace SinglePhaseWiring
             UpdateTaskHint();
             lastScreenW = Screen.width;
             lastScreenH = Screen.height;
-            ShowStatus("先点「螺丝刀」拧松端子螺钉（出现橙圈），再选颜色接线", InfoBg, 5f);
+            ShowStatus("先制作导线接头（剥线 → 绞合 → 上锡），再拧松端子接线", InfoBg, 5f);
+            OpenPrep();
         }
 
         // =====================================================================
@@ -567,9 +568,17 @@ namespace SinglePhaseWiring
             Vector2 sp = PointerCompat.Screen;
             HandlePointer(sp);
 
-            Vector3 wp = ScreenToWorld(sp);
-            UpdateHover(wp);
-            UpdateCursorRig(wp);
+            if (prepOpen)
+            {
+                UpdatePrep(sp, dt);
+                if (cursorRig != null) cursorRig.enabled = false;
+            }
+            else
+            {
+                Vector3 wp = ScreenToWorld(sp);
+                UpdateHover(wp);
+                UpdateCursorRig(wp);
+            }
             UpdateMobileDrawers(dt);
             UpdateToast(dt);
             UpdateTaskHint();
@@ -580,6 +589,12 @@ namespace SinglePhaseWiring
             if (zoomOpen)
             {
                 if (PointerCompat.PressedThisFrame) CloseZoom();
+                return;
+            }
+
+            if (prepOpen)
+            {
+                HandlePrepPointer(sp);
                 return;
             }
 
@@ -982,6 +997,12 @@ namespace SinglePhaseWiring
         // =====================================================================
         void CheckWiring()
         {
+            if (!prepDone)
+            {
+                AddMistake();
+                ShowStatus("还没制作导线接头：先点「制作接头」完成剥线、绞合、上锡", ErrorRed, 4f);
+                return;
+            }
             if (wires.Count == 0)
             {
                 AddMistake();
@@ -1099,6 +1120,7 @@ namespace SinglePhaseWiring
             }
             if (taskMistakeText != null) taskMistakeText.rectTransform.localScale = Vector3.one;
             if (successOverlay != null) successOverlay.SetActive(false);
+            ResetPrep();
             ClearWires();
             for (int i = 0; i < termList.Count; i++)
             {
@@ -1111,7 +1133,8 @@ namespace SinglePhaseWiring
             UpdateColorButtons();
             UpdateProgress();
             UpdateTaskHint();
-            ShowStatus("已重置：全部螺钉拧紧、导线清空", InfoBg, 2.6f);
+            ShowStatus("已重置：先点「制作接头」完成剥线、绞合、上锡", InfoBg, 2.8f);
+            OpenPrep();
         }
 
         int TaskScore(int seconds)
@@ -1361,7 +1384,7 @@ namespace SinglePhaseWiring
             uiRoot = (RectTransform)root;
 
             // ---------- 左上说明卡（样式对齐 PowerBox） ----------
-            var left = MakeCard(root, "说明卡", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -32f), new Vector2(392f, 392f), new Color(1f, 1f, 1f, 0.96f));
+            var left = MakeCard(root, "说明卡", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(32f, -32f), new Vector2(392f, 436f), new Color(1f, 1f, 1f, 0.96f));
             leftCardRect = left;
             MakeLabel(left, "标题", "单相电度表带照明设备接线", 26, DarkText, TextAnchor.MiddleLeft, true,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -14f), new Vector2(348f, 38f));
@@ -1436,8 +1459,12 @@ namespace SinglePhaseWiring
                 MakeColorButton(card, i, new Vector2(bx, -52f - row * 60f), new Vector2(bw, 54f), 17, 22f);
             }
 
+            var prepRt = MakeButtonSized(card, "制作接头", "制作接头", new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(14f, -174f), new Vector2(130f, 50f), Hex("#F2F5F9"), Hex("#1F2A37"), OpenPrep, 19);
+            prepEntryBgs.Add(prepRt.GetComponent<Image>());
+            prepEntryTexts.Add(prepRt.Find("文字").GetComponent<Text>());
             var sdRt = MakeButtonSized(card, "螺丝刀", "螺丝刀", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(14f, -174f), new Vector2(272f, 50f), Hex("#F2F5F9"), Hex("#1F2A37"), ToggleScrewMode, 21);
+                new Vector2(154f, -174f), new Vector2(132f, 50f), Hex("#F2F5F9"), Hex("#1F2A37"), ToggleScrewMode, 19);
             screwBtnBgs.Add(sdRt.GetComponent<Image>());
             screwBtnTexts.Add(sdRt.Find("文字").GetComponent<Text>());
             MakeButtonSized(card, "检查接线", "检查接线", new Vector2(0f, 1f), new Vector2(0f, 1f),
@@ -1511,10 +1538,12 @@ namespace SinglePhaseWiring
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -34f), new Vector2(218f, 82f));
             mobileTaskStatsText = MakeLabel(card, "统计", "用时 00:00 · 失误 0", 15, Hex("#667085"), TextAnchor.MiddleLeft, false,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -116f), new Vector2(218f, 22f));
+            float segGap = 4f;
+            float segW = (240f - 24f - (TaskStepCount - 1) * segGap) / TaskStepCount;
             for (int i = 0; i < TaskStepCount; i++)
             {
                 mTaskSegs[i] = MakeImage(card, "步骤段" + (i + 1), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(12f + i * 54f, -144f), new Vector2(50f, 6f), Hex("#DCE3EC"), true);
+                    new Vector2(12f + i * (segW + segGap), -144f), new Vector2(segW, 6f), Hex("#DCE3EC"), true);
             }
         }
 
@@ -1536,12 +1565,13 @@ namespace SinglePhaseWiring
             MakeLabel(card, "提示", "四条边往里滑，也可点边上把手", 15, Hex("#98A2B3"), TextAnchor.MiddleRight, false,
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -12f), new Vector2(300f, 28f));
 
-            float cw = (w - 48f - 30f) / 4f;
-            int cf = cw < 100f ? 14 : (cw < 122f ? 16 : 19);
+            float chipGap = 10f;
+            float cw = (w - 48f - chipGap * (TaskStepCount - 1)) / TaskStepCount;
+            int cf = cw < 100f ? 13 : (cw < 122f ? 15 : 19);
             for (int i = 0; i < TaskStepCount; i++)
             {
                 var chip = MakeNode(card, "步骤" + (i + 1), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(24f + i * (cw + 10f), -88f), new Vector2(cw, 54f));
+                    new Vector2(24f + i * (cw + chipGap), -88f), new Vector2(cw, 54f));
                 var img = chip.gameObject.AddComponent<Image>();
                 img.sprite = uiPillSprite;
                 img.type = Image.Type.Sliced;
@@ -1552,7 +1582,7 @@ namespace SinglePhaseWiring
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(cw, 54f));
             }
 
-            mobileDrawerStatsText = MakeLabel(card, "统计", "用时 00:00　　失误 0　　完成 0 / 4", 20, Hex("#475467"), TextAnchor.MiddleLeft, false,
+            mobileDrawerStatsText = MakeLabel(card, "统计", "用时 00:00　　失误 0　　完成 0 / 5", 20, Hex("#475467"), TextAnchor.MiddleLeft, false,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -156f), new Vector2(w - 48f, 34f));
 
             MakeButtonSized(card, "手机重置", "重置", new Vector2(0f, 1f), new Vector2(0f, 1f),
@@ -1596,16 +1626,20 @@ namespace SinglePhaseWiring
             bottomBarCountText = MakeLabel(card, "数量", "已接 0 / 26", narrow ? 20 : 24, Hex("#667085"), TextAnchor.MiddleLeft, false,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(pad, rowY - 14f), new Vector2(countW, 48f));
             float bx = pad + countW + 10f;
-            float bw = (barW - bx - pad - gap * 2f) / 3f;
-            int bf = narrow ? 22 : 28;
+            float bw = (barW - bx - pad - gap * 3f) / 4f;
+            int bf = narrow ? 20 : 26;
+            var prepRt = MakeButtonSized(card, "制作接头", "制作接头", new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(bx, rowY), new Vector2(bw, 76f), Hex("#F2F5F9"), Hex("#1F2A37"), OpenPrep, bf);
+            prepEntryBgs.Add(prepRt.GetComponent<Image>());
+            prepEntryTexts.Add(prepRt.Find("文字").GetComponent<Text>());
             var sdRt = MakeButtonSized(card, "螺丝刀", "螺丝刀 · 拧松", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(bx, rowY), new Vector2(bw, 76f), Hex("#F2F5F9"), Hex("#1F2A37"), ToggleScrewMode, bf);
+                new Vector2(bx + (bw + gap), rowY), new Vector2(bw, 76f), Hex("#F2F5F9"), Hex("#1F2A37"), ToggleScrewMode, bf);
             screwBtnBgs.Add(sdRt.GetComponent<Image>());
             screwBtnTexts.Add(sdRt.Find("文字").GetComponent<Text>());
             MakeButtonSized(card, "检查接线", "检查接线", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(bx + bw + gap, rowY), new Vector2(bw, 76f), Hex("#16A34A"), Color.white, CheckWiring, bf);
+                new Vector2(bx + (bw + gap) * 2f, rowY), new Vector2(bw, 76f), Hex("#16A34A"), Color.white, CheckWiring, bf);
             MakeButtonSized(card, "重置", "重置", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(bx + (bw + gap) * 2f, rowY), new Vector2(bw, 76f), Hex("#EEF2F7"), Hex("#334155"), ResetLevel, bf);
+                new Vector2(bx + (bw + gap) * 3f, rowY), new Vector2(bw, 76f), Hex("#EEF2F7"), Hex("#334155"), ResetLevel, bf);
         }
 
         void BuildMobileTabs(Transform parent, float insL, float insR, float insT, float insB)
@@ -1940,14 +1974,14 @@ namespace SinglePhaseWiring
                 stepLabels[i] = MakeLabel(row, "名称", TaskStepTitles[i], 19, Hex("#667085"), TextAnchor.MiddleLeft, false,
                     new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(48f, 0f), new Vector2(292f, 36f));
             }
-            MakeImage(card, "进度底", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -250f), new Vector2(348f, 10f), Hex("#E3E8EF"), true);
-            taskProgressFill = MakeImage(card, "进度条", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -250f), new Vector2(0f, 10f), AccentBlue);
+            MakeImage(card, "进度底", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -294f), new Vector2(348f, 10f), Hex("#E3E8EF"), true);
+            taskProgressFill = MakeImage(card, "进度条", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -294f), new Vector2(0f, 10f), AccentBlue);
             taskTimerText = MakeLabel(card, "用时", "用时 00:00", 17, MutedText, TextAnchor.MiddleLeft, false,
-                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -264f), new Vector2(130f, 28f));
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(22f, -308f), new Vector2(130f, 28f));
             taskMistakeText = MakeLabel(card, "失误", "失误 0", 17, MutedText, TextAnchor.MiddleCenter, true,
-                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(150f, -264f), new Vector2(100f, 28f));
-            taskDoneText = MakeLabel(card, "完成", "完成 0 / 4", 17, MutedText, TextAnchor.MiddleRight, false,
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-22f, -264f), new Vector2(130f, 28f));
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(150f, -308f), new Vector2(100f, 28f));
+            taskDoneText = MakeLabel(card, "完成", "完成 0 / 5", 17, MutedText, TextAnchor.MiddleRight, false,
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-22f, -308f), new Vector2(130f, 28f));
         }
 
         static string TaskCardBody(int step, int wiresDone, int wiresTotal, int looseAll)
@@ -1956,12 +1990,14 @@ namespace SinglePhaseWiring
             switch (step)
             {
                 case 0:
-                    return "点「螺丝刀」\n拧松端子螺钉\n出现橙圈再接线";
+                    return "点「制作接头」\n剥线 → 绞合 → 上锡\n先做好导线接头";
                 case 1:
+                    return "点「螺丝刀」\n拧松端子螺钉\n出现橙圈再接线";
+                case 2:
                     if (looseAll == 0)
                         return "用「螺丝刀」\n拧松下一组端子\n再继续接线";
                     return "选颜色，点或拖\n两个橙圈端子\n已接 " + wiresDone + " / " + wiresTotal;
-                case 2:
+                case 3:
                     return "点「螺丝刀」\n把橙圈螺钉复紧\n还剩 " + looseAll + " 个";
                 default:
                     return "点「检查接线」\n校验接线是否正确";
@@ -2015,10 +2051,11 @@ namespace SinglePhaseWiring
             }
 
             bool[] done = new bool[TaskStepCount];
-            done[0] = everLoosened || wires.Count > 0;
-            done[1] = required.Count > 0 && wires.Count >= required.Count;
-            done[2] = done[1] && looseAll == 0;
-            done[3] = success;
+            done[0] = prepDone;
+            done[1] = everLoosened || wires.Count > 0;
+            done[2] = required.Count > 0 && wires.Count >= required.Count;
+            done[3] = done[2] && looseAll == 0;
+            done[4] = success;
 
             int current = -1;
             int completed = 0;
@@ -2149,7 +2186,7 @@ namespace SinglePhaseWiring
             MakeImage(card, "色条", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(64f, 6f), Hex("#16A34A"));
             MakeLabel(card, "标题", "接线正确！", 40, DarkText, TextAnchor.MiddleCenter, true,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(640f, 54f));
-            MakeLabel(card, "说明", "单相电度表带照明设备接线已完成，全部导线颜色正确、端子螺钉已拧紧。", 21, Hex("#667085"), TextAnchor.MiddleCenter, false,
+            MakeLabel(card, "说明", "单相电度表带照明设备接线已完成：导线接头锡焊、全部导线颜色正确、端子螺钉已拧紧。", 21, Hex("#667085"), TextAnchor.MiddleCenter, false,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -114f), new Vector2(640f, 64f));
             MakeImage(card, "分隔线", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(600f, 1.5f), Hex("#E3E8EF"));
             MakeLabel(card, "结果", "全部 " + required.Count + " 根导线校验通过", 24, SuccessGreen, TextAnchor.MiddleCenter, true,

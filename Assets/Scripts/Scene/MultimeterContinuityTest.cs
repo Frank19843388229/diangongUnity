@@ -231,33 +231,28 @@ public class MultimeterContinuityTest : MonoBehaviour
 
         if (Connected && !VoltagePhase)
         {
-            stepCard.Show(0, "1 / 4", "保持短接，确认蜂鸣",
-                "听到蜂鸣后分开红黑表笔", UITheme.Good, 4);
+            stepCard.Show(0, "1 / 3", "保持短接，确认蜂鸣",
+                "听到蜂鸣后分开红黑表笔", UITheme.Good, 3);
         }
         else if (!ContinuityPassed)
         {
-            stepCard.Show(0, "1 / 4", "先把旋钮转到蜂鸣档",
-                "再将红黑表笔笔尖碰到一起", UITheme.Accent, 4);
+            stepCard.Show(0, "1 / 3", "先把旋钮转到蜂鸣档",
+                "再将红黑表笔笔尖碰到一起", UITheme.Accent, 3);
         }
         else if (!VoltagePhase)
         {
-            stepCard.Show(0, "1 / 4", "通断已通过，分开表笔",
-                "分开红黑表笔后进入电压测量", UITheme.Good, 4);
+            stepCard.Show(0, "1 / 3", "通断已通过，分开表笔",
+                "分开红黑表笔后进入电压测量", UITheme.Good, 3);
         }
         else if (!AcMeasured)
         {
-            stepCard.Show(1, "2 / 4", "测量 AC 电路电压",
-                "转到 V~ 档，把表笔接到交流电路两端", UITheme.Accent, 4);
-        }
-        else if (!DcMeasured)
-        {
-            stepCard.Show(2, "3 / 4", "测量 DC 电路电压",
-                "转到 V= 档，把表笔接到直流电路两端", UITheme.Accent, 4);
+            stepCard.Show(1, "2 / 3", "测量 AC 电路电压",
+                "转到 V~ 档，把表笔接到交流电路两端", UITheme.Accent, 3);
         }
         else
         {
-            stepCard.Show(3, "4 / 4", "通断与电压测试完成",
-                "AC、DC 两个电路均已测量完毕", UITheme.Good, 4);
+            stepCard.Show(2, "3 / 3", "通断与电压测试完成",
+                "AC 电路电压已测量完毕", UITheme.Good, 3);
         }
     }
 
@@ -279,7 +274,7 @@ public class MultimeterContinuityTest : MonoBehaviour
             VoltagePhase = true;
             if (toast != null)
                 toast.Show("通断测试完成 · 下一步",
-                    "把旋钮调到电压档，用红黑表笔去量 AC、DC 两个电路图的电压", UITheme.AccentLight, 4.5f);
+                    "把旋钮调到电压档，用红黑表笔去量 AC 电路图的电压", UITheme.AccentLight, 4.5f);
         }
         else
         {
@@ -293,22 +288,18 @@ public class MultimeterContinuityTest : MonoBehaviour
 
     void UpdateVoltage()
     {
-        if (AcMeasured && DcMeasured) { TryShowReading(); return; }
+        if (AcMeasured) { TryShowReading(); return; }
 
         bool onAc = InBounds(acCircuit, redProbe.Tip.position) && InBounds(acCircuit, blackProbe.Tip.position);
-        bool onDc = InBounds(dcCircuit, redProbe.Tip.position) && InBounds(dcCircuit, blackProbe.Tip.position);
 
         if (onAc) AcMeasured = Measure(AcMeasured, acGearName, acVoltText, "AC 电路", ref hintAc);
         else hintAc = false;
 
-        if (onDc) DcMeasured = Measure(DcMeasured, dcGearName, dcVoltText, "DC 电路", ref hintDc);
-        else hintDc = false;
-
-        if (AcMeasured && DcMeasured && !completionToasted)
+        if (AcMeasured && !completionToasted)
         {
             completionToasted = true;
             toast.Show("电压测量完成",
-                "AC、DC 两个电路图的电压都量完了，通断与电压测试全部通过", UITheme.Good, 5f);
+                "AC 电路图的电压量完了，通断与电压测试全部通过", UITheme.Good, 5f);
         }
     }
 
@@ -341,8 +332,6 @@ public class MultimeterContinuityTest : MonoBehaviour
     {
         if (InBounds(acCircuit, redProbe.Tip.position) && InBounds(acCircuit, blackProbe.Tip.position))
             SetLcd(acVoltText);
-        else if (InBounds(dcCircuit, redProbe.Tip.position) && InBounds(dcCircuit, blackProbe.Tip.position))
-            SetLcd(dcVoltText);
     }
 
     static bool InBounds(SpriteRenderer sr, Vector3 p)
@@ -485,9 +474,8 @@ public class MultimeterContinuityTest : MonoBehaviour
     void BuildJunctions()
     {
         if (junctionDots != null) return;
-        junctionDots = new SpriteRenderer[2][];
+        junctionDots = new SpriteRenderer[1][];
         junctionDots[0] = BuildJunctionSet("接线点_AC", acCircuit);
-        junctionDots[1] = BuildJunctionSet("接线点_DC", dcCircuit);
     }
 
     SpriteRenderer[] BuildJunctionSet(string prefix, SpriteRenderer card)
@@ -517,7 +505,6 @@ public class MultimeterContinuityTest : MonoBehaviour
     {
         if (junctionDots == null) return;
         SetJunctions(junctionDots[0], VoltagePhase && !AcMeasured);
-        SetJunctions(junctionDots[1], VoltagePhase && !DcMeasured);
     }
 
     static void SetJunctions(SpriteRenderer[] arr, bool on)
