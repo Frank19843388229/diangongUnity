@@ -193,6 +193,10 @@ public partial class LowVoltageShockRescue
 
         resetBtn = MakeButton(hudLayer, "重置", 15, Color.clear, () => ResetAll(true, true), true, 20);
         Place(resetBtn.rect, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-266, -26), new Vector2(66, 36));
+
+        // 常驻返回选关大厅（与右上功能按钮同排，放在最左侧）
+        var backBtn = MakeButton(hudLayer, "返回选关", 16, Good, LevelExit.ToLevelSelect, false, 20);
+        Place(backBtn.rect, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-386, -26), new Vector2(150, 36));
     }
 
     /// <summary>心肺复苏分步引导面板（与高压关同一外观）：挂右上角手机按钮下方。</summary>

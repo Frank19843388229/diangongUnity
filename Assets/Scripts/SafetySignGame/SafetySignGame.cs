@@ -454,6 +454,10 @@ public class SafetySignGame : MonoBehaviour
 
         MakeText(menuPanel.transform, "手机点按 / 电脑鼠标点击即可玩，也支持键盘 1-4 与回车", 26, SubColor,
             TextAnchor.MiddleCenter, new Vector2(0.1f, 0.24f), new Vector2(0.9f, 0.32f));
+
+        // 主菜单左上角：直接回选关大厅
+        var exitBtn = MakeButton(menuPanel.transform, "返回选关", 30, new Vector2(0.02f, 0.88f), new Vector2(0.16f, 0.96f), BtnColor);
+        exitBtn.onClick.AddListener(LevelExit.ToLevelSelect);
     }
 
     // ---------- 模式切换 ----------
@@ -554,6 +558,10 @@ public class SafetySignGame : MonoBehaviour
             new Vector2(0.70f, 0.08f), new Vector2(0.96f, 0.22f), CatColor["指令"]);
         quizNextBtn.onClick.AddListener(QuizOnNext);
         quizNextBtn.gameObject.SetActive(false);
+
+        // 抢答顶栏排满：返回键放在底部中间空位（「安全问答」右侧、「下一题」左侧）
+        var exitBtn = MakeButton(panel, "返回选关", 30, new Vector2(0.575f, 0.085f), new Vector2(0.695f, 0.205f), BtnColor);
+        exitBtn.onClick.AddListener(LevelExit.ToLevelSelect);
     }
 
     void QuizReset()
@@ -744,6 +752,8 @@ public class SafetySignGame : MonoBehaviour
         loadoutPanel = panel.gameObject;
 
         MakeBackButton(panel.transform);
+        var loExitBtn = MakeButton(panel, "返回选关", 30, new Vector2(0.12f, 0.93f), new Vector2(0.29f, 0.99f), BtnColor);
+        loExitBtn.onClick.AddListener(LevelExit.ToLevelSelect);
         loRoundText = MakeText(panel, "工位 1/8", 34, TextColor, TextAnchor.MiddleCenter,
             new Vector2(0.30f, 0.93f), new Vector2(0.70f, 0.99f));
         loScoreText = MakeText(panel, "得分 0", 34, CatColor["警告"], TextAnchor.MiddleRight,
@@ -969,8 +979,10 @@ public class SafetySignGame : MonoBehaviour
         fallingPanel = panel.gameObject;
 
         MakeBackButton(panel.transform);
+        var faExitBtn = MakeButton(panel, "返回选关", 30, new Vector2(0.115f, 0.93f), new Vector2(0.245f, 0.99f), BtnColor);
+        faExitBtn.onClick.AddListener(LevelExit.ToLevelSelect);
         faLivesText = MakeText(panel, "♥♥♥", 40, BadColor, TextAnchor.MiddleLeft,
-            new Vector2(0.13f, 0.93f), new Vector2(0.30f, 0.99f));
+            new Vector2(0.26f, 0.93f), new Vector2(0.42f, 0.99f));
         faScoreText = MakeText(panel, "得分 0", 40, CatColor["警告"], TextAnchor.MiddleCenter,
             new Vector2(0.35f, 0.93f), new Vector2(0.65f, 0.99f));
         faComboText = MakeText(panel, "", 40, OkColor, TextAnchor.MiddleRight,

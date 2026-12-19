@@ -94,6 +94,10 @@ namespace PowerBox
             toastGroup.interactable = false;
             toastText = MakeLabel(toastRt, "文字", "", 23, Color.white, TextAnchor.MiddleCenter, true, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(740f, 60f));
 
+            // ---------- 常驻返回选关（左下角，桌面/手机布局通用；放在放大层/抽屉层之前，面板打开时让位） ----------
+            MakeMobileButton(root, "返回选关", "返回选关", new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(20f, 20f), new Vector2(170f, 52f), Hex("#16A34A"), Color.white, LevelExit.ToLevelSelect);
+
             // ---------- 接线面板 ----------
             BuildWiringUi(root);
 
