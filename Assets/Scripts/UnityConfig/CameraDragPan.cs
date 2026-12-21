@@ -66,7 +66,8 @@ public class CameraDragPan : MonoBehaviour
         {
             return TapInspectDrag.AnyBusy || MultimeterDial.AnyRotating || ProbeDrag2D.AnyDragging ||
                    PointerMultimeterZero.AnyAdjusting || PointerMultimeterDial.AnyInteracting ||
-                   EarthTesterSimulator.AnyInteracting || ScreenZoomControl.AnyDragging;
+                   EarthTesterSimulator.AnyInteracting || ScreenZoomControl.AnyDragging ||
+                   ClampMeterFlow.AnyInteracting;
         }
     }
 
@@ -106,6 +107,7 @@ public class CameraDragPan : MonoBehaviour
                 // 按在可检视/拖动的工具上：这次手势归工具，不启动画面平移
                 bool overTool = TapInspectDrag.IsPointerOverAny(targetCamera, pos) ||
                                 EarthTesterSimulator.IsPointerOverInteractive(targetCamera, pos) ||
+                                ClampMeterFlow.IsPointerOverInteractive(targetCamera, pos) ||
                                 ScreenZoomControl.IsPointerOverControl(pos);
                 if (!overUI && !overTool)
                 {

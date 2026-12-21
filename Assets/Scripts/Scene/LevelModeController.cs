@@ -68,10 +68,13 @@ public class LevelModeController : MonoBehaviour
         new LevelDef{ title="指针万用表 · 直流电压", sub="指针万用表 · 表笔 · 直流回路",     keep=new[]{4},    focusX=8.7f,   focusY=-0.15f, ortho=4.50f },
         new LevelDef{ title="兆欧表 · 使用前检查",  sub="兆欧表 · 三相电路图 · 摇柄",      keep=new[]{5},    focusX=16.0f,  focusY=-0.10f, ortho=3.90f },
         new LevelDef{ title="接地电阻测试",       sub="接地电阻测试仪 · 接线端子排",     keep=new[]{6},    focusX=20.3f,  focusY=-0.75f, ortho=5.0f },
+        new LevelDef{ title="钳形电流表 · 测导线电流", sub="钳形电流表 · 被测导线 · 钳口扳机", keep=new[]{7}, focusX=ClampMeterFlow.FocusX, focusY=ClampMeterFlow.FocusY, ortho=ClampMeterFlow.Ortho },
     };
 
     struct StationDef { public string name; public int column; }
-    static readonly float[] ColCenter = { -8.7f, -2.9f, 2.9f, 8.7f, 14.5f, 20.3f };
+    static readonly float[] ColCenter = { -8.7f, -2.9f, 2.9f, 8.7f, 14.5f, 20.3f, 26.1f };
+    /// <summary>陈列列数（陈列_C1 ~ 陈列_C7）</summary>
+    const int ColumnCount = 7;
     static readonly StationDef[] Stations =
     {
         new StationDef{ name="插座面板_抠图_0", column=1 },
@@ -99,6 +102,8 @@ public class LevelModeController : MonoBehaviour
         new StationDef{ name="电路图_去水印去N_0", column=5 },
         new StationDef{ name="兆欧表_使用前检查", column=5 },
         new StationDef{ name="接地电阻测试仪", column=6 },
+        new StationDef{ name="钳形电流表_测导线电流", column=7 },
+        new StationDef{ name="被测导线回路", column=7 },
     };
 
     class StationLayoutDef
@@ -150,6 +155,16 @@ public class LevelModeController : MonoBehaviour
             leftScale=new Vector2(0.95f,0.95f), rightScale=new Vector2(1.10f,1.10f),
             sideBySideCards=false
         },
+        new StationLayoutDef
+        {
+            column=7, leftDevice="钳形电流表_测导线电流", rightDevice="被测导线回路",
+            leftTitle="标题_钳形电流表", rightTitle="标题_被测导线",
+            leftShadow="", rightShadow="",
+            leftX=ClampMeterFlow.MeterHomeX, rightX=ClampMeterFlow.PanelHomeX,
+            leftY=ClampMeterFlow.MeterHomeY, rightY=ClampMeterFlow.PanelHomeY,
+            leftTitleY=2.88f, rightTitleY=2.88f,
+            leftScale=new Vector2(1f,1f), rightScale=new Vector2(1f,1f)
+        },
     };
 
     // ---------------------------------------------------------------- 运行时
@@ -158,7 +173,7 @@ public class LevelModeController : MonoBehaviour
 
     [Tooltip("器材引用（列 1~6），编辑期写入、运行时懒补扫")]
     public List<StationRef> stationRefs = new List<StationRef>();
-    public Transform[] columnGroups = new Transform[7];
+    public Transform[] columnGroups = new Transform[ColumnCount + 1];
     bool dataReady;
     Canvas canvas;
     RectTransform pageRoot, bannerRoot, curtainL, curtainR;
@@ -216,13 +231,16 @@ public class LevelModeController : MonoBehaviour
         stationLayoutsReady = false;
         stationLayoutItems.Clear();
         stationRefs.Clear();
+        // 场景里序列化的是旧的 6 列数组：新增陈列列（第 7 列）时在运行时补齐长度
+        if (columnGroups == null) columnGroups = new Transform[ColumnCount + 1];
+        else if (columnGroups.Length < ColumnCount + 1) System.Array.Resize(ref columnGroups, ColumnCount + 1);
         foreach (var s in Stations)
         {
             var go = FindDeep(s.name);
             if (go == null) { Debug.LogWarning("[关卡模式] 未找到器材: " + s.name); continue; }
             stationRefs.Add(new StationRef { go = go, column = s.column });
         }
-        for (int c = 1; c <= 6; c++)
+        for (int c = 1; c <= ColumnCount; c++)
         {
             var g = FindDeep("陈列_C" + c);
             if (g == null) Debug.LogWarning("[关卡模式] 未找到列分组: 陈列_C" + c);
@@ -230,16 +248,16 @@ public class LevelModeController : MonoBehaviour
         }
         dataReady = stationRefs.Count > 0;
         CaptureStationLayouts();
-        Debug.Log($"[关卡模式] 引用就绪：器材 {stationRefs.Count}/21，分组 {(columnGroups[1] != null ? "OK" : "缺失")}");
+        Debug.Log($"[关卡模式] 引用就绪：器材 {stationRefs.Count}/{Stations.Length}，分组 {(columnGroups[1] != null ? "OK" : "缺失")}");
     }
 
     /// <summary>引用是否全部有效：对象被隐藏≠失效，只有真被销毁才需要重扫</summary>
     bool RefsAlive()
     {
-        if (!dataReady || stationRefs.Count == 0 || columnGroups.Length < 7) return false;
+        if (!dataReady || stationRefs.Count == 0 || columnGroups.Length < ColumnCount + 1) return false;
         for (int i = 0; i < stationRefs.Count; i++)
             if (stationRefs[i].go == null) return false;
-        for (int c = 1; c <= 6; c++)
+        for (int c = 1; c <= ColumnCount; c++)
             if (columnGroups[c] == null) return false;
         return true;
     }
@@ -288,9 +306,28 @@ public class LevelModeController : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- 对外 API
+
+    /// <summary>钳形电流表关卡（第 7 关）只在「高压电工作业」类别下开放</summary>
+    static bool ClampLevelAllowed => Sence6LevelSelect.SelectedVoltage == Sence6LevelSelect.VoltageKind.High;
+
+    static bool LevelAllowed(int idx) => idx != ClampMeterFlow.LevelIndex || ClampLevelAllowed;
+
+    int PrevAllowedLevel(int idx)
+    {
+        for (int i = idx - 1; i >= 0; i--) if (LevelAllowed(i)) return i;
+        return -1;
+    }
+
+    int NextAllowedLevel(int idx)
+    {
+        for (int i = idx + 1; i < Levels.Length; i++) if (LevelAllowed(i)) return i;
+        return -1;
+    }
+
     public void EnterLevel(int idx)
     {
         idx = Mathf.Clamp(idx, 0, Levels.Length - 1);
+        if (!LevelAllowed(idx)) return;   // 低压类别下不能进入高压专属的钳形电流表关卡
         currentLevel = idx;
         freeMode = false;
         SetMenuLock(false);
@@ -302,7 +339,13 @@ public class LevelModeController : MonoBehaviour
         focusTarget = new Vector3(Levels[idx].focusX, Levels[idx].focusY, cam.transform.position.z);
         orthoTarget = Levels[idx].ortho;
         MoveCamera(focusTarget, orthoTarget);
-        float contentWidth = idx == Levels.Length - 1 ? 8f : 12.8f;
+        float contentWidth = 12.8f;
+        var layoutDef = LayoutForColumn(Levels[idx].keep);
+        if (layoutDef != null)
+        {
+            if (!layoutDef.sideBySideCards) contentWidth = 8f;                         // 接地电阻：两张卡上下叠放，视野更窄
+            else if (layoutDef.column == 7) contentWidth = layoutDef.rightX - layoutDef.leftX + 4.8f;
+        }
         UpdateCurtains(contentWidth, orthoTarget);
 
         if (pan != null) pan.enabled = false;
@@ -362,13 +405,16 @@ public class LevelModeController : MonoBehaviour
 
     void ApplyVisibility(int[] keep, string[] hide = null)
     {
+        // 低压类别不显示钳形电流表这一列（菜单 / 自由实训 / 关卡里都一样）
+        if (!ClampLevelAllowed && (keep == null || System.Array.IndexOf(keep, ClampMeterFlow.LevelIndex + 1) >= 0))
+            keep = new[] { 1, 2, 3, 4, 5, 6 };
         bool Keep(int c)
         {
             if (keep == null) return true;
             for (int i = 0; i < keep.Length; i++) if (keep[i] == c) return true;
             return false;
         }
-        for (int c = 1; c <= 6; c++)
+        for (int c = 1; c <= ColumnCount; c++)
             if (columnGroups[c] != null)
                 columnGroups[c].gameObject.SetActive(Keep(c));
         for (int i = 0; i < stationRefs.Count; i++)
@@ -463,6 +509,15 @@ public class LevelModeController : MonoBehaviour
             var inspect = item.transform.GetComponent<TapInspectDrag>();
             if (inspect != null) inspect.CaptureHomeFromLayout();
         }
+    }
+
+    /// <summary>按关卡保留的列号找该列的布局定义（没有定义返回 null）</summary>
+    static StationLayoutDef LayoutForColumn(int[] keep)
+    {
+        if (keep == null || keep.Length != 1) return null;
+        foreach (var candidate in StationLayouts)
+            if (candidate.column == keep[0]) return candidate;
+        return null;
     }
 
     void ApplyStationLayouts(int[] keep)
@@ -577,7 +632,7 @@ public class LevelModeController : MonoBehaviour
         foreach (var s in Stations) stationNames.Add(s.name);
 
         var hiddenCenters = new List<float>();
-        for (int c = 1; c <= 6; c++)
+        for (int c = 1; c <= ColumnCount; c++)
         {
             bool inKeep = false;
             for (int i = 0; i < keep.Length; i++) if (keep[i] == c) inKeep = true;
@@ -625,6 +680,8 @@ public class LevelModeController : MonoBehaviour
     static int FlowColumnOf(string name)
     {
         if (string.IsNullOrEmpty(name)) return 0;
+        if (name.StartsWith("钳形电流表")) return 7;
+        if (name.StartsWith("被测导线")) return 7;
         if (name.StartsWith("兆欧表_")) return 5;
         if (name.StartsWith("接地电阻_")) return 6;
         if (name.StartsWith("指针万用表")) return 4;
@@ -695,19 +752,30 @@ public class LevelModeController : MonoBehaviour
     void RefreshBanner()
     {
         if (bannerTitle != null) bannerTitle.text = Levels[currentLevel].title;
-        if (bannerKicker != null) bannerKicker.text = $"实训项目  {currentLevel + 1:00} / {Levels.Length:00}";
+        if (bannerKicker != null)
+        {
+            int total = 0, rank = 0;
+            for (int i = 0; i < Levels.Length; i++)
+            {
+                if (!LevelAllowed(i)) continue;
+                total++;
+                if (i <= currentLevel) rank++;
+            }
+            bannerKicker.text = $"实训项目  {rank:00} / {total:00}";
+        }
         if (bannerSubtitle != null) bannerSubtitle.text = Levels[currentLevel].sub;
         if (bannerDots != null)
         {
             for (int i = 0; i < bannerDots.Length; i++)
             {
                 if (bannerDots[i] == null) continue;
+                if (!LevelAllowed(i)) { bannerDots[i].gameObject.SetActive(false); continue; }
                 bannerDots[i].color = i == currentLevel ? LevelAccent(currentLevel) : i < currentLevel ? AccentSoft : Hex("#DCE4EE");
                 bannerDots[i].rectTransform.sizeDelta = new Vector2(i == currentLevel ? 30f : 10f, 10f);
             }
         }
-        if (bannerPrev != null) bannerPrev.interactable = currentLevel > 0;
-        if (bannerNext != null) bannerNext.interactable = currentLevel < Levels.Length - 1;
+        if (bannerPrev != null) bannerPrev.interactable = PrevAllowedLevel(currentLevel) >= 0;
+        if (bannerNext != null) bannerNext.interactable = NextAllowedLevel(currentLevel) >= 0;
     }
 
     void ResetLevelFlow(int idx)
@@ -729,6 +797,7 @@ public class LevelModeController : MonoBehaviour
             case 3: ResetPointerMeter(PointerMultimeterVoltage.MeasureTarget.DcOnly, 3); break;
             case 4: { var g = Object.FindAnyObjectByType<MegohmmeterFlow>(); if (g != null) g.ResetFlow(); } break;
             case 5: { var e = Object.FindAnyObjectByType<EarthTesterSimulator>(); if (e != null) e.ResetFlow(); } break;
+            case 6: { var c = Object.FindAnyObjectByType<ClampMeterFlow>(); if (c != null) c.ResetFlow(false); } break;
         }
     }
 
@@ -885,7 +954,10 @@ public class LevelModeController : MonoBehaviour
         var sub = MakeText(page, "副标题", "低压电工实操 · 关卡选择", 25, SubInk, TextAlignmentOptions.Left);
         Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(64f, -150f), new Vector2(900f, 40f));
 
-        var moduleText = MakeText(page, "模块数量", $"共 {Levels.Length} 个实训项目", 22, SubInk, TextAlignmentOptions.Right);
+        var shownLevels = new List<int>();
+        for (int i = 0; i < Levels.Length; i++)
+            if (LevelAllowed(i)) shownLevels.Add(i);
+        var moduleText = MakeText(page, "模块数量", $"共 {shownLevels.Count} 个实训项目", 22, SubInk, TextAlignmentOptions.Right);
         Place(moduleText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-64f, -86f), new Vector2(360f, 36f));
 
         // 关卡选择页也要能直接回选关大厅（进入关卡后由侧栏「退出到选关大厅」/子关「返回选关」负责）
@@ -901,7 +973,7 @@ public class LevelModeController : MonoBehaviour
         // 以后再加关卡也不会顶到下面的按钮上
         const float cardW = 840f, gapX = 40f, gapY = 18f;
         const float designH = 1080f, gridTopInset = 236f, gridBottomInset = 172f, maxCardH = 154f;
-        int rows = Mathf.Max(1, Mathf.CeilToInt(Levels.Length / 2f));
+        int rows = Mathf.Max(1, Mathf.CeilToInt(shownLevels.Count / 2f));
         float bandH = designH - gridTopInset - gridBottomInset;
         float cardH = Mathf.Min(maxCardH, (bandH - (rows - 1) * gapY) / rows);
         float totalH = rows * cardH + (rows - 1) * gapY;
@@ -911,12 +983,12 @@ public class LevelModeController : MonoBehaviour
         var grt = (RectTransform)grid.transform;
         grt.SetParent(page, false);
         Stretch(grt, 0, 0, 1, 1);
-        for (int i = 0; i < Levels.Length; i++)
+        for (int i = 0; i < shownLevels.Count; i++)
         {
-            int idx = i;
+            int idx = shownLevels[i];
             int row = i / 2, col = i % 2;
             // 末行只剩一张时居中，不要偏在左边
-            int inRow = Mathf.Min(2, Levels.Length - row * 2);
+            int inRow = Mathf.Min(2, shownLevels.Count - row * 2);
             float x = inRow == 1 ? 0f : (col == 0 ? -1 : 1) * (cardW / 2f + gapX / 2f);
             float y = bandCenterY + totalH * 0.5f - cardH * 0.5f - row * (cardH + gapY);
 
@@ -1010,15 +1082,16 @@ public class LevelModeController : MonoBehaviour
             dot.color = Chevron;
             dot.raycastTarget = false;
             bannerDots[i] = dot;
+            if (!LevelAllowed(i)) dotGo.SetActive(false);
         }
 
-        bannerPrev = MakeButton(bar.transform, "上一关", AccentSoft, () => EnterLevel(Mathf.Max(0, currentLevel - 1)));
+        bannerPrev = MakeButton(bar.transform, "上一关", AccentSoft, () => { int p = PrevAllowedLevel(currentLevel); if (p >= 0) EnterLevel(p); });
         Place((RectTransform)bannerPrev.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
             new Vector2(0f, -390f), new Vector2(212f, 66f));
         var ptxt = MakeText(bannerPrev.transform, "文字", "上一关", 24, Accent, TextAlignmentOptions.Center, true);
         Stretch(ptxt.rectTransform, 0, 0, 1, 1);
 
-        bannerNext = MakeButton(bar.transform, "下一关", AccentSoft, () => EnterLevel(Mathf.Min(Levels.Length - 1, currentLevel + 1)));
+        bannerNext = MakeButton(bar.transform, "下一关", AccentSoft, () => { int n = NextAllowedLevel(currentLevel); if (n >= 0) EnterLevel(n); });
         Place((RectTransform)bannerNext.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
             new Vector2(0f, -470f), new Vector2(212f, 66f));
         var ntxt = MakeText(bannerNext.transform, "文字", "下一关", 24, Accent, TextAlignmentOptions.Center, true);
