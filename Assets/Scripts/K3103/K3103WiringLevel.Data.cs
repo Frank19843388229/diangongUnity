@@ -16,16 +16,16 @@ namespace K3103Wiring
         // =====================================================================
         //  导线颜色（K3103_LEVEL_DESIGN.md 第 3 节）
         // =====================================================================
-        static readonly string[] ColorHex = { "#F2C200", "#28B93C", "#E0352C", "#93B82E" };
-        static readonly string[] ColorShort = { "黄 L1", "绿 L2", "红 L3/控制", "黄绿 PE" };
+        static readonly string[] ColorHex = { "#F2C200", "#28B93C", "#E0352C", "#93B82E", "#16181D" };
+        static readonly string[] ColorShort = { "黄 L1", "绿 L2", "红 L3", "黄绿 PE", "黑 控制" };
         static readonly string[] ColorName =
         {
-            "黄色 L1 相线", "绿色 L2 相线", "红色 L3 相线（控制回路同色）", "黄绿色 PE 接地线"
+            "黄色 L1 相线", "绿色 L2 相线", "红色 L3 相线", "黄绿色 PE 接地线", "黑色 控制线"
         };
         static readonly Color[] WirePalette = BuildPalette();
-        const int ColL1 = 0, ColL2 = 1, ColL3 = 2, ColPE = 3;
-        // 进关卡默认选红色：控制回路 10 根 + 控制电源 2 根全是红线
-        const int DefaultColor = ColL3;
+        const int ColL1 = 0, ColL2 = 1, ColL3 = 2, ColPE = 3, ColCtrl = 4;
+        // 进关卡默认选黑色：控制回路 10 根 + 控制电源 2 根全是黑线（含 SB1/SB2/SB3 按钮线）
+        const int DefaultColor = ColCtrl;
 
         static Color[] BuildPalette()
         {
@@ -280,13 +280,13 @@ namespace K3103Wiring
             AddNet(ColL1, "SRC_L1", "QF_IN_L1");
             AddNet(ColL2, "SRC_L2", "QF_IN_L2");
             AddNet(ColL3, "SRC_L3", "QF_IN_L3");
-            // QF 下口同时给主电路 FU1 和控制回路 FU2 供电：去 FU1 的用相色，去 FU2 的用红色
+            // QF 下口同时给主电路 FU1 和控制回路 FU2 供电：去 FU1 的用相色，去 FU2 的用黑色（控制线）
             AddNet(ColL1, "QF_OUT_L1", "FU1_IN_L1", "FU2_IN1");
-            AddNetPair(N_QF_L1, "QF_OUT_L1", "FU2_IN1", ColL3);
-            AddNetPair(N_QF_L1, "FU1_IN_L1", "FU2_IN1", ColL3);
+            AddNetPair(N_QF_L1, "QF_OUT_L1", "FU2_IN1", ColCtrl);
+            AddNetPair(N_QF_L1, "FU1_IN_L1", "FU2_IN1", ColCtrl);
             AddNet(ColL2, "QF_OUT_L2", "FU1_IN_L2", "FU2_IN2");
-            AddNetPair(N_QF_L2, "QF_OUT_L2", "FU2_IN2", ColL3);
-            AddNetPair(N_QF_L2, "FU1_IN_L2", "FU2_IN2", ColL3);
+            AddNetPair(N_QF_L2, "QF_OUT_L2", "FU2_IN2", ColCtrl);
+            AddNetPair(N_QF_L2, "FU1_IN_L2", "FU2_IN2", ColCtrl);
             AddNet(ColL3, "QF_OUT_L3", "FU1_IN_L3");
             AddNet(ColL1, "FU1_OUT_L1", "KM_1L1");
             AddNet(ColL2, "FU1_OUT_L2", "KM_3L2");
@@ -299,13 +299,13 @@ namespace K3103Wiring
             AddNet(ColL3, "FR_T3_OUT", "M_W");
             AddNet(ColPE, "M_PE", "PE_EXT");
 
-            // ---- 控制回路（10 根，全部红色）----
-            AddCtrl(ColL3, "FU2_OUT1");    // CN_FU2OUT1
-            AddCtrl(ColL3);                // CN_FR_SB3
-            AddCtrl(ColL3);                // CN_A
-            AddCtrl(ColL3);                // CN_X
-            AddCtrl(ColL3);                // CN_B
-            AddCtrl(ColL3, "FU2_OUT2");    // CN_FU2OUT2
+            // ---- 控制回路（10 根，全部黑色；含连 SB1/SB2/SB3 按钮的线）----
+            AddCtrl(ColCtrl, "FU2_OUT1");    // CN_FU2OUT1
+            AddCtrl(ColCtrl);                // CN_FR_SB3
+            AddCtrl(ColCtrl);                // CN_A
+            AddCtrl(ColCtrl);                // CN_X
+            AddCtrl(ColCtrl);                // CN_B
+            AddCtrl(ColCtrl, "FU2_OUT2");    // CN_FU2OUT2
             AddSwitch("FR_95", "FR_96", CN_FU2OUT1, CN_FR_SB3);
             AddSwitch("SB3_11", "SB3_12", CN_FR_SB3, CN_A);
             AddSwitch("SB1_11", "SB1_12", CN_A, CN_X);

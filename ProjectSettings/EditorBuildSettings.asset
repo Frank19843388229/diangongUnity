@@ -38,6 +38,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/K3103/K3103.unity
     guid: a53e67c550cd4878827168e5044fdc6a
+  - enabled: 1
+    path: Assets/Scenes/K3104/K3104.unity
+    guid: cb0f1f312d52459caacca0b351457838
+  - enabled: 1
+    path: Assets/Scenes/K3105/K3105.unity
+    guid: eba9e70e12d546f08b07d045ee9f34a3
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

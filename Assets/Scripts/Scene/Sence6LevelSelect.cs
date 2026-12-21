@@ -108,6 +108,18 @@ public class Sence6LevelSelect : MonoBehaviour
                 description = "接触器自锁 / 复合按钮点动 · 主控回路接线",
                 icon = IconKind.Cabinet, accent = UITheme.Hex("#7C3AED"), tint = UITheme.Hex("#EDE7FB")
             },
+            new LevelEntry
+            {
+                title = "K31-04 仪表互感器", sceneName = "K3104",
+                description = "熔断器 / 电流互感器 / 电流表 · 电动机运行控制接线",
+                icon = IconKind.Meter, accent = UITheme.Hex("#C2410C"), tint = UITheme.Hex("#FBE7DA")
+            },
+            new LevelEntry
+            {
+                title = "K31-05 正反转", sceneName = "K3105",
+                description = "双重互锁 / KM1 正转 KM2 反转 · 主控回路接线",
+                icon = IconKind.Gear, accent = UITheme.Hex("#0F766E"), tint = UITheme.Hex("#E0F2F1")
+            },
         };
     }
 
