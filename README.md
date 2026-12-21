@@ -1,6 +1,6 @@
 # 电工实操仿真实训
 
-基于 Unity 的低压电工实训仿真系统，包含 10 个实训关卡、运行时生成的界面与本地大模型安全问答。
+基于 Unity 的低压电工实训仿真系统，包含 12 个实训关卡、运行时生成的界面与本地大模型安全问答。
 
 ## 环境
 
@@ -41,6 +41,8 @@ git lfs pull
 | 08 | 配电箱安装 | `PowerBox` |
 | 09 | 单相照明接线 | `SinglePhaseWiring` |
 | 10 | K31-03 连续运转带点动（电动机主控回路接线） | `K3103` |
+| 11 | K31-04 仪表互感器（带熔断器、仪表、电流互感器的电动机运行控制接线） | `K3104` |
+| 12 | K31-05 正反转（三相异步电动机正反转运行控制电路接线） | `K3105` |
 
 > 场景清单同时受 `ProjectSettings/EditorBuildSettings.asset` 与
 > `Assets/Settings/Build Profiles/Android™.asset`（激活的 Build Profile，勾了「覆盖全局场景列表」）约束，
@@ -52,6 +54,8 @@ git lfs pull
 Assets/Scripts/Scene/          关卡大厅与场景级脚本
 Assets/Scripts/SinglePhaseWiring/ 单相照明接线（SinglePhaseWiringLevel，布局 / 任务系统 / 接线校验）
 Assets/Scripts/K3103/          电动机连续运转带点动接线（K3103WiringLevel，数据 / 交互校验 / 界面三个 partial）
+Assets/Scripts/K3104/          K31-04 仪表互感器运行控制接线（K3104WiringLevel，四个 partial：主逻辑 / Data / Ui / Joint 含 T 形绞合接头制作）
+Assets/Scripts/K3105/          K31-05 正反转运行控制接线（K3105WiringLevel，三个 partial：主逻辑 / Data / Ui）
 Assets/Scripts/ClimbPole2/     视频互动答题（VgGame）
 Assets/Scripts/ClimbPoleShared/ 通用 UI 工具（UIKit / PixelCanvas / 主题）
 Assets/Scripts/AI/             本地大模型安全问答

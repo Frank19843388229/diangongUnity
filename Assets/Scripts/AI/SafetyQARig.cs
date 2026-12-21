@@ -364,6 +364,8 @@ public class SafetyQARig : MonoBehaviour
             case "ClimbPole2":  return "AI/climb_knowledge";     // 登杆作业
             case "PowerBox":    return "AI/powerbox_knowledge";  // 配电箱断路器安装
             case "K3103":       return "AI/k3103_knowledge";     // K31-03 电动机连续运转（带点动）
+            case "K3104":       return "AI/k3104_knowledge";     // K31-04 仪表互感器运行控制电路
+            case "K3105":       return "AI/k3105_knowledge";     // K31-05 三相异步电动机正反转运行控制电路
             default:            return "";
         }
     }
@@ -399,6 +401,14 @@ public class SafetyQARig : MonoBehaviour
                 SetToggle(new Vector2(1f, 0.5f), new Vector2(-126f, 0f), new Vector2(136f, 48f));
                 break;
             case "K3103": // 电动机连续运转（带点动）：右下角空白处（上方是接线面板，避让），面板从右侧滑出成抽屉
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
+                break;
+            case "K3104": // K31-04 仪表互感器：布局同 K3103，入口放右下角，面板从右侧滑出成抽屉
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
+                break;
+            case "K3105": // K31-05 正反转：布局同 K3103/K3104，入口放右下角，面板从右侧滑出成抽屉
                 drawerMode = true;
                 SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
                 break;

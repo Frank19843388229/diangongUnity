@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 ///
 /// 设计要点：
 /// - 实训关卡都会创建助手，清单见 LevelScenes：
-///   sence / sence6 / sence6_1 / BandageDemo / ClimbPole2 / PowerBox / K3103。
+///   sence / sence6 / sence6_1 / BandageDemo / ClimbPole2 / PowerBox / K3103 / K3104 / K3105。
 /// - 助手是常驻单例（SafetyQARig + LLM 都是 DontDestroyOnLoad），切关时复用同一份模型，
 ///   不会每关重复加载 400MB 的 GGUF；切关只切换知识库和按钮位置。
 /// - 离开实训关卡（菜单 / 关卡选择）时隐藏入口，避免从上一关遗留一个悬浮按钮。
@@ -26,6 +26,8 @@ public static class AIAssistantBootstrap
         "ClimbPole2",   // 登杆作业
         "PowerBox",     // 配电箱断路器安装
         "K3103",        // K31-03 电动机连续运转（带点动）
+        "K3104",        // K31-04 仪表互感器运行控制电路
+        "K3105",        // K31-05 三相异步电动机正反转运行控制电路
     };
 
     // 场景自带助手的旧关卡：切关后把常驻助手切回这些场景的知识库和按钮位置

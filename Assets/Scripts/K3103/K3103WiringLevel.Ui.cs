@@ -26,7 +26,7 @@ namespace K3103Wiring
         const string LevelTitle = "K31-03 连续运转（带点动）";
         const string HintText =
             "主回路：黄 L1 · 绿 L2 · 红 L3（按相序）\n" +
-            "控制回路：统一用红色\n" +
+            "控制回路（含按钮 SB1/SB2/SB3 引线）：统一用黑色\n" +
             "电机外壳 → PE 地排：黄绿双色\n" +
             "按钮盒：上红 SB3 停止 · 中黑 SB1 点动 · 下绿 SB2 启动";
 
@@ -347,7 +347,7 @@ namespace K3103Wiring
         {
             var tr = new Vector2(1f, 1f);
             var tl = new Vector2(0f, 1f);
-            var card = MakeCard(root, "接线面板", tr, tr, new Vector2(-24f, -336f), new Vector2(300f, 262f), new Color(1f, 1f, 1f, 0.96f));
+            var card = MakeCard(root, "接线面板", tr, tr, new Vector2(-24f, -336f), new Vector2(300f, 344f), new Color(1f, 1f, 1f, 0.96f));
             wiringPanelRect = card;
             MakeLabel(card, "标题", "接线", 24, DarkText, TextAnchor.MiddleLeft, true,
                 tl, tl, new Vector2(16f, -10f), new Vector2(90f, 32f));
@@ -362,9 +362,9 @@ namespace K3103Wiring
             }
 
             MakeButtonSized(card, "检查接线", "检查接线", tl, tl,
-                new Vector2(14f, -178f), new Vector2(272f, 54f), SuccessGreen, Color.white, CheckWiring, 23);
+                new Vector2(14f, -232f), new Vector2(272f, 54f), SuccessGreen, Color.white, CheckWiring, 23);
             MakeLabel(card, "提示", "点导线可移除 · 每端子最多接 2 根", 14, Hex("#98A2B3"), TextAnchor.MiddleLeft, false,
-                tl, tl, new Vector2(16f, -240f), new Vector2(268f, 20f));
+                tl, tl, new Vector2(16f, -294f), new Vector2(268f, 20f));
         }
 
         // =====================================================================
@@ -451,7 +451,7 @@ namespace K3103Wiring
             switch (step)
             {
                 case 0:
-                    return "在接线面板\n选导线颜色\n主回路按相色 · 控制回路红色";
+                    return "在接线面板\n选导线颜色\n主回路按相色 · 控制回路黑色";
                 case 1:
                     return "点两个端子接一根导线\n可点选，也可按住拖动\n已接 " + wiresDone + " / " + wiresTotal;
                 default:

@@ -147,7 +147,7 @@ namespace K3103Wiring
             UpdateTaskHint();
             lastScreenW = Screen.width;
             lastScreenH = Screen.height;
-            ShowStatus("先选导线颜色，再点两个端子接线：主回路按相色，控制回路用红色", InfoBg, 5f);
+            ShowStatus("先选导线颜色，再点两个端子接线：主回路按相色，控制回路用黑色", InfoBg, 5f);
         }
 
         // =====================================================================

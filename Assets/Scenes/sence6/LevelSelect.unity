@@ -209,6 +209,18 @@ MonoBehaviour:
     icon: 8
     accent: {r: 0.486275, g: 0.227451, b: 0.929412, a: 1}
     tint: {r: 0.929412, g: 0.905882, b: 0.984314, a: 1}
+  - title: "K31-04 \u4EEA\u8868\u4E92\u611F\u5668"
+    sceneName: K3104
+    description: "\u7194\u65AD\u5668 / \u7535\u6D41\u4E92\u611F\u5668 / \u7535\u6D41\u8868 \u00B7 \u7535\u52A8\u673A\u8FD0\u884C\u63A7\u5236\u63A5\u7EBF"
+    icon: 5
+    accent: {r: 0.7607843, g: 0.254902, b: 0.0470588, a: 1}
+    tint: {r: 0.9843137, g: 0.90588236, b: 0.854902, a: 1}
+  - title: "K31-05 \u6B63\u53CD\u8F6C"
+    sceneName: K3105
+    description: "\u53CC\u91CD\u4E92\u9501 / KM1 \u6B63\u8F6C KM2 \u53CD\u8F6C \u00B7 \u4E3B\u63A7\u56DE\u8DEF\u63A5\u7EBF"
+    icon: 3
+    accent: {r: 0.0588235, g: 0.4627451, b: 0.4313725, a: 1}
+    tint: {r: 0.8784314, g: 0.9490196, b: 0.945098, a: 1}
   heading: "\u7535\u5DE5\u5B9E\u64CD\u4EFF\u771F\u5B9E\u8BAD"
   subHeading: "\u9009\u62E9\u5173\u5361\u5F00\u59CB\u7EC3\u4E60"
   canvasSortingOrder: 100
