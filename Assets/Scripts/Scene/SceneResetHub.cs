@@ -57,6 +57,8 @@ public class SceneResetHub : MonoBehaviour
         // 域重载关闭时也补齐指针表机械调零、欧姆调零 / 档位与电压测量组件
         PointerMultimeterZero.Ensure();
         PointerMultimeterVoltage.Ensure();
+        // 钳形电流表关卡的第 7 列在场景加载钩子里搭建；域重载关闭时这里再兜底一次
+        ClampMeterFlow.EnsureStation();
         BuildItems();
         BuildPanel();
     }
@@ -70,6 +72,7 @@ public class SceneResetHub : MonoBehaviour
         items.Add(new Item("万用表", BgModule, ResetMultimeter));
         items.Add(new Item("兆欧表", BgModule, ResetMegohmmeter));
         items.Add(new Item("接地电阻", BgModule, ResetEarthTester));
+        items.Add(new Item("钳形电流表", BgModule, ResetClampMeter));
         items.Add(new Item("插孔检查", BgModule, ResetSockets));
         items.Add(new Item("漏电保护", BgModule, ResetLeakTester));
         items.Add(new Item("工具位置", BgSub, ResetTools));
@@ -163,6 +166,9 @@ public class SceneResetHub : MonoBehaviour
         var earth = FindAny<EarthTesterSimulator>();
         if (earth != null) earth.ResetFlow();
 
+        var clamp = FindAny<ClampMeterFlow>();
+        if (clamp != null) clamp.ResetFlow(false);
+
         var leak = FindAny<LeakTesterSetupFlow>();
         if (leak != null) leak.ResetFlow();
 
@@ -221,6 +227,20 @@ public class SceneResetHub : MonoBehaviour
         else
         {
             Show("没有找到接地电阻测试仪", "场景里缺少 EarthTesterSimulator", UITheme.Warn);
+        }
+    }
+
+    /// <summary>钳形电流表：档位、钳口、表身位置与读数全部复位</summary>
+    public void ResetClampMeter()
+    {
+        var clamp = FindAny<ClampMeterFlow>();
+        if (clamp != null)
+        {
+            clamp.ResetFlow();   // 内部会弹自己的提示
+        }
+        else
+        {
+            Show("没有找到钳形电流表", "钳形电流表关卡仅在「高压电工作业」类别下开放", UITheme.Warn);
         }
     }
 

@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// 实训大厅（系统首页）：点选关卡，确认后进入对应场景。
+/// 实训大厅（系统首页）：先选择低压 / 高压作业类别，再点选关卡，确认后进入对应场景。
 /// 场景里只需要一个挂本组件的物体，界面在运行时生成。
 /// 关卡清单以代码内置列表为准；场景里如果残留了少了关卡的旧列表，运行时会自动整体补齐。
 /// </summary>
@@ -18,6 +18,22 @@ public class Sence6LevelSelect : MonoBehaviour
     // 顺序即场景里序列化的 icon 值，改动时要同步 LevelSelect.unity。
     public enum IconKind { Bolt, Extinguisher, Bandage, Gear, Pole, Meter, Sign, Hazard, Cabinet, Lamp }
 
+    /// <summary>选关首页先选的作业类别：低压 / 高压。</summary>
+    public enum VoltageKind { Low = 0, High = 1 }
+
+    /// <summary>
+    /// 选关大厅当前选择的作业类别。进入关卡场景后，LevelModeController 用它判断高压专属子关（钳形电流表）是否开放。
+    /// 默认按高压处理，方便在编辑器里直接播放 Scene2 调试；从大厅进入时由 ChooseVoltage 覆盖。
+    /// </summary>
+    public static VoltageKind SelectedVoltage { get; private set; } = VoltageKind.High;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetSelectedVoltage() { SelectedVoltage = VoltageKind.High; }
+
+    /// <summary>关卡适用的作业类别（可同时适用于两类，如科目四应急处置）。</summary>
+    [System.Flags]
+    public enum VoltageMask { None = 0, Low = 1, High = 2, Both = Low | High }
+
     [System.Serializable]
     public class LevelEntry
     {
@@ -26,6 +42,8 @@ public class Sence6LevelSelect : MonoBehaviour
         public string sceneName;
         public string description;
         public IconKind icon = IconKind.Bolt;
+        [Tooltip("适用作业类别：低压 / 高压 / 两者通用")]
+        public VoltageMask voltage = VoltageMask.Low;
         [Tooltip("关卡色标")]
         public Color accent = new Color(0.890f, 0.604f, 0.110f);
         [Tooltip("没有封面时的图标颜色")]
@@ -50,73 +68,73 @@ public class Sence6LevelSelect : MonoBehaviour
         {
             new LevelEntry
             {
-                title = "视频实操考核", sceneName = "ClimbPole2",
+                title = "视频实操考核", sceneName = "ClimbPole2", voltage = VoltageMask.Low,
                 description = "科目一安全用具选择 · 边看视频边答题",
                 icon = IconKind.Pole, accent = UITheme.Hex("#1F8F9E"), tint = UITheme.Hex("#DFF1F3")
             },
             new LevelEntry
             {
-                title = "电工仪表测量", sceneName = "Scene2",
-                description = "插座验电 / 漏保 / 万用表 / 兆欧表 共 6 个子关",
+                title = "电工仪表测量", sceneName = "Scene2", voltage = VoltageMask.Both,
+                description = "插座验电 / 漏保 / 万用表 / 兆欧表 / 钳形表（仅高压）",
                 icon = IconKind.Meter, accent = UITheme.Hex("#6157C4"), tint = UITheme.Hex("#E9E7F8")
             },
             new LevelEntry
             {
-                title = "安全标志辨识", sceneName = "Scene3",
+                title = "安全标志辨识", sceneName = "Scene3", voltage = VoltageMask.Both,
                 description = "抢答 / 工位装配 / 天降特训 · 139 个国标标志",
                 icon = IconKind.Sign, accent = UITheme.Hex("#B45309"), tint = UITheme.Hex("#F7E8D9")
             },
             new LevelEntry
             {
-                title = "现场隐患排查", sceneName = "Sence4",
+                title = "现场隐患排查", sceneName = "Sence4", voltage = VoltageMask.Low,
                 description = "仿真人 / 配电柜 / 工作台周边隐患辨识与判分",
                 icon = IconKind.Hazard, accent = UITheme.Hex("#B23A6B"), tint = UITheme.Hex("#F8E4EC")
             },
             new LevelEntry
             {
-                title = "触电急救演练", sceneName = "sence6",
+                title = "触电急救演练", sceneName = "sence6", voltage = VoltageMask.Both,
                 description = "低压 / 高压触电应急处置 · 断电、脱离带电体",
                 icon = IconKind.Bolt, accent = UITheme.Hex("#E39A1C"), tint = UITheme.Hex("#FDF2DC")
             },
             new LevelEntry
             {
-                title = "灭火器选型实操", sceneName = "sence6_1",
+                title = "灭火器选型实操", sceneName = "sence6_1", voltage = VoltageMask.Both,
                 description = "五类火场轮换 · 五类灭火器选型与原因解析",
                 icon = IconKind.Extinguisher, accent = UITheme.Hex("#DC4C3E"), tint = UITheme.Hex("#FBE5E2")
             },
             new LevelEntry
             {
-                title = "绷带包扎", sceneName = "BandageDemo",
+                title = "绷带包扎", sceneName = "BandageDemo", voltage = VoltageMask.Both,
                 description = "前臂螺旋反折包扎 · 拖拽绷带沿前臂缠绕固定",
                 icon = IconKind.Bandage, accent = UITheme.Hex("#2E9E68"), tint = UITheme.Hex("#E2F3EA")
             },
             new LevelEntry
             {
-                title = "配电箱安装", sceneName = "PowerBox",
+                title = "配电箱安装", sceneName = "PowerBox", voltage = VoltageMask.Both,
                 description = "器件检测 / 导轨排布 / 三色接线 · 配电箱实操安装",
                 icon = IconKind.Cabinet, accent = UITheme.Hex("#2563EB"), tint = UITheme.Hex("#DCEAFF")
             },
             new LevelEntry
             {
-                title = "单相照明接线", sceneName = "SinglePhaseWiring",
+                title = "单相照明接线", sceneName = "SinglePhaseWiring", voltage = VoltageMask.Both,
                 description = "电度表 / 断路器 / 端子排 · 单相照明设备接线与校验",
                 icon = IconKind.Lamp, accent = UITheme.Hex("#0891B2"), tint = UITheme.Hex("#DCF4FA")
             },
             new LevelEntry
             {
-                title = "K31-03 连续运转带点动", sceneName = "K3103",
+                title = "K31-03 连续运转带点动", sceneName = "K3103", voltage = VoltageMask.Both,
                 description = "接触器自锁 / 复合按钮点动 · 主控回路接线",
                 icon = IconKind.Cabinet, accent = UITheme.Hex("#7C3AED"), tint = UITheme.Hex("#EDE7FB")
             },
             new LevelEntry
             {
-                title = "K31-04 仪表互感器", sceneName = "K3104",
+                title = "K31-04 仪表互感器", sceneName = "K3104", voltage = VoltageMask.Both,
                 description = "熔断器 / 电流互感器 / 电流表 · 电动机运行控制接线",
                 icon = IconKind.Meter, accent = UITheme.Hex("#C2410C"), tint = UITheme.Hex("#FBE7DA")
             },
             new LevelEntry
             {
-                title = "K31-05 正反转", sceneName = "K3105",
+                title = "K31-05 正反转", sceneName = "K3105", voltage = VoltageMask.Both,
                 description = "双重互锁 / KM1 正转 KM2 反转 · 主控回路接线",
                 icon = IconKind.Gear, accent = UITheme.Hex("#0F766E"), tint = UITheme.Hex("#E0F2F1")
             },
@@ -170,16 +188,20 @@ public class Sence6LevelSelect : MonoBehaviour
 
     readonly List<StageCard> cards = new List<StageCard>();
     readonly List<Sprite> generatedSprites = new List<Sprite>();
+    readonly Dictionary<string, Sprite> iconCache = new Dictionary<string, Sprite>();
     Canvas canvas;
     CanvasGroup pageFade;
     ScrollRect gridScroll;
     RectTransform page, gridViewport, gridContent, briefing, launchRect;
+    RectTransform voltagePage;
     Text gridHint, levelCount, briefingTag, briefingName, briefingDescription, launchLabel;
     Button launchButton;
     Vector2 lastViewportSize;
     int lastColumnCount;
     int selectedIndex = -1;
     bool loading;
+    bool levelListOpen;
+    Sprite backdropSprite;
     static bool startupLoadingShown;
 
     // 项目关闭了 Reload Domain，静态状态要在每次进入 Play 时手动复位
@@ -203,12 +225,14 @@ public class Sence6LevelSelect : MonoBehaviour
     bool HasAllBuiltInLevels()
     {
         var builtin = BuiltInLevels();
+        if (levels == null || levels.Count != builtin.Count) return false;
         for (int i = 0; i < builtin.Count; i++)
         {
             bool found = false;
             for (int j = 0; j < levels.Count; j++)
             {
-                if (levels[j] != null && levels[j].sceneName == builtin[i].sceneName) { found = true; break; }
+                if (levels[j] != null && levels[j].sceneName == builtin[i].sceneName
+                    && levels[j].voltage == builtin[i].voltage) { found = true; break; }
             }
             if (!found) return false;
         }
@@ -221,7 +245,7 @@ public class Sence6LevelSelect : MonoBehaviour
         BuildCanvas();
         if (startupLoadingShown)
         {
-            BuildPage();
+            BuildVoltagePage();
             return;
         }
         startupLoadingShown = true;
@@ -235,7 +259,7 @@ public class Sence6LevelSelect : MonoBehaviour
         UIKit.Stretch(root, 0f, 0f, 0f, 0f);
         var group = root.gameObject.AddComponent<CanvasGroup>();
 
-        var back = UIKit.Img(root, "背景", BuildBackdrop());
+        var back = UIKit.Img(root, "背景", BackdropSprite());
         back.preserveAspect = false;
         back.raycastTarget = true;
         UIKit.Stretch(back.rectTransform, 0f, 0f, 0f, 0f);
@@ -393,8 +417,8 @@ public class Sence6LevelSelect : MonoBehaviour
         }
         Destroy(root.gameObject);
 
-        // 构建并淡入选关页
-        BuildPage();
+        // 构建并淡入作业类别选择页
+        BuildVoltagePage();
         if (pageFade != null)
         {
             pageFade.alpha = 0f;
@@ -487,36 +511,246 @@ public class Sence6LevelSelect : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
     }
 
-    void BuildPage()
+    void BuildVoltagePage()
     {
+        ClearLevelPageRefs();
+        voltagePage = UIKit.Node(canvas.transform, "作业类别选择");
+        UIKit.Stretch(voltagePage, 0, 0, 0, 0);
+        pageFade = voltagePage.gameObject.AddComponent<CanvasGroup>();
+        levelListOpen = false;
+
+        var back = UIKit.Img(voltagePage, "电路纹理背景", BackdropSprite());
+        back.preserveAspect = false;
+        back.raycastTarget = true;
+        UIKit.Stretch(back.rectTransform, 0, 0, 0, 0);
+
+        PlaceInRow(Block(voltagePage, "顶部信号线", Signal).rectTransform, 0f, 0f, 0f, 5f);
+        var kicker = UIKit.Label(voltagePage, "实训中心  /  自由训练", 17, Signal, TextAnchor.MiddleLeft, true);
+        PlaceInRow(kicker.rectTransform, PageInset, -PageInset, -20f, 30f);
+        var title = UIKit.Label(voltagePage, "选择作业类别", 49, TitleInk, TextAnchor.MiddleLeft, true);
+        PlaceInRow(title.rectTransform, PageInset, -PageInset, -46f, 64f);
+        var sub = UIKit.Label(voltagePage, heading + "  ·  先选择低压或高压电工作业，再进入对应关卡列表", 19, SubInk, TextAnchor.MiddleLeft);
+        PlaceInRow(sub.rectTransform, PageInset, -PageInset, -109f, 32f);
+        PlaceInRow(Block(voltagePage, "页眉分隔", CardLine).rectTransform, PageInset, -PageInset, -149f, 2f);
+
+        var area = UIKit.Node(voltagePage, "类别卡片区");
+        UIKit.Anchor(area, new Vector2(0f, 0f), new Vector2(1f, 1f),
+            new Vector2(PageInset, 56f), new Vector2(-PageInset, -186f));
+        BuildCategoryCard(area, 0, VoltageKind.Low);
+        BuildCategoryCard(area, 1, VoltageKind.High);
+
+        int lowCount = CountLevels(VoltageKind.Low);
+        int highCount = CountLevels(VoltageKind.High);
+        var hint = UIKit.Label(voltagePage, $"低压 {lowCount} 个实训关卡  ·  高压 {highCount} 个实训关卡  ·  点击卡片进入", 15, SubInk, TextAnchor.MiddleCenter);
+        UIKit.Anchor(hint.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(16f, 16f), new Vector2(-16f, 44f));
+    }
+
+    void BuildCategoryCard(RectTransform area, int slotIndex, VoltageKind kind)
+    {
+        bool low = kind == VoltageKind.Low;
+        Color accent = low ? UITheme.Hex("#1F8F9E") : UITheme.Hex("#D14343");
+        Color tint = low ? UITheme.Hex("#DFF1F3") : UITheme.Hex("#FBE3DF");
+        Color fill = new Color(0.078f, 0.122f, 0.169f, 0.96f);
+        Color stroke = low ? new Color(0.22f, 0.56f, 0.62f, 0.78f) : new Color(0.78f, 0.30f, 0.26f, 0.78f);
+
+        var card = UIKit.PanelStroked(area, low ? "低压电工作业" : "高压电工作业", fill, stroke, 24, 2f);
+        card.raycastTarget = true;
+        var rt = card.rectTransform;
+        rt.anchorMin = new Vector2(slotIndex == 0 ? 0f : 0.5f, 0f);
+        rt.anchorMax = new Vector2(slotIndex == 0 ? 0.5f : 1f, 1f);
+        rt.offsetMin = new Vector2(slotIndex == 0 ? 0f : 14f, 0f);
+        rt.offsetMax = new Vector2(slotIndex == 0 ? -14f : 0f, 0f);
+
+        var button = card.gameObject.AddComponent<Button>();
+        button.targetGraphic = card;
+        button.transition = Selectable.Transition.ColorTint;
+        var cb = button.colors;
+        cb.normalColor = Color.white;
+        cb.highlightedColor = new Color(1.1f, 1.1f, 1.1f, 1f);
+        cb.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
+        cb.selectedColor = Color.white;
+        cb.fadeDuration = 0.08f;
+        button.colors = cb;
+        var chosen = kind;
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        button.onClick.AddListener(() => ChooseVoltage(chosen));
+
+        var strip = Block(card.transform, "类别色标", accent);
+        UIKit.Anchor(strip.rectTransform, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -8f), Vector2.zero);
+
+        var badge = UIKit.Panel(card.transform, "类别徽标", accent, 12);
+        UIKit.Anchor(badge.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(36f, -92f), new Vector2(252f, -42f));
+        var badgeLabel = UIKit.Label(badge.transform, low ? "LOW VOLTAGE" : "HIGH VOLTAGE", 19, Color.white, TextAnchor.MiddleCenter, true);
+        badgeLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+        UIKit.Stretch(badgeLabel.rectTransform, 6f, 0f, 6f, 0f);
+
+        var icon = UIKit.Img(card.transform, "类别图标", CardIcon(low ? IconKind.Bolt : IconKind.Pole, accent, tint));
+        UIKit.Anchor(icon.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-206f, -232f), new Vector2(-52f, -78f));
+
+        var name = UIKit.Label(card.transform, low ? "低压电工作业" : "高压电工作业", 44, TitleInk, TextAnchor.MiddleLeft, true);
+        UIKit.Anchor(name.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(36f, -178f), new Vector2(-224f, -108f));
+
+        var tagline = UIKit.Label(card.transform, low ? "220V / 380V  ·  科目一 ~ 科目四" : "10kV / 0.4kV  ·  科目一 ~ 科目四", 22, accent, TextAnchor.MiddleLeft, true);
+        UIKit.Anchor(tagline.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(36f, -232f), new Vector2(-224f, -184f));
+
+        string body = low
+            ? "安全用具与电工仪表、作业现场隐患排查、配电箱 / 单相照明 / 电动机控制电路接线、应急处置。"
+            : "电气设备安装接线、安全标志、应急处置（与低压共用）；高压专属安全用具、隐患排查、开关柜与变压器停送电建设中。";
+        var desc = UIKit.Label(card.transform, body, 19, SubInk, TextAnchor.UpperLeft);
+        desc.lineSpacing = 1.22f;
+        desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+        desc.verticalOverflow = VerticalWrapMode.Overflow;
+        UIKit.Anchor(desc.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(36f, -392f), new Vector2(-36f, -254f));
+
+        var line = Block(card.transform, "底部分隔", CardLine);
+        UIKit.Anchor(line.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(36f, 92f), new Vector2(-36f, 94f));
+
+        int count = CountLevels(kind);
+        var footer = UIKit.Label(card.transform, $"共 {count} 个关卡  ·  点击进入  ›", 23, accent, TextAnchor.MiddleLeft, true);
+        UIKit.Anchor(footer.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(36f, 26f), new Vector2(-36f, 78f));
+    }
+
+    static bool InCategory(LevelEntry entry, VoltageKind kind)
+    {
+        if (entry == null) return false;
+        VoltageMask need = kind == VoltageKind.Low ? VoltageMask.Low : VoltageMask.High;
+        return (entry.voltage & need) != 0;
+    }
+
+    int CountLevels(VoltageKind kind)
+    {
+        int n = 0;
+        if (levels != null)
+            for (int i = 0; i < levels.Count; i++)
+                if (InCategory(levels[i], kind)) n++;
+        return n;
+    }
+
+    static string CategoryLabel(VoltageKind kind) => kind == VoltageKind.Low ? "低压电工作业" : "高压电工作业";
+
+    void ChooseVoltage(VoltageKind kind)
+    {
+        if (loading || levelListOpen) return;
+        SelectedVoltage = kind;
+        if (voltagePage != null)
+        {
+            Destroy(voltagePage.gameObject);
+            voltagePage = null;
+        }
+        pageFade = null;
+        BuildLevelPage(kind);
+        if (pageFade != null) StartCoroutine(FadePageIn(pageFade));
+    }
+
+    void BackToVoltagePage()
+    {
+        if (loading || !levelListOpen) return;
+        if (page != null)
+        {
+            Destroy(page.gameObject);
+            page = null;
+        }
+        BuildVoltagePage();
+        if (pageFade != null) StartCoroutine(FadePageIn(pageFade));
+    }
+
+    IEnumerator FadePageIn(CanvasGroup group)
+    {
+        if (group == null) yield break;
+        group.alpha = 0f;
+        float t = 0f;
+        const float fadeSeconds = 0.18f;
+        while (t < fadeSeconds && group != null)
+        {
+            t += Time.unscaledDeltaTime;
+            group.alpha = Mathf.Lerp(0f, 1f, Mathf.Clamp01(t / fadeSeconds));
+            yield return null;
+        }
+        if (group != null) group.alpha = 1f;
+    }
+
+    void ClearLevelPageRefs()
+    {
+        cards.Clear();
+        gridViewport = null;
+        gridContent = null;
+        gridScroll = null;
+        briefing = null;
+        briefingTag = null;
+        briefingName = null;
+        briefingDescription = null;
+        launchRect = null;
+        launchButton = null;
+        launchLabel = null;
+        gridHint = null;
+        levelCount = null;
+        selectedIndex = -1;
+        lastColumnCount = 0;
+        lastViewportSize = Vector2.zero;
+    }
+
+    void BuildLevelPage(VoltageKind kind)
+    {
+        ClearLevelPageRefs();
+        levelListOpen = true;
         page = UIKit.Node(canvas.transform, "实训大厅");
         UIKit.Stretch(page, 0, 0, 0, 0);
         pageFade = page.gameObject.AddComponent<CanvasGroup>();
 
-        var back = UIKit.Img(page, "电路纹理背景", BuildBackdrop());
+        var back = UIKit.Img(page, "电路纹理背景", BackdropSprite());
         back.preserveAspect = false;
         back.raycastTarget = true;
         UIKit.Stretch(back.rectTransform, 0, 0, 0, 0);
 
         PlaceInRow(Block(page, "顶部信号线", Signal).rectTransform, 0f, 0f, 0f, 5f);
-        var kicker = UIKit.Label(page, "实训中心  /  自由训练", 17, Signal, TextAnchor.MiddleLeft, true);
+        var kicker = UIKit.Label(page, "实训中心  /  " + CategoryLabel(kind), 17, Signal, TextAnchor.MiddleLeft, true);
         PlaceInRow(kicker.rectTransform, PageInset, -PageInset, -20f, 30f);
         var title = UIKit.Label(page, "选择关卡", 49, TitleInk, TextAnchor.MiddleLeft, true);
         PlaceInRow(title.rectTransform, PageInset, -PageInset, -46f, 64f);
-        var sub = UIKit.Label(page, heading, 19, SubInk, TextAnchor.MiddleLeft);
+        var sub = UIKit.Label(page, heading + "  ·  " + CategoryLabel(kind), 19, SubInk, TextAnchor.MiddleLeft);
         PlaceInRow(sub.rectTransform, PageInset, -PageInset, -109f, 32f);
         levelCount = UIKit.Label(page, "", 21, TitleInk, TextAnchor.MiddleRight, true);
         PlaceInRow(levelCount.rectTransform, PageInset, -PageInset, -64f, 40f);
         PlaceInRow(Block(page, "页眉分隔", CardLine).rectTransform, PageInset, -PageInset, -149f, 2f);
 
-        BuildGrid();
+        var backBtnBg = UIKit.PanelStroked(page, "返回类别选择", new Color(0.08f, 0.14f, 0.21f, 0.92f), CardLine, 14, 1.5f);
+        backBtnBg.raycastTarget = true;
+        UIKit.Anchor(backBtnBg.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-PageInset - 214f, -146f), new Vector2(-PageInset, -100f));
+        var backBtn = backBtnBg.gameObject.AddComponent<Button>();
+        backBtn.targetGraphic = backBtnBg;
+        backBtn.transition = Selectable.Transition.ColorTint;
+        var bb = backBtn.colors;
+        bb.normalColor = Color.white;
+        bb.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
+        bb.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
+        bb.selectedColor = Color.white;
+        bb.fadeDuration = 0.08f;
+        backBtn.colors = bb;
+        backBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+        backBtn.onClick.AddListener(BackToVoltagePage);
+        var backBtnLabel = UIKit.Label(backBtnBg.transform, "‹  返回类别选择", 18, TitleInk, TextAnchor.MiddleCenter, true);
+        UIKit.Stretch(backBtnLabel.rectTransform, 8f, 2f, 8f, 2f);
+
+        BuildGrid(kind);
         levelCount.text = cards.Count.ToString("D2") + "  个实训关卡";
         BuildBriefing();
-        int firstReady = cards.FindIndex(card => card.ready);
-        if (cards.Count > 0) SelectStage(Mathf.Max(0, firstReady));
+        if (cards.Count > 0)
+        {
+            int firstReady = cards.FindIndex(card => card.ready);
+            SelectStage(Mathf.Max(0, firstReady));
+        }
+        else
+        {
+            selectedIndex = -1;
+            launchButton.interactable = false;
+            launchLabel.text = "暂无关卡";
+            briefingTag.text = "暂无关卡";
+            briefingName.text = CategoryLabel(kind) + "关卡建设中";
+            briefingDescription.text = "该类别暂未接入关卡，可先返回选择其他作业类别";
+        }
     }
 
-    void BuildGrid()
+    void BuildGrid(VoltageKind kind)
     {
         gridViewport = UIKit.Node(page, "关卡视口");
         UIKit.Stretch(gridViewport, PageInset, ContentBottom, PageInset, ContentTop);
@@ -538,8 +772,13 @@ public class Sence6LevelSelect : MonoBehaviour
         gridScroll.movementType = ScrollRect.MovementType.Clamped;
         gridScroll.scrollSensitivity = 48f;
 
+        int number = 0;
         for (int i = 0; i < levels.Count; i++)
-            if (levels[i] != null) BuildStageCard(levels[i], i);
+        {
+            if (!InCategory(levels[i], kind)) continue;
+            BuildStageCard(levels[i], number);
+            number++;
+        }
     }
 
     void BuildStageCard(LevelEntry entry, int index)
@@ -572,7 +811,7 @@ public class Sence6LevelSelect : MonoBehaviour
         }
         else
         {
-            var icon = UIKit.Img(art.transform, "关卡图标", OwnSprite(Icon(entry.icon, entry.tint, PanelBack)));
+            var icon = UIKit.Img(art.transform, "关卡图标", CardIcon(entry.icon, entry.tint, PanelBack));
             var center = new Vector2(0.5f, 0.5f);
             Place(icon.rectTransform, center, center, Vector2.zero, new Vector2(108f, 108f));
         }
@@ -729,6 +968,23 @@ public class Sence6LevelSelect : MonoBehaviour
         float source = (float)image.texture.width / image.texture.height;
         float x = Mathf.Min(1f, aspect / source), y = Mathf.Min(1f, source / aspect);
         image.uvRect = new Rect((1f - x) * 0.5f, (1f - y) * 0.5f, x, y);
+    }
+
+    Sprite BackdropSprite()
+    {
+        if (backdropSprite == null) backdropSprite = BuildBackdrop();
+        return backdropSprite;
+    }
+
+    Sprite CardIcon(IconKind kind, Color accent, Color light)
+    {
+        string key = (int)kind + "|" + ColorUtility.ToHtmlStringRGBA(accent) + "|" + ColorUtility.ToHtmlStringRGBA(light);
+        if (!iconCache.TryGetValue(key, out var sprite) || sprite == null)
+        {
+            sprite = OwnSprite(Icon(kind, accent, light));
+            iconCache[key] = sprite;
+        }
+        return sprite;
     }
 
     Sprite BuildBackdrop()

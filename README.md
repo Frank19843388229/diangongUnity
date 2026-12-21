@@ -26,8 +26,8 @@ git lfs pull
 
 ## 关卡
 
-启动场景为 `Assets/Scenes/sence6/LevelSelect.unity`（关卡大厅），关卡清单在
-`Assets/Scripts/Scene/Sence6LevelSelect.cs` 的 `BuiltInLevels()` 中维护。
+启动场景为 `Assets/Scenes/sence6/LevelSelect.unity`（关卡大厅）：先选择**低压 / 高压**作业类别，再进入对应关卡列表。
+关卡清单在 `Assets/Scripts/Scene/Sence6LevelSelect.cs` 的 `BuiltInLevels()` 中维护，每关用 `voltage = VoltageMask.Low / High / Both` 标记适用类别。
 
 | # | 关卡 | 场景 |
 |---|---|---|
