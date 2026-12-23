@@ -138,6 +138,12 @@ public class Sence6LevelSelect : MonoBehaviour
                 description = "双重互锁 / KM1 正转 KM2 反转 · 主控回路接线",
                 icon = IconKind.Gear, accent = UITheme.Hex("#0F766E"), tint = UITheme.Hex("#E0F2F1")
             },
+            new LevelEntry
+            {
+                title = "K32-01 低压配电柜运行维护", sceneName = "K3201Maintenance", voltage = VoltageMask.Both,
+                description = "工器具准备 / 停送电顺序 / 验电 / 柜内维护 · 运行维护作业",
+                icon = IconKind.Cabinet, accent = UITheme.Hex("#1D4ED8"), tint = UITheme.Hex("#DCE6FB")
+            },
         };
     }
 

@@ -25,6 +25,7 @@ public static class LevelSelectBuildSetup
         "Assets/Scenes/K3103/K3103.unity",
         "Assets/Scenes/K3104/K3104.unity",
         "Assets/Scenes/K3105/K3105.unity",
+        "Assets/Scenes/K3201Maintenance/K3201Maintenance.unity",
     };
 
     [InitializeOnLoadMethod]
