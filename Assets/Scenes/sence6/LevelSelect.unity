@@ -233,6 +233,13 @@ MonoBehaviour:
     voltage: 3
     accent: {r: 0.0588235, g: 0.4627451, b: 0.4313725, a: 1}
     tint: {r: 0.8784314, g: 0.9490196, b: 0.945098, a: 1}
+  - title: "K32-01 \u4F4E\u538B\u914D\u7535\u67DC\u8FD0\u884C\u7EF4\u62A4"
+    sceneName: K3201Maintenance
+    description: "\u5DE5\u5668\u5177\u51C6\u5907 / \u505C\u9001\u7535\u987A\u5E8F / \u9A8C\u7535 / \u67DC\u5185\u7EF4\u62A4 \u00B7 \u8FD0\u884C\u7EF4\u62A4\u4F5C\u4E1A"
+    icon: 8
+    voltage: 3
+    accent: {r: 0.113725, g: 0.305882, b: 0.847059, a: 1}
+    tint: {r: 0.862745, g: 0.901961, b: 0.984314, a: 1}
   heading: "\u7535\u5DE5\u5B9E\u64CD\u4EFF\u771F\u5B9E\u8BAD"
   subHeading: "\u9009\u62E9\u5173\u5361\u5F00\u59CB\u7EC3\u4E60"
   canvasSortingOrder: 100
