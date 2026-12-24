@@ -1,6 +1,6 @@
 # 电工实操仿真实训
 
-基于 Unity 的低压电工实训仿真系统，包含 13 个实训关卡、运行时生成的界面与本地大模型安全问答。
+基于 Unity 的低压电工实训仿真系统，包含 14 个实训关卡、运行时生成的界面与本地大模型安全问答。
 
 ## 环境
 
@@ -44,6 +44,7 @@ git lfs pull
 | 11 | K31-04 仪表互感器（带熔断器、仪表、电流互感器的电动机运行控制接线） | `K3104` |
 | 12 | K31-05 正反转（三相异步电动机正反转运行控制电路接线） | `K3105` |
 | 13 | K32-01 低压配电柜运行维护（工器具准备 / 停送电顺序 / 验电 / 柜内维护） | `K3201Maintenance` |
+| 14 | K33-01 临时用电搭设接线（6 个子关：电缆选型 / TN-S 零地分排 / 三级配电箱间接线） | `K3301` |
 
 > 场景清单同时受 `ProjectSettings/EditorBuildSettings.asset` 与
 > `Assets/Settings/Build Profiles/Android™.asset`（激活的 Build Profile，勾了「覆盖全局场景列表」）约束，
@@ -58,6 +59,7 @@ Assets/Scripts/K3103/          电动机连续运转带点动接线（K3103Wirin
 Assets/Scripts/K3104/          K31-04 仪表互感器运行控制接线（K3104WiringLevel，四个 partial：主逻辑 / Data / Ui / Joint 含 T 形绞合接头制作）
 Assets/Scripts/K3105/          K31-05 正反转运行控制接线（K3105WiringLevel，三个 partial：主逻辑 / Data / Ui）
 Assets/Scripts/K3201/          K32-01 低压配电柜运行维护（K3201MaintenanceLevel，主逻辑 / Ui 两个 partial）
+Assets/Scripts/K3301/          K33-01 临时用电搭设接线（K3301WiringLevel，主逻辑 / Ui 两个 partial）
 Assets/Scripts/ClimbPole2/     视频互动答题（VgGame）
 Assets/Scripts/ClimbPoleShared/ 通用 UI 工具（UIKit / PixelCanvas / 主题）
 Assets/Scripts/AI/             本地大模型安全问答

@@ -65,11 +65,17 @@ public class SafetyQARig : MonoBehaviour
     Vector2 panelShownPos;
     Vector2 panelHiddenPos;
 
+    // K3201 风格主题：配色、字体、九宫格贴图都与 K3201 关卡界面一致；切关风格不同时整块重建
+    bool k3201Style;
+    bool uiBuiltWithK3201;
+    Font k3201Font;
+    Sprite k3201PanelSlice, k3201BtnSlice;
+
     // 主线程回调队列(异步/子线程的 UI 更新切回主线程)
     static readonly System.Collections.Concurrent.ConcurrentQueue<Action> mainThreadQueue =
         new System.Collections.Concurrent.ConcurrentQueue<Action>();
 
-    // 配色
+    // 配色（默认主题）
     static readonly Color Accent = new Color(0.96f, 0.64f, 0.18f, 1f);
     static readonly Color PanelBg = new Color(0.055f, 0.095f, 0.16f, 0.97f);
     static readonly Color PanelStroke = new Color(0.34f, 0.46f, 0.60f, 0.9f);
@@ -78,6 +84,23 @@ public class SafetyQARig : MonoBehaviour
     static readonly Color DarkBtn = new Color(0.16f, 0.24f, 0.36f, 0.95f);
     const string AskColor = "#F5A623";
     const string AnswerColor = "#7DD3FC";
+    const string BasisColor = "#8FA6C0";
+
+    // K3201 主题配色（与 K3201MaintenanceLevel.Ui 的 Ui* 常量一致）
+    static readonly Color K3201PanelBg = new Color(0.071f, 0.118f, 0.173f, 1f); // 抽屉盖在关卡界面上，必须不透明（线性空间下 0.97 也会明显透出底下的卡片）
+    static readonly Color K3201LogBg = new Color(0.035f, 0.065f, 0.105f, 0.92f);
+    static readonly Color K3201InputBg = new Color(0.10f, 0.16f, 0.24f, 0.95f);
+    static readonly Color K3201DarkBtn = new Color(0.16f, 0.22f, 0.30f, 1f);
+    static readonly Color K3201Accent = new Color(0.184f, 0.502f, 0.929f, 1f);
+    static readonly Color K3201Ink = new Color(0.918f, 0.949f, 0.98f, 1f);
+    static readonly Color K3201Muted = new Color(0.62f, 0.72f, 0.82f, 1f);
+    const string K3201AskColor = "#6FB1FF";
+    const string K3201AnswerColor = "#2FBF71";
+    const string K3201BasisColor = "#9EB8D1";
+
+    string AskColorHex => k3201Style ? K3201AskColor : AskColor;
+    string AnswerColorHex => k3201Style ? K3201AnswerColor : AnswerColor;
+    string BasisColorHex => k3201Style ? K3201BasisColor : BasisColor;
 
     // 进不了知识库的问题不喂给模型，直接给固定答复：
     // 0.5B 小模型遇到这类问题只会反复输出"抱歉，我不能回答"，直到 token 上限
@@ -177,6 +200,31 @@ public class SafetyQARig : MonoBehaviour
     // ---------------------------------------------------------------- UI
     void BuildUI()
     {
+        uiBuiltWithK3201 = k3201Style;
+        bool k = k3201Style;
+        Color accent = k ? K3201Accent : Accent;
+        Color accentInk = k ? Color.white : new Color(0.12f, 0.08f, 0.02f);
+        Color panelBg = k ? K3201PanelBg : PanelBg;
+        Color panelStroke = k ? new Color(1f, 1f, 1f, 0.06f) : PanelStroke;
+        Color logBgCol = k ? K3201LogBg : LogBg;
+        Color logStroke = k ? new Color(1f, 1f, 1f, 0.08f) : new Color(0.22f, 0.32f, 0.45f, 0.5f);
+        Color inputBg = k ? K3201InputBg : InputBg;
+        Color inputStroke = new Color(0.30f, 0.42f, 0.58f, 0.7f);
+        Color darkBtn = k ? K3201DarkBtn : DarkBtn;
+        Color ink = k ? K3201Ink : new Color(0.92f, 0.95f, 0.98f);
+        Color muted = k ? K3201Muted : new Color(0.62f, 0.70f, 0.80f);
+        Color toggleBg = k ? K3201Accent : new Color(0.06f, 0.11f, 0.18f, 0.92f);
+        Color toggleStroke = k ? K3201Accent : Accent;
+        Color toggleInk = k ? Color.white : Accent;
+        Sprite panelSlice = null, btnSlice = null;
+        if (k)
+        {
+            panelSlice = K3201Slice("ui_panel", 24f, ref k3201PanelSlice);
+            btnSlice = K3201Slice("ui_btn", 24f, ref k3201BtnSlice);
+        }
+        string title = k ? "配电柜运维 AI 助手" : "安全培训 AI 助手";
+        string placeholder = k ? "输入本关操作问题" : "输入安全问题";
+
         qaCanvas = new GameObject("SafetyQACanvas");
         qaCanvas.transform.SetParent(transform, false);
         var canvas = qaCanvas.AddComponent<Canvas>();
@@ -192,7 +240,7 @@ public class SafetyQARig : MonoBehaviour
         // 入口按钮(默认右下角；位置可在 Inspector 调整，避免遮挡各场景自有按钮)
         toggleBtn = CreateButton(qaCanvas.transform, toggleText,
             toggleAnchor, toggleOffset, toggleSize,
-            26, new Color(0.06f, 0.11f, 0.18f, 0.92f), Accent, 16f, Accent);
+            26, toggleBg, toggleStroke, 16f, toggleInk, btnSlice);
         toggleLabel = toggleBtn.GetComponentInChildren<Text>();
         if (!LLMAvailability.Available)
         {
@@ -206,41 +254,41 @@ public class SafetyQARig : MonoBehaviour
         // 主面板(锚:右下) —— 贴右侧，左侧场景保持可见
         panel = RoundedImage(qaCanvas.transform, "QAPanel",
             new Vector2(1f, 0f), new Vector2(-(Edge + PW * 0.5f), Edge + PH * 0.5f),
-            new Vector2(PW, PH), 128, 128, 22, PanelBg, PanelStroke, 2f).gameObject;
+            new Vector2(PW, PH), 128, 128, 22, panelBg, panelStroke, 2f, panelSlice).gameObject;
         panelRect = (RectTransform)panel.transform;
         ResetPanel();
 
         // 头部:徽标 + 标题 + 副标题 + 关闭
         var badge = RoundedImage(panel.transform, "Badge",
             new Vector2(0.5f, 0.5f), Place(18, 12, 44, 44), new Vector2(44f, 44f),
-            44, 44, 12, Accent);
+            44, 44, 12, accent, null, 0f, btnSlice);
         CreateText(badge.transform, "AI", new Vector2(0.5f, 0.5f), Vector2.zero,
-            new Vector2(44f, 44f), 22, new Color(0.12f, 0.08f, 0.02f),
+            new Vector2(44f, 44f), 22, accentInk,
             TextAnchor.MiddleCenter, FontStyle.Bold);
-        CreateText(panel.transform, "安全培训 AI 助手", new Vector2(0.5f, 0.5f),
+        CreateText(panel.transform, title, new Vector2(0.5f, 0.5f),
             Place(72, 4, 380, 32), new Vector2(380f, 32f), 28,
-            Color.white, TextAnchor.MiddleLeft, FontStyle.Bold);
+            ink, TextAnchor.MiddleLeft, FontStyle.Bold);
         subTitleText = CreateText(panel.transform, LLMAvailability.Available ? "本地模型 · Qwen2.5-0.5B · 离线可用" : UnavailableText + " · 本地知识库",
             new Vector2(0.5f, 0.5f), Place(72, 38, 420, 24), new Vector2(420f, 24f), 19,
-            new Color(0.62f, 0.70f, 0.80f), TextAnchor.MiddleLeft);
+            muted, TextAnchor.MiddleLeft);
 
         var closeBtn = CreateButton(panel.transform, "×", new Vector2(0.5f, 0.5f),
             Place(PW - Edge - 44f, 10, 44, 44), new Vector2(44f, 44f), 26,
-            DarkBtn * 0.8f, PanelStroke * 0.5f, 12f);
+            k ? darkBtn : darkBtn * 0.8f, panelStroke * 0.5f, 12f, k ? (Color?)ink : null, btnSlice);
         closeBtn.onClick.AddListener(TogglePanel);
 
         // 回答区(圆角内嵌 + 滚动)
-        var logBg = RoundedImage(panel.transform, "LogBg", new Vector2(0.5f, 0.5f),
+        var logBox = RoundedImage(panel.transform, "LogBg", new Vector2(0.5f, 0.5f),
             Place(Edge, 76, PW - Edge * 2f, 442), new Vector2(PW - Edge * 2f, 442f), 400, 240, 16,
-            LogBg, new Color(0.22f, 0.32f, 0.45f, 0.5f), 1.5f);
-        var scroll = logBg.gameObject.AddComponent<ScrollRect>();
+            logBgCol, logStroke, 1.5f, panelSlice);
+        var scroll = logBox.gameObject.AddComponent<ScrollRect>();
         scroll.horizontal = false;
         scroll.scrollSensitivity = 24f;
-        var mask = logBg.gameObject.AddComponent<Mask>();
+        var mask = logBox.gameObject.AddComponent<Mask>();
         mask.showMaskGraphic = false;
 
         var contentGo = new GameObject("Content");
-        contentGo.transform.SetParent(logBg.transform, false);
+        contentGo.transform.SetParent(logBox.transform, false);
         var cr = contentGo.AddComponent<RectTransform>();
         cr.anchorMin = new Vector2(0f, 1f);
         cr.anchorMax = new Vector2(1f, 1f);
@@ -256,9 +304,9 @@ public class SafetyQARig : MonoBehaviour
         layout.childForceExpandWidth = true;
         scroll.content = cr;
 
-        logText = CreateText(contentGo.transform, LLMAvailability.Available ? "模型加载中…" : UnavailableText, new Vector2(0.5f, 0.5f),
+        logText = CreateText(contentGo.transform, LLMAvailability.Available ? (chat != null && chat.IsReady ? "模型就绪，输入问题开始问答。" : "模型加载中…") : UnavailableText, new Vector2(0.5f, 0.5f),
             Vector2.zero, new Vector2(PW - 110f, 0f), 24,
-            new Color(0.92f, 0.95f, 0.98f), TextAnchor.UpperLeft);
+            ink, TextAnchor.UpperLeft);
         logText.horizontalOverflow = HorizontalWrapMode.Wrap;
         logText.verticalOverflow = VerticalWrapMode.Overflow;
 
@@ -266,25 +314,25 @@ public class SafetyQARig : MonoBehaviour
         float rowTop = PH - Edge - 72f;
         var input = RoundedImage(panel.transform, "Input", new Vector2(0.5f, 0.5f),
             Place(Edge, rowTop, 492, 72), new Vector2(492f, 72f), 24, 24, 16,
-            InputBg, new Color(0.30f, 0.42f, 0.58f, 0.7f), 1.5f);
+            inputBg, inputStroke, 1.5f, panelSlice);
         inputField = input.gameObject.AddComponent<InputField>();
         inputField.targetGraphic = input;
         // 文本 rect 的左中线 = 输入框左侧留 18（pivot 在中心，所以位置要左移半个宽度）
         var valueText = CreateText(input.transform, "", new Vector2(0f, 0.5f),
-            new Vector2(18f + 228f, 0f), new Vector2(456f, 52f), 26, Color.white, TextAnchor.MiddleLeft);
-        hintText = CreateText(input.transform, "输入安全问题", new Vector2(0f, 0.5f),
+            new Vector2(18f + 228f, 0f), new Vector2(456f, 52f), 26, k ? ink : Color.white, TextAnchor.MiddleLeft);
+        hintText = CreateText(input.transform, placeholder, new Vector2(0f, 0.5f),
             new Vector2(18f + 228f, 0f), new Vector2(456f, 52f), 26,
-            new Color(1f, 1f, 1f, 0.42f), TextAnchor.MiddleLeft);
+            k ? new Color(0.62f, 0.72f, 0.82f, 0.6f) : new Color(1f, 1f, 1f, 0.42f), TextAnchor.MiddleLeft);
         inputField.textComponent = valueText;
         inputField.placeholder = hintText;
 
         var clearBtn = CreateButton(panel.transform, "清空", new Vector2(0.5f, 0.5f),
             Place(518, rowTop, 86, 72), new Vector2(86f, 72f), 22,
-            DarkBtn, PanelStroke * 0.5f, 14f);
+            darkBtn, k ? (Color?)null : panelStroke * 0.5f, 14f, k ? (Color?)ink : null, btnSlice);
         clearBtn.onClick.AddListener(OnClearClicked);
 
         sendBtn = CreateButton(panel.transform, "提问", new Vector2(0.5f, 0.5f),
-            Place(612, rowTop, 130, 72), new Vector2(130f, 72f), 26, Accent, Accent * 0.6f, 16f);
+            Place(612, rowTop, 130, 72), new Vector2(130f, 72f), 26, accent, k ? (Color?)null : accent * 0.6f, 16f, null, btnSlice);
         sendBtn.onClick.AddListener(OnSendClicked);
 
         inputField.onSubmit.AddListener(_ => OnSendClicked());
@@ -366,6 +414,8 @@ public class SafetyQARig : MonoBehaviour
             case "K3103":       return "AI/k3103_knowledge";     // K31-03 电动机连续运转（带点动）
             case "K3104":       return "AI/k3104_knowledge";     // K31-04 仪表互感器运行控制电路
             case "K3105":       return "AI/k3105_knowledge";     // K31-05 三相异步电动机正反转运行控制电路
+            case "K3201Maintenance": return "AI/k3201_knowledge"; // K32-01 低压配电柜运行维护
+            case "K3301":       return "AI/k3301_knowledge";     // K33-01 临时用电搭设接线
             default:            return "";
         }
     }
@@ -378,6 +428,7 @@ public class SafetyQARig : MonoBehaviour
     {
         toggleText = "AI助手";
         drawerMode = false;
+        k3201Style = false;
         knowledgeBase = KnowledgeBaseForScene(sceneName);
         switch (sceneName)
         {
@@ -412,6 +463,15 @@ public class SafetyQARig : MonoBehaviour
                 drawerMode = true;
                 SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
                 break;
+            case "K3201Maintenance": // K32-01 低压配电柜运行维护：套用 K3201 界面风格，入口放在面板下方窄条（避让 1000 以下的底边），面板从右侧滑出成抽屉
+                k3201Style = true;
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 30f), new Vector2(200f, 52f));
+                break;
+            case "K3301": // K33-01 临时用电搭设接线：右下角空位（底栏已避让右侧），面板从右侧滑出成抽屉
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 34f), new Vector2(176f, 50f));
+                break;
             case "Scene2": // 旧关卡：沿用场景里原来的「安全问答」按钮位置
                 toggleText = "安全问答";
                 SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
@@ -438,6 +498,14 @@ public class SafetyQARig : MonoBehaviour
     public void SetSceneProfile(string sceneName)
     {
         ApplySceneProfile(sceneName);
+        if (uiBuiltWithK3201 != k3201Style)
+        {
+            // 风格主题变了（进出 K3201）：整块界面按新主题重建，位置/文案/字体都取当前 profile
+            RebuildUI();
+            if (chat != null && chat.IsReady) _ = chat.ClearHistory();
+            SetAssistantVisible(true);
+            return;
+        }
         if (toggleLabel != null) toggleLabel.text = toggleText;
         if (toggleBtn != null)
         {
@@ -453,6 +521,29 @@ public class SafetyQARig : MonoBehaviour
         ResetPanel();
         if (chat != null && chat.IsReady) _ = chat.ClearHistory();
         SetAssistantVisible(true);
+    }
+
+    /// <summary>主题切换（默认风格 ↔ K3201 风格）时销毁旧界面并按当前主题重建。</summary>
+    void RebuildUI()
+    {
+        if (qaCanvas != null)
+        {
+            qaCanvas.SetActive(false);
+            Destroy(qaCanvas);
+            qaCanvas = null;
+        }
+        panel = null;
+        panelRect = null;
+        toggleBtn = null;
+        toggleLabel = null;
+        subTitleText = null;
+        hintText = null;
+        logText = null;
+        inputField = null;
+        sendBtn = null;
+        panelOpen = false;
+        drawerT = 0f;
+        BuildUI();
     }
 
     /// <summary>关闭并把面板放回起始位置（抽屉模式会移到屏幕右侧外）。</summary>
@@ -513,7 +604,7 @@ public class SafetyQARig : MonoBehaviour
         }
         generating = true;
         if (sendBtn != null) sendBtn.interactable = false;
-        AppendLine($"<color={AskColor}><b>问：</b></color>{Esc(q)}");
+        AppendLine($"<color={AskColorHex}><b>问：</b></color>{Esc(q)}");
 
         try
         {
@@ -526,14 +617,14 @@ public class SafetyQARig : MonoBehaviour
             if (string.IsNullOrEmpty(reference))
             {
                 string reply = LooksLikeMetaQuestion(q) ? OutOfScopeReply : NoKnowledgeReply;
-                AppendLine($"<color={AnswerColor}><b>答：</b></color>{Esc(reply)}");
+                AppendLine($"<color={AnswerColorHex}><b>答：</b></color>{Esc(reply)}");
                 return;
             }
 
-            AppendLine($"<color=#8FA6C0><i>依据知识库：{Esc(basis)}</i></color>");
+            AppendLine($"<color={BasisColorHex}><i>依据知识库：{Esc(basis)}</i></color>");
             string prompt = $"参考资料：\n{reference}\n\n问题：{q}\n请只根据参考资料回答，口语化，两三句话以内。";
 
-            Append($"<color={AnswerColor}><b>答：</b></color>");
+            Append($"<color={AnswerColorHex}><b>答：</b></color>");
             var buffer = new System.Text.StringBuilder();
             bool tripped = false;
             int historyBefore = chat.HistoryCount;
@@ -559,7 +650,7 @@ public class SafetyQARig : MonoBehaviour
                 // 复读熔断:中断生成并提示,防止把整段循环输出刷进回答区
                 tripped = true;
                 chat.Cancel();
-                Append($"\n<color=#8FA6C0><i>{Esc(LoopGuardReply)}</i></color>");
+                Append($"\n<color={BasisColorHex}><i>{Esc(LoopGuardReply)}</i></color>");
             });
 
             if (tripped) chat.TrimHistory(historyBefore);      // 丢弃被中断的异常回答,避免污染后续上下文
@@ -576,12 +667,12 @@ public class SafetyQARig : MonoBehaviour
     /// <summary>脚本降级问答：直接展示本地知识库检索命中的条目，不依赖大模型。</summary>
     void AnswerFromKnowledgeBase(string q)
     {
-        AppendLine($"<color={AskColor}><b>问：</b></color>{Esc(q)}");
+        AppendLine($"<color={AskColorHex}><b>问：</b></color>{Esc(q)}");
         var hits = SafetyKnowledgeBase.Search(q, 2, knowledgeBase);
         if (hits.Count == 0)
         {
             string reply = LooksLikeMetaQuestion(q) ? OutOfScopeReply : NoKnowledgeReply;
-            AppendLine($"<color={AnswerColor}><b>答：</b></color>{Esc(reply)}");
+            AppendLine($"<color={AnswerColorHex}><b>答：</b></color>{Esc(reply)}");
             return;
         }
         var titles = new System.Text.StringBuilder();
@@ -590,8 +681,8 @@ public class SafetyQARig : MonoBehaviour
             if (i > 0) titles.Append("、");
             titles.Append(hits[i].entry.title);
         }
-        AppendLine($"<color=#8FA6C0><i>依据知识库：{Esc(titles.ToString())}</i></color>");
-        AppendLine($"<color={AnswerColor}><b>答：</b></color>{Esc(hits[0].entry.content)}");
+        AppendLine($"<color={BasisColorHex}><i>依据知识库：{Esc(titles.ToString())}</i></color>");
+        AppendLine($"<color={AnswerColorHex}><b>答：</b></color>{Esc(hits[0].entry.content)}");
         AppendLine("");
     }
 
@@ -678,16 +769,25 @@ public class SafetyQARig : MonoBehaviour
         => SpriteFactory.Rounded(texW, texH, radius, fill, stroke, strokeW,
             new Vector2(0.5f, 0.5f), new Vector4(radius, radius, radius, radius));
 
-    static Image RoundedImage(Transform parent, string name, Vector2 anchor,
+    // slice 非空时用 K3201 的九宫格贴图（ui_panel / ui_btn），颜色直接给贴图染色
+    Image RoundedImage(Transform parent, string name, Vector2 anchor,
         Vector2 anchoredPos, Vector2 size, int texW, int texH, float radius, Color fill,
-        Color? stroke = null, float strokeW = 0f)
+        Color? stroke = null, float strokeW = 0f, Sprite slice = null)
     {
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         var rt = (RectTransform)go.transform;
         SetStretch(rt, anchor, anchoredPos, size);
         var img = go.AddComponent<Image>();
-        img.sprite = RoundedSprite(texW, texH, radius, fill, stroke, strokeW);
+        if (slice != null)
+        {
+            img.sprite = slice;
+            img.color = fill;
+        }
+        else
+        {
+            img.sprite = RoundedSprite(texW, texH, radius, fill, stroke, strokeW);
+        }
         img.type = Image.Type.Sliced;
         return img;
     }
@@ -703,7 +803,44 @@ public class SafetyQARig : MonoBehaviour
         }
     }
 
-    static Text CreateText(Transform parent, string content, Vector2 anchor,
+    // K3201 关卡界面用的是 ClimbPoleFont，助手在 K3201 里也用同一套字体
+    Font ThemeFont()
+    {
+        if (!k3201Style) return UiFont;
+        if (k3201Font == null)
+        {
+            Font f = Resources.Load<Font>("ClimbPoleFont");
+            if (f == null) f = Resources.Load<Font>("ClimbPole/Font");
+            if (f == null) f = Resources.Load<Font>("Scene4ChineseFont");
+            k3201Font = f != null ? f : UiFont;
+        }
+        return k3201Font;
+    }
+
+    int ThemeFontSize(int size)
+    {
+        // K3201 的画布参考分辨率是 1920×1080，本助手是 1536×864（1.25 倍），
+        // 要得到和 K3201 界面同样的字号观感，这里按 0.8 倍换算；默认主题沿用 UIScale.Text
+        return k3201Style ? Mathf.Max(1, Mathf.RoundToInt(size * 0.8f)) : ClimbPole.UIScale.Text(size);
+    }
+
+    // 加载 K3201 的九宫格贴图并切成 9-slice Sprite（与 K3201MaintenanceLevel.Ui.LoadSliceSprite 一致）
+    static Sprite K3201Slice(string key, float border, ref Sprite cache)
+    {
+        if (cache != null) return cache;
+        Sprite raw = Resources.Load<Sprite>("K3201/" + key);
+        if (raw == null)
+        {
+            var tex = Resources.Load<Texture2D>("K3201/" + key);
+            if (tex != null) raw = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        }
+        if (raw == null) return null;
+        cache = Sprite.Create(raw.texture, raw.rect, new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+            new Vector4(border, border, border, border));
+        return cache;
+    }
+
+    Text CreateText(Transform parent, string content, Vector2 anchor,
         Vector2 anchoredPos, Vector2 size, int fontSize, Color color, TextAnchor align,
         FontStyle style = FontStyle.Normal)
     {
@@ -712,8 +849,8 @@ public class SafetyQARig : MonoBehaviour
         var rt = (RectTransform)go.transform;
         SetStretch(rt, anchor, anchoredPos, size);
         var t = go.AddComponent<Text>();
-        t.font = UiFont;
-        t.fontSize = ClimbPole.UIScale.Text(fontSize);
+        t.font = ThemeFont();
+        t.fontSize = ThemeFontSize(fontSize);
         t.fontStyle = style;
         t.color = color;
         t.alignment = align;
@@ -723,9 +860,9 @@ public class SafetyQARig : MonoBehaviour
         return t;
     }
 
-    static Button CreateButton(Transform parent, string label, Vector2 anchor,
+    Button CreateButton(Transform parent, string label, Vector2 anchor,
         Vector2 anchoredPos, Vector2 size, int fontSize, Color fill,
-        Color? stroke = null, float radius = 18f, Color? textColor = null)
+        Color? stroke = null, float radius = 18f, Color? textColor = null, Sprite slice = null)
     {
         // 根节点必须自带 RectTransform，否则 Canvas 会按默认中心锚点摆放，
         // 按钮会跑到屏幕正中间挡住画面（之前的 bug）
@@ -734,7 +871,7 @@ public class SafetyQARig : MonoBehaviour
         var rt = (RectTransform)go.transform;
         SetStretch(rt, anchor, anchoredPos, size);
         var img = RoundedImage(go.transform, "Bg", new Vector2(0.5f, 0.5f), Vector2.zero, size,
-            Mathf.Max(2, (int)size.x), Mathf.Max(2, (int)size.y), radius, fill, stroke, 1.5f);
+            Mathf.Max(2, (int)size.x), Mathf.Max(2, (int)size.y), radius, fill, stroke, 1.5f, slice);
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
         var txt = CreateText(go.transform, label, new Vector2(0.5f, 0.5f), Vector2.zero, size,

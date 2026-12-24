@@ -144,6 +144,12 @@ public class Sence6LevelSelect : MonoBehaviour
                 description = "工器具准备 / 停送电顺序 / 验电 / 柜内维护 · 运行维护作业",
                 icon = IconKind.Cabinet, accent = UITheme.Hex("#1D4ED8"), tint = UITheme.Hex("#DCE6FB")
             },
+            new LevelEntry
+            {
+                title = "K33-01 临时用电搭设接线", sceneName = "K3301", voltage = VoltageMask.Both,
+                description = "6 个子关 · 电缆选型 / TN-S 零地分排 / 三级配电箱间接线",
+                icon = IconKind.Bolt, accent = UITheme.Hex("#B45309"), tint = UITheme.Hex("#FEF3C7")
+            },
         };
     }
 

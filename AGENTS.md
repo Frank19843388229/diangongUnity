@@ -13,6 +13,7 @@ Unity 电工实训仿真项目。主要脚本在 `Assets/Scripts/`（`AI`、`Pow
 - 项目关闭了 Reload Domain：播放中改脚本触发的是热重载，不会重跑 `Start()/Build()`，改完要停止播放 → 重新编译 → 再播放。
 - 单相照明接线关卡的详细改动（排版、任务系统、选关接入、其余关卡排查结论）见 `HANDOFF_singlephase_20261218.md`。
 - K31-03 连续运转带点动关卡（器件端子表、答案网络、桌面/手机布局坐标、改哪个文件）见 `K3103_LEVEL_DESIGN.md`。
+- K33-01 施工现场临时用电搭设纯接线关（6 个子关、20 根导线答案网络、评分扣分、界面层级、选关接入）见 `K3301_LEVEL_DESIGN.md`。
 - 关卡要带 **AI 助手**要改三处：`Assets/Resources/AI/<关卡>_knowledge.json`（`title` / `keywords` / `content`；正文第一句就得是答案，关键词不用单字和泛词——模型只有 0.5B，基本照抄参考资料）、`AIAssistantBootstrap.LevelScenes` 登记场景名（不登记就不创建助手）、`SafetyQARig` 里 `KnowledgeBaseForScene` 映射知识库并在 `ApplySceneProfile` 指定按钮位置。检索没命中时不调模型，直接回固定话术。写法与踩坑见 `K3103_LEVEL_DESIGN.md` 8.5。
 
 ## 记忆来源：Trae CN 记忆库（只读）

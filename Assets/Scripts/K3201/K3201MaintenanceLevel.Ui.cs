@@ -1494,52 +1494,72 @@ namespace K3201Maintenance
 
             var vc = PanelBox(stage, "电压表卡", 272f, 66f, 510f, 380f, UiPanelSoft);
             // 真实电压表照片 + 动态红色指针
-            SpriteImg(vc.transform, "电压表", "equip_voltmeter", 14f, 44f, 300f, 310f);
-            float mcx = 14f + 300f * 0.56f, mcy = 44f + 310f * 0.60f;
-            var needleRt = At(vc.transform, "指针", 0f, 0f, 5f, 116f);
+            SpriteImg(vc.transform, "电压表", "equip_voltmeter", 10f, 44f, 288f, 298f);
+            float mcx = 10f + 288f * 0.56f, mcy = 44f + 298f * 0.60f;
+            var needleRt = At(vc.transform, "指针", 0f, 0f, 5f, 108f);
             needleRt.pivot = new Vector2(0.5f, 0f);
             needleRt.anchoredPosition = new Vector2(mcx, -mcy);
             var needleImg = needleRt.gameObject.AddComponent<Image>();
             needleImg.sprite = whiteSprite;
             needleImg.color = new Color(0.92f, 0.12f, 0.1f, 1f);
             needleImg.raycastTarget = false;
-            float[] scaleAngles = { 31.5f, 31.2f, 31.7f };
+            float[] scaleAngles = { 19f, 16.5f, 21.5f };
             needleRt.localEulerAngles = new Vector3(0f, 0f, scaleAngles[Mathf.Clamp(voltGear, 0, 2)]);
             voltNeedleRt = needleRt;
             CircleBox(vc.transform, "轴心", mcx, mcy, 14f, new Color(0.1f, 0.1f, 0.12f, 1f));
 
             string[] voltVals = { "382.4", "381.8", "383.1" };
-            var lcd = PanelBox(vc.transform, "数显", 326f, 54f, 166f, 62f, new Color(0.02f, 0.07f, 0.05f, 1f));
-            Digits(lcd.transform, voltVals[Mathf.Clamp(voltGear, 0, 2)], 16f, 14f, 34f, new Color(0.45f, 0.95f, 0.6f, 1f));
+            string[] gearNames = { "AB", "BC", "CA" };
+            int curGear = Mathf.Clamp(voltGear, 0, 2);
+            var lcd = PanelBox(vc.transform, "数显", 316f, 40f, 188f, 54f, new Color(0.02f, 0.07f, 0.05f, 1f));
+            Digits(lcd.transform, voltVals[curGear], 18f, 11f, 32f, new Color(0.45f, 0.95f, 0.6f, 1f));
+            Label(vc.transform, "当前档位", "当前：U_" + gearNames[curGear], 312f, 96f, 184f, 26f, 20, UiAccentLight, TextAnchor.MiddleCenter, true);
 
+            // 三个转换开关旋钮同时显示：AB / BC / CA，点击任一旋钮切至对应档位并记录线电压
             Color[] phaseCols = { UiYellow, UiGreen, UiRed };
-            int[] litA = { 0, 1, 2 };
-            int[] litB = { 1, 2, 0 };
+            float[] knobAngles = { 40f, 0f, -40f };
+            float[] knobXs = { 340f, 404f, 468f };
+            float knobCy = 204f;
+            Image[] knobImgs = new Image[3];
             for (int i = 0; i < 3; i++)
             {
-                bool lit = (i == litA[Mathf.Clamp(voltGear, 0, 2)] || i == litB[Mathf.Clamp(voltGear, 0, 2)]);
-                CircleBox(vc.transform, "相" + i, 348f + i * 44f, 148f, 26f, lit ? phaseCols[i] : new Color(1f, 1f, 1f, 0.12f));
-            }
+                int gearIdx = i;
+                float kx = knobXs[i];
+                bool sel = (i == curGear);
+                bool read = voltRead[i];
 
-            Image knobImg = null;
-            knobImg = PanelButton(vc.transform, "转换开关", 372f, 188f, 84f, 84f, new Color(0.24f, 0.28f, 0.34f, 1f), () =>
-            {
-                ClickVoltageKnob();
-                Vector2 c = CenterOf(knobImg.rectTransform);
-                Burst(c.x, c.y - 6f, 3);
-            }, true);
-            knobImg.sprite = circleSprite;
-            knobImg.type = Image.Type.Simple;
-            var knobRt = knobImg.rectTransform;
-            // 改为绕中心旋转：pivot 移到中心并保持原矩形位置，否则旋转会带着旋钮偏移、引导圈对不上
-            knobRt.pivot = new Vector2(0.5f, 0.5f);
-            knobRt.anchoredPosition = new Vector2(372f + 42f, -(188f + 42f));
-            var ind = At(knobRt, "指示", 37f, 8f, 10f, 34f).gameObject.AddComponent<Image>();
-            ind.sprite = whiteSprite;
-            ind.color = UiWarn;
-            ind.raycastTarget = false;
-            knobRt.localEulerAngles = new Vector3(0f, 0f, voltGear * -120f);
-            voltKnobRt = knobRt;
+                // 档位大字标在旋钮正上方，避免被引导手势遮挡
+                Label(vc.transform, "档位名" + i, gearNames[i], kx - 32f, 128f, 64f, 36f, 26,
+                    sel ? UiWarn : (read ? UiGood : UiInk), TextAnchor.MiddleCenter, true);
+
+                // 外圈色环：当前选中亮黄、已读绿、未选灰
+                Color ringCol = sel ? UiWarn : (read ? UiGood : new Color(0.36f, 0.40f, 0.47f, 1f));
+                CircleBox(vc.transform, "旋钮外圈" + i, kx, knobCy, 68f, ringCol);
+
+                Image knobImg = null;
+                knobImg = PanelButton(vc.transform, "转换开关" + gearNames[i], 0f, 0f, 58f, 58f,
+                    sel ? new Color(0.32f, 0.37f, 0.44f, 1f) : new Color(0.22f, 0.26f, 0.32f, 1f), () =>
+                    {
+                        Vector2 c = CenterOf(knobImg.rectTransform);
+                        SelectVoltageGear(gearIdx);
+                        Burst(c.x, c.y - 6f, 3);
+                    });
+                knobImg.sprite = circleSprite;
+                knobImg.type = Image.Type.Simple;
+                var knobRt = knobImg.rectTransform;
+                knobRt.pivot = new Vector2(0.5f, 0.5f);
+                knobRt.anchoredPosition = new Vector2(kx, -knobCy);
+                var ind = At(knobRt, "指示", 24f, 5f, 10f, 24f).gameObject.AddComponent<Image>();
+                ind.sprite = whiteSprite;
+                ind.color = sel ? UiWarn : Color.white;
+                ind.raycastTarget = false;
+                knobRt.localEulerAngles = new Vector3(0f, 0f, knobAngles[i]);
+                knobImgs[i] = knobImg;
+
+                Label(vc.transform, "档位值" + i, read ? (voltVals[i] + "V") : "未读", kx - 34f, 242f, 68f, 28f, 18,
+                    read ? UiGood : UiMuted, TextAnchor.MiddleCenter);
+            }
+            Label(vc.transform, "转换开关标题", "电压转换开关（点击切档）", 306f, 286f, 196f, 32f, 19, UiMuted, TextAnchor.MiddleCenter);
 
             var ic = PanelBox(stage, "电流表卡", 794f, 66f, 502f, 380f, UiPanelSoft);
             // 真实电流表照片 + 三相电流数显
@@ -1604,7 +1624,11 @@ namespace K3201Maintenance
             });
 
             bool voltsDone = voltRead[0] && voltRead[1] && voltRead[2];
-            if (!voltsDone) Guide(knobImg.rectTransform, 10f, 0);
+            if (!voltsDone)
+            {
+                int nextGear = !voltRead[0] ? 0 : !voltRead[1] ? 1 : 2;
+                Guide(knobImgs[nextGear].rectTransform, 8f, 0);
+            }
             else if (!meterDone) Guide(ic.rectTransform, 6f, 0);
             else if (!incDone) Guide(sc.rectTransform, 6f, 0);
         }
