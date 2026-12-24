@@ -182,7 +182,7 @@ namespace K3201Maintenance
         readonly HashSet<string> onceKeys = new HashSet<string>();
 
         // 动态视觉引用（由 Ui 部分赋值）
-        RectTransform voltNeedleRt, voltKnobRt;
+        RectTransform voltNeedleRt;
         Image heatGlowImg;
         RectTransform heatGlowRt;
         Image dustOverlayImg;
@@ -524,8 +524,13 @@ namespace K3201Maintenance
 
         public void ClickVoltageKnob()
         {
+            SelectVoltageGear((voltGear + 1) % 3);
+        }
+
+        public void SelectVoltageGear(int gear)
+        {
             if (phase != LevelPhase.Inspect) return;
-            voltGear = (voltGear + 1) % 3;
+            voltGear = Mathf.Clamp(gear, 0, 2);
             voltRead[voltGear] = true;
             string[] keys = { "volt_AB", "volt_BC", "volt_CA" };
             string[] fieldIds = { "v_ab", "v_bc", "v_ca" };
@@ -1520,14 +1525,6 @@ namespace K3201Maintenance
 
             float dt = Time.deltaTime;
 
-
-            if (voltKnobRt != null)
-            {
-                float[] knobAngles = { 0f, -120f, -240f };
-                float target = knobAngles[voltGear];
-                float cur = voltKnobRt.localEulerAngles.z;
-                voltKnobRt.localEulerAngles = new Vector3(0, 0, Mathf.LerpAngle(cur, target, Mathf.Clamp01(dt * 10f)));
-            }
 
             // 螺母旋转
             nutAngle = Mathf.Lerp(nutAngle, nutAngleTarget, Mathf.Clamp01(dt * 8f));
