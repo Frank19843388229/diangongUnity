@@ -53,6 +53,7 @@ public class SafetyQARig : MonoBehaviour
     RectTransform panelRect;
     Button toggleBtn;
     Text toggleLabel;
+    Text titleText;
     Text subTitleText;
     Text hintText;
     Text logText;
@@ -67,6 +68,7 @@ public class SafetyQARig : MonoBehaviour
 
     // K3201 风格主题：配色、字体、九宫格贴图都与 K3201 关卡界面一致；切关风格不同时整块重建
     bool k3201Style;
+    string profileTitle = "安全培训 AI 助手"; // 由 ApplySceneProfile 按关卡设置（同风格的两个关卡标题也不同）
     bool uiBuiltWithK3201;
     Font k3201Font;
     Sprite k3201PanelSlice, k3201BtnSlice;
@@ -222,7 +224,7 @@ public class SafetyQARig : MonoBehaviour
             panelSlice = K3201Slice("ui_panel", 24f, ref k3201PanelSlice);
             btnSlice = K3201Slice("ui_btn", 24f, ref k3201BtnSlice);
         }
-        string title = k ? "配电柜运维 AI 助手" : "安全培训 AI 助手";
+        string title = profileTitle;
         string placeholder = k ? "输入本关操作问题" : "输入安全问题";
 
         qaCanvas = new GameObject("SafetyQACanvas");
@@ -265,7 +267,7 @@ public class SafetyQARig : MonoBehaviour
         CreateText(badge.transform, "AI", new Vector2(0.5f, 0.5f), Vector2.zero,
             new Vector2(44f, 44f), 22, accentInk,
             TextAnchor.MiddleCenter, FontStyle.Bold);
-        CreateText(panel.transform, title, new Vector2(0.5f, 0.5f),
+        titleText = CreateText(panel.transform, title, new Vector2(0.5f, 0.5f),
             Place(72, 4, 380, 32), new Vector2(380f, 32f), 28,
             ink, TextAnchor.MiddleLeft, FontStyle.Bold);
         subTitleText = CreateText(panel.transform, LLMAvailability.Available ? "本地模型 · Qwen2.5-0.5B · 离线可用" : UnavailableText + " · 本地知识库",
@@ -415,7 +417,7 @@ public class SafetyQARig : MonoBehaviour
             case "K3104":       return "AI/k3104_knowledge";     // K31-04 仪表互感器运行控制电路
             case "K3105":       return "AI/k3105_knowledge";     // K31-05 三相异步电动机正反转运行控制电路
             case "K3201Maintenance": return "AI/k3201_knowledge"; // K32-01 低压配电柜运行维护
-            case "K3301":       return "AI/k3301_knowledge";     // K33-01 临时用电搭设接线
+            case "K3301":       return "AI/k3301_knowledge";     // K33-01 施工现场临时用电搭设
             default:            return "";
         }
     }
@@ -429,6 +431,7 @@ public class SafetyQARig : MonoBehaviour
         toggleText = "AI助手";
         drawerMode = false;
         k3201Style = false;
+        profileTitle = "安全培训 AI 助手";
         knowledgeBase = KnowledgeBaseForScene(sceneName);
         switch (sceneName)
         {
@@ -464,13 +467,16 @@ public class SafetyQARig : MonoBehaviour
                 SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
                 break;
             case "K3201Maintenance": // K32-01 低压配电柜运行维护：套用 K3201 界面风格，入口放在面板下方窄条（避让 1000 以下的底边），面板从右侧滑出成抽屉
+                profileTitle = "配电柜运维 AI 助手";
                 k3201Style = true;
                 drawerMode = true;
                 SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 30f), new Vector2(200f, 52f));
                 break;
-            case "K3301": // K33-01 临时用电搭设接线：右下角空位（底栏已避让右侧），面板从右侧滑出成抽屉
+            case "K3301": // K33-01 施工现场临时用电搭设：右下角悬浮位（底部工具栏下沿 998，按钮在其下方），面板从右侧滑出成抽屉
+                profileTitle = "临时用电 AI 助手";
+                k3201Style = true;
                 drawerMode = true;
-                SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 34f), new Vector2(176f, 50f));
+                SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 30f), new Vector2(176f, 50f));
                 break;
             case "Scene2": // 旧关卡：沿用场景里原来的「安全问答」按钮位置
                 toggleText = "安全问答";
@@ -507,6 +513,7 @@ public class SafetyQARig : MonoBehaviour
             return;
         }
         if (toggleLabel != null) toggleLabel.text = toggleText;
+        if (titleText != null) titleText.text = profileTitle;
         if (toggleBtn != null)
         {
             var rt = (RectTransform)toggleBtn.transform;
@@ -536,6 +543,7 @@ public class SafetyQARig : MonoBehaviour
         panelRect = null;
         toggleBtn = null;
         toggleLabel = null;
+        titleText = null;
         subTitleText = null;
         hintText = null;
         logText = null;

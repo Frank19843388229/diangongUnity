@@ -31,7 +31,7 @@ git lfs pull
 
 | # | 关卡 | 场景 |
 |---|---|---|
-| 01 | 视频实操考核（科目一安全用具选择） | `ClimbPole2` |
+| 01 | 登杆作业实操考核（用具选配 / 穿戴检查 / 冲击试验 / 登杆作业 / 杆上保护 / 下杆收工） | `ClimbPole2` |
 | 02 | 电工仪表测量 | `Scene2` |
 | 03 | 安全标志辨识 | `Scene3` |
 | 04 | 现场隐患排查 | `Sence4` |
@@ -44,7 +44,7 @@ git lfs pull
 | 11 | K31-04 仪表互感器（带熔断器、仪表、电流互感器的电动机运行控制接线） | `K3104` |
 | 12 | K31-05 正反转（三相异步电动机正反转运行控制电路接线） | `K3105` |
 | 13 | K32-01 低压配电柜运行维护（工器具准备 / 停送电顺序 / 验电 / 柜内维护） | `K3201Maintenance` |
-| 14 | K33-01 临时用电搭设接线（6 个子关：电缆选型 / TN-S 零地分排 / 三级配电箱间接线） | `K3301` |
+| 14 | K33-01 施工现场临时用电搭设（8 步小游戏：穿戴劳保 / 备齐工器具 / 开箱检查 / 敷设电缆 / 配电箱接线 / 线路检测 / 送电试运 / 停电收工） | `K3301` |
 
 > 场景清单同时受 `ProjectSettings/EditorBuildSettings.asset` 与
 > `Assets/Settings/Build Profiles/Android™.asset`（激活的 Build Profile，勾了「覆盖全局场景列表」）约束，
@@ -59,8 +59,8 @@ Assets/Scripts/K3103/          电动机连续运转带点动接线（K3103Wirin
 Assets/Scripts/K3104/          K31-04 仪表互感器运行控制接线（K3104WiringLevel，四个 partial：主逻辑 / Data / Ui / Joint 含 T 形绞合接头制作）
 Assets/Scripts/K3105/          K31-05 正反转运行控制接线（K3105WiringLevel，三个 partial：主逻辑 / Data / Ui）
 Assets/Scripts/K3201/          K32-01 低压配电柜运行维护（K3201MaintenanceLevel，主逻辑 / Ui 两个 partial）
-Assets/Scripts/K3301/          K33-01 临时用电搭设接线（K3301WiringLevel，主逻辑 / Ui 两个 partial）
-Assets/Scripts/ClimbPole2/     视频互动答题（VgGame）
+Assets/Scripts/K3301/          K33-01 施工现场临时用电搭设（K3301SitePowerLevel，12 个 partial：主逻辑 / Ui / Board / Ppe / Tools / Inspect / Cable / Wire / Test / Power / Finish / Debug）
+Assets/Scripts/ClimbPole2/     登杆作业实操考核（ClimbPoleMocapLevel，真人动捕骨架驱动的 6 阶段闯关，主逻辑 / Ui / Stages 三个 partial + MocapData + MocapSkeletonGraphic）
 Assets/Scripts/ClimbPoleShared/ 通用 UI 工具（UIKit / PixelCanvas / 主题）
 Assets/Scripts/AI/             本地大模型安全问答
 Assets/Scenes/                 各关卡场景

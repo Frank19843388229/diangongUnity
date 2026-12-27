@@ -45,7 +45,7 @@ namespace K3201Maintenance
                     else hint = onSiteStep >= 2 ? "点击进线柜上的合闸按钮，合上进线断路器" : "拖走或点击柜上的“禁止合闸”牌";
                     break;
                 default:
-                    if (powerOff) hint = offSiteStep == 2 ? "点击“验电笔自检”，再依次点击 L1、L2、L3 验电" : offSiteStep == 3 ? "按顺序拖拽夹具：先接接地端 PE，再接 L1 黄 → L2 绿 → L3 红" : "接地线已挂好，继续下一步";
+                    if (powerOff) hint = offSiteStep == 2 ? "点击“验电笔自检”，再点触点或把夹具/验电笔拖到 L1、L2、L3 触点验电" : offSiteStep == 3 ? "按顺序拖拽夹具到对应颜色的母排触点：先 PE，再 L1 黄 → L2 绿 → L3 红" : "接地线已挂好，继续下一步";
                     else hint = onSiteStep == 1 ? "按顺序拖走夹具：先拆 L3 红 → L2 绿 → L1 黄，最后拆 PE" : "请先拆除进线柜上的“禁止合闸”牌";
                     break;
             }
@@ -267,13 +267,14 @@ namespace K3201Maintenance
             var busFit = FitRect(LoadSprite("int_bus"), 34f, 80f, 470f, 688f);
             SpriteImg(stage, "母排实景", "int_bus", busFit.x, busFit.y, busFit.w, busFit.h);
 
+            // 母排实景照片里三根母排从左到右是红(L3)、绿(L2)、黄(L1)，挂点要对准各自母排的螺栓搭接板
             Vector2[] barN =
             {
-                new Vector2(0.40f, 0.62f), new Vector2(0.56f, 0.63f), new Vector2(0.70f, 0.63f)
+                new Vector2(0.765f, 0.642f), new Vector2(0.664f, 0.639f), new Vector2(0.564f, 0.635f)
             };
             Vector2[] termPos = new Vector2[4];
-            // PE 排：真实铜排照片 + PE 标识贴
-            termPos[0] = new Vector2(636f, 560f);
+            // PE 排：真实铜排照片 + PE 标识贴；接地夹挂点放在铜排左下角的螺栓孔上，别盖住 PE 标识
+            termPos[0] = new Vector2(565f, 643f);
             SpriteImg(stage, "PE铜排", "equip_busbar", 498f, 420f, 276f, 276f);
             SpriteImg(stage, "PE标识", "equip_pe_label", 600f, 500f, 96f, 96f);
             for (int i = 0; i < 3; i++)
@@ -281,8 +282,8 @@ namespace K3201Maintenance
                 termPos[i + 1] = new Vector2(busFit.x + barN[i].x * busFit.w, busFit.y + barN[i].y * busFit.h);
                 if (phaseTested[i])
                 {
-                    var tag = CircleBox(stage, "验电结果" + i, termPos[i + 1].x, termPos[i + 1].y - 66f, 40f, new Color(0.09f, 0.30f, 0.21f, 0.96f));
-                    var ck = SpriteImg(tag.transform, "勾", "ui_check", 9f, 9f, 22f, 22f);
+                    var tag = CircleBox(stage, "验电结果" + i, termPos[i + 1].x, termPos[i + 1].y - 50f, 30f, new Color(0.09f, 0.30f, 0.21f, 0.96f));
+                    var ck = SpriteImg(tag.transform, "勾", "ui_check", 6f, 6f, 18f, 18f);
                     ck.color = Color.white;
                 }
             }
@@ -308,7 +309,7 @@ namespace K3201Maintenance
                 bool attached = clampAttached[i];
                 Color fill = attached ? clampCols[i] : new Color(0.16f, 0.2f, 0.25f, 0.95f);
                 Image dot = null;
-                dot = PanelButton(stage, "挂点" + i, termPos[i].x - 34f, termPos[i].y - 34f, 68f, 68f, fill, () =>
+                dot = PanelButton(stage, "挂点" + i, termPos[i].x - 22f, termPos[i].y - 22f, 44f, 44f, fill, () =>
                 {
                     bool wasAttached = clampAttached[idx];
                     bool wasTested = idx >= 1 && phaseTested[idx - 1];
@@ -322,14 +323,14 @@ namespace K3201Maintenance
                 termRects[i] = dot.rectTransform;
                 if (attached)
                 {
-                    var lug = SpriteImg(dot.transform, "铜端子", "equip_terminal", 8f, 8f, 52f, 52f);
+                    var lug = SpriteImg(dot.transform, "铜端子", "equip_terminal", 5f, 5f, 34f, 34f);
                     lug.color = Color.white;
                 }
                 else
                 {
-                    var ic = SpriteImg(dot.transform, "图标", "ui_clamp", 16f, 16f, 36f, 36f);
+                    var ic = SpriteImg(dot.transform, "图标", "ui_clamp", 9f, 9f, 26f, 26f);
                     ic.color = new Color(1f, 1f, 1f, 0.9f);
-                    RingAround(stage, dot.rectTransform, 6f, new Color(1f, 1f, 1f, 0.28f));
+                    RingAround(stage, dot.rectTransform, 3f, new Color(1f, 1f, 1f, 0.28f));
                 }
             }
 
@@ -390,19 +391,47 @@ namespace K3201Maintenance
                     // 拖拽夹具到母排挂点
                     MakeDraggable(row, "equip_terminal", 76f, 76f, p =>
                     {
-                        if (phase != LevelPhase.PowerOff || offSiteStep != 3)
+                        if (phase != LevelPhase.PowerOff)
+                        {
+                            Sfx(clipBad, 0.8f);
+                            return;
+                        }
+                        // 几个挂点挨得近，必须选距离最近的挂点；按编号取第一个在半径内的会把绿/红拖到黄点上
+                        int target = -1;
+                        float best = 64f;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            float d = Vector2.Distance(p, termPage[k]);
+                            if (d < best) { best = d; target = k; }
+                        }
+                        if (offSiteStep == 2)
+                        {
+                            // 验电阶段：把夹具/验电笔拖到触点上与点击触点等效，不能拖到点上却静默无反应
+                            if (target >= 1)
+                            {
+                                bool wasTested = phaseTested[target - 1];
+                                HandleBusTerminalClick(target);
+                                if (!wasTested && phaseTested[target - 1]) Burst(termPage[target].x, termPage[target].y, 0);
+                                else if (phaseTested[target - 1]) Sfx(clipClick, 0.5f);
+                                else FxBad(row.rectTransform);
+                            }
+                            else
+                            {
+                                Sfx(clipClick, 0.4f);
+                                ShowToast(target == 0 ? "先完成三相验电，再挂 PE 接地端；请把夹具拖到 L1、L2、L3 触点上验电" : "把夹具/验电笔拖到母排 L1、L2、L3 触点上验电（也可直接点击触点）", ToastKind.Info, 2.8f);
+                            }
+                            return;
+                        }
+                        if (offSiteStep != 3)
                         {
                             Sfx(clipBad, 0.8f);
                             return;
                         }
                         if (clampAttached[idx]) return;
-                        int target = -1;
-                        for (int k = 0; k < 4; k++)
-                            if (Vector2.Distance(p, termPage[k]) < 90f) { target = k; break; }
                         if (target < 0)
                         {
                             Sfx(clipClick, 0.4f);
-                            ShowToast("把夹具拖到母排挂点或接地端 PE 上（也可先点夹具再点挂点）", ToastKind.Info, 2.6f);
+                            ShowToast("把夹具拖到对应颜色的母排触点上（也可先点夹具再点触点）", ToastKind.Info, 2.6f);
                             return;
                         }
                         bool wasAttached = clampAttached[idx];

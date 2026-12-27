@@ -68,8 +68,8 @@ public class Sence6LevelSelect : MonoBehaviour
         {
             new LevelEntry
             {
-                title = "视频实操考核", sceneName = "ClimbPole2", voltage = VoltageMask.Low,
-                description = "科目一安全用具选择 · 边看视频边答题",
+                title = "登杆作业实操考核", sceneName = "ClimbPole2", voltage = VoltageMask.Low,
+                description = "用具选配 / 穿戴检查 / 冲击试验 / 登杆作业 / 杆上保护 / 下杆收工 · 真人动捕 6 步闯关",
                 icon = IconKind.Pole, accent = UITheme.Hex("#1F8F9E"), tint = UITheme.Hex("#DFF1F3")
             },
             new LevelEntry
@@ -146,8 +146,8 @@ public class Sence6LevelSelect : MonoBehaviour
             },
             new LevelEntry
             {
-                title = "K33-01 临时用电搭设接线", sceneName = "K3301", voltage = VoltageMask.Both,
-                description = "6 个子关 · 电缆选型 / TN-S 零地分排 / 三级配电箱间接线",
+                title = "K33-01 施工现场临时用电搭设", sceneName = "K3301", voltage = VoltageMask.Both,
+                description = "三级配电 / 两级保护 · 穿戴劳保到停电收工全流程",
                 icon = IconKind.Bolt, accent = UITheme.Hex("#B45309"), tint = UITheme.Hex("#FEF3C7")
             },
         };

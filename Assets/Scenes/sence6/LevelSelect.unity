@@ -149,9 +149,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Sence6LevelSelect
   levels:
-  - title: "\u89C6\u9891\u5B9E\u64CD\u8003\u6838"
+  - title: "\u767B\u6746\u4F5C\u4E1A\u5B9E\u64CD\u8003\u6838"
     sceneName: ClimbPole2
-    description: "\u79D1\u76EE\u4E00\u5B89\u5168\u7528\u5177\u9009\u62E9 \xB7 \u8FB9\u770B\u89C6\u9891\u8FB9\u7B54\u9898"
+    description: "\u7528\u5177\u9009\u914D / \u7A7F\u6234\u68C0\u67E5 / \u51B2\u51FB\u8BD5\u9A8C / \u767B\u6746\u4F5C\u4E1A / \u6746\u4E0A\u4FDD\u62A4 / \u4E0B\u6746\u6536\u5DE5 \u00B7 \u771F\u4EBA\u52A8\u6355 6 \u6B65\u95EF\u5173"
     icon: 4
     voltage: 1
     accent: {r: 0.12156863, g: 0.56078434, b: 0.61960787, a: 1}
@@ -240,9 +240,9 @@ MonoBehaviour:
     voltage: 3
     accent: {r: 0.11372549, g: 0.30588236, b: 0.84705883, a: 1}
     tint: {r: 0.8627451, g: 0.9019608, b: 0.9843137, a: 1}
-  - title: "K33-01 \u4E34\u65F6\u7528\u7535\u642D\u8BBE\u63A5\u7EBF"
+  - title: "K33-01 \u65BD\u5DE5\u73B0\u573A\u4E34\u65F6\u7528\u7535\u642D\u8BBE"
     sceneName: K3301
-    description: "6 \u4E2A\u5B50\u5173 \u00B7 \u7535\u7F06\u9009\u578B / TN-S \u96F6\u5730\u5206\u6392 / \u4E09\u7EA7\u914D\u7535\u7BB1\u95F4\u63A5\u7EBF"
+    description: "\u4E09\u7EA7\u914D\u7535 / \u4E24\u7EA7\u4FDD\u62A4 \u00B7 \u7A7F\u6234\u52B3\u4FDD\u5230\u505C\u7535\u6536\u5DE5\u5168\u6D41\u7A0B"
     icon: 0
     voltage: 3
     accent: {r: 0.7058824, g: 0.3254902, b: 0.03529412, a: 1}
