@@ -1,0 +1,57 @@
+# Qwen2.5-0.5B-Instruct 混合微调（隐患排查判分 + 安全问答）
+
+本目录是项目本地小模型的可复现微调脚本，**不会被打包进 Unity**（不在 `Assets/` 下）。
+训练产物最终替换 `Assets/StreamingAssets/Models/Qwen2.5-0.5B-Instruct-GGUF/` 下的 GGUF。
+
+## 数据
+
+`build_dataset.py` 从项目代码/知识库自动构造混合数据集（约 1500 条）：
+
+- **隐患排查判分**：复刻 `HazardGraderRig.buildPrompt` 与高低压规则（`LowRules` / `HighRules`），
+  输入考生答案，输出 `序号|考生原文证据片段` 或 `0`。
+- **安全问答**：读取 `Assets/Resources/AI/*_knowledge.json` 全部 289 条知识，
+  复刻 `SafetyQARig` 的检索与提示词，输出简短口语化回答。
+
+输出在 `data/`：`train.jsonl` / `val.jsonl` / `all.jsonl`，以及 CPU 训练用的子集：
+
+- `train_tiny.jsonl`：180 条（高压 50 + 低压 50 + 短问答 80）。
+- `train_focus.jsonl`：`build_focus.py` 生成，241 条（193 判分 + 48 短问答）。
+  每条规则、每个表述单独成题，外加多命中混搭与零命中，用于修正第一轮欠拟合。
+- 后续精修：`build_refine.py`（第 4 轮）、`build_refine2.py`（第 5 轮对抗数据：高压全覆盖子集
+  + 低压长组合第 11 条锚点）。第 5 轮最终用其精选小集 `train_refine2_small.jsonl`（114 条，
+  1 epoch，lr 1.5e-4，续训自 `out_refine1/adapter_final`，产物 `out_refine2`），
+  但 `out_refine2` 过拟合退化；最终上线的是从 `out_refine1` 以 4e-5 低学习率再续训 1 epoch 的
+  `out_refine3/adapter_final`（45 条小集，导出到 `export_refine3`，q4 权重 12/14 命中）；
+  注意 `out_refine2` 小 lr 续训效果与 refine1 持平，未提升也未退化。
+
+## 复现步骤（CPU 也可跑，约需数小时）
+
+```powershell
+# 1. 构造数据
+python build_dataset.py
+python build_focus.py
+
+# 2. LoRA 训练（第一轮 + 继续训练示例；CPU 约 25~80 tok/s）
+python train_lora.py --base E:\qwen_ft_work\models\Qwen2.5-0.5B-Instruct --out E:\qwen_ft_work\out_tiny `
+  --train-file train_tiny.jsonl --val-file val_small.jsonl --epochs 1 --max-len 512 `
+  --batch-size 2 --grad-accum 2 --lr 3e-4 --save-every 5
+python train_lora.py --base E:\qwen_ft_work\models\Qwen2.5-0.5B-Instruct --out E:\qwen_ft_work\out_focus1 `
+  --train-file train_focus.jsonl --val-file val_small.jsonl --epochs 1 --max-len 512 `
+  --batch-size 2 --grad-accum 2 --lr 2e-4 --resume-adapter E:\qwen_ft_work\out_tiny\adapter_final
+
+# 3. 合并 LoRA -> HF -> GGUF 并量化（脚本里已写好路径）
+powershell -ExecutionPolicy Bypass -File export_gguf.ps1 -Adapter E:\qwen_ft_work\out_focus1\adapter_final
+
+# 4. 对比评测（llama-cli，温度 0.3，与项目采样参数一致）
+python eval_models.py --models "base=<原q2_k.gguf>,ft_f16=E:\qwen_ft_work\export\ft-f16.gguf,ft_q4=E:\qwen_ft_work\export\ft-q4_k_m.gguf,ft_q2=E:\qwen_ft_work\export\ft-q2_k.gguf"
+```
+
+## 环境（已在本机搭建）
+
+- Python 3.10 venv：`E:\qwen_ft_work\venv`（torch CPU、transformers、peft、safetensors、gguf）
+- 原始 HF 模型：`E:\qwen_ft_work\models\Qwen2.5-0.5B-Instruct`
+- llama.cpp 二进制：`E:\qwen_ft_work\llama_cpp`
+- llama.cpp 转换脚本源码：`E:\qwen_ft_work\llama_git`（新版 `convert_hf_to_gguf.py` 依赖 `conversion/` 目录）
+
+> 注意：shell 里用 `python -` 从 stdin 传中文脚本时，PowerShell 会把中文字面量变成 `?`；
+> 含中文的脚本请写成 UTF-8 文件再执行，或设置 `$env:PYTHONUTF8="1"`。

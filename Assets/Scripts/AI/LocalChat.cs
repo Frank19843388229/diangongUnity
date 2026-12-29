@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// 本地大模型对话组件。
-/// 加载 StreamingAssets 下的 Qwen2.5-0.5B-Instruct(q2_k)，依赖 LLM for Unity (ai.undream.llm)。
+/// 加载 StreamingAssets 下的 Qwen2.5-0.5B-Instruct(q4_k_m 微调版)，依赖 LLM for Unity (ai.undream.llm)。
 /// 同一 GameObject 上需要 LLM + LLMCharacter；可用菜单 Tools/本地大模型/创建对话对象 一键生成。
 /// </summary>
 [DefaultExecutionOrder(-1000)]
@@ -14,7 +14,7 @@ using UnityEngine;
 [RequireComponent(typeof(LLMCharacter))]
 public class LocalChat : MonoBehaviour
 {
-    public const string DefaultModelFile = "Models/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q2_k.gguf";
+    public const string DefaultModelFile = "Models/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q4_k_m-ft.gguf";
 
     [Header("模型")]
     [Tooltip("相对 StreamingAssets 的 GGUF 路径")]

@@ -92,6 +92,12 @@ public class Sence6LevelSelect : MonoBehaviour
             },
             new LevelEntry
             {
+                title = "高压现场隐患排查", sceneName = "HighVoltageHazard", voltage = VoltageMask.High,
+                description = "接地刀闸 / 手车操作 / 安全工器具 / 围栏设置 · 高压隐患辨识与判分",
+                icon = IconKind.Hazard, accent = UITheme.Hex("#C2410C"), tint = UITheme.Hex("#FBE7DA")
+            },
+            new LevelEntry
+            {
                 title = "触电急救演练", sceneName = "sence6", voltage = VoltageMask.Both,
                 description = "低压 / 高压触电应急处置 · 断电、脱离带电体",
                 icon = IconKind.Bolt, accent = UITheme.Hex("#E39A1C"), tint = UITheme.Hex("#FDF2DC")
@@ -137,6 +143,12 @@ public class Sence6LevelSelect : MonoBehaviour
                 title = "K31-05 正反转", sceneName = "K3105", voltage = VoltageMask.Both,
                 description = "双重互锁 / KM1 正转 KM2 反转 · 主控回路接线",
                 icon = IconKind.Gear, accent = UITheme.Hex("#0F766E"), tint = UITheme.Hex("#E0F2F1")
+            },
+            new LevelEntry
+            {
+                title = "K31-01 高压出线柜照明故障", sceneName = "K3101", voltage = VoltageMask.High,
+                description = "完善操作票 / 工器具与互检 / 监护复诵 / 模拟倒闸 / 25 步倒闸 / 电缆室照明故障排除",
+                icon = IconKind.Cabinet, accent = UITheme.Hex("#B91C1C"), tint = UITheme.Hex("#FEE2E2")
             },
             new LevelEntry
             {
@@ -607,7 +619,7 @@ public class Sence6LevelSelect : MonoBehaviour
 
         string body = low
             ? "安全用具与电工仪表、作业现场隐患排查、配电箱 / 单相照明 / 电动机控制电路接线、应急处置。"
-            : "电气设备安装接线、安全标志、应急处置（与低压共用）；高压专属安全用具、隐患排查、开关柜与变压器停送电建设中。";
+            : "电气设备安装接线、安全标志、应急处置（与低压共用）；高压专属现场隐患排查，以及安全用具、开关柜与变压器停送电练习。";
         var desc = UIKit.Label(card.transform, body, 19, SubInk, TextAnchor.UpperLeft);
         desc.lineSpacing = 1.22f;
         desc.horizontalOverflow = HorizontalWrapMode.Wrap;

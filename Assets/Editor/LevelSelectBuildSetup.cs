@@ -17,6 +17,7 @@ public static class LevelSelectBuildSetup
         "Assets/Scenes/Scene2/Scene2.unity",
         "Assets/Scenes/Scene3/Scene3.unity",
         "Assets/Scenes/Sence4/Sence4.unity",
+        "Assets/Scenes/HighVoltageHazard/HighVoltageHazard.unity",
         "Assets/Scenes/sence6/sence6.unity",
         "Assets/Scenes/sence6/sence6_1.unity",
         "Assets/Scenes/sence6/BandageDemo.unity",
@@ -25,6 +26,7 @@ public static class LevelSelectBuildSetup
         "Assets/Scenes/K3103/K3103.unity",
         "Assets/Scenes/K3104/K3104.unity",
         "Assets/Scenes/K3105/K3105.unity",
+        "Assets/Scenes/K3101/K3101.unity",
         "Assets/Scenes/K3201Maintenance/K3201Maintenance.unity",
         "Assets/Scenes/K3301/K3301.unity",
     };

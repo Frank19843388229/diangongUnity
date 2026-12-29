@@ -7,12 +7,16 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 隐患排查 AI 判分：把考生写下的隐患与 11 条标准答案比对。
+/// 隐患排查 AI 判分：把考生写下的隐患与标准答案比对（低压 11 条 / 高压 6 条）。
 /// 优先用本地大模型（Qwen2.5-0.5B）做语义判分；模型未就绪或输出不可解析时，
 /// 自动退回关键词要点比对，保证离线也能出分。
 /// </summary>
 public class HazardGraderRig : MonoBehaviour
 {
+    public enum HazardPreset { LowVoltage = 0, HighVoltage = 1 }
+
+    [SerializeField] private HazardPreset preset = HazardPreset.LowVoltage;
+
     [Header("模型")]
     [SerializeField] private int maxReplyTokens = 64;
 
@@ -22,8 +26,8 @@ public class HazardGraderRig : MonoBehaviour
     [SerializeField] private Vector2 toggleSize = new Vector2(200f, 60f);
     [SerializeField] private string toggleText = "隐患判分";
 
-    // ------------------------------------------------------------ 标准答案
-    static readonly string[] Answers =
+    // ------------------------------------------------------------ 标准答案（低压）
+    static readonly string[] LowAnswers =
     {
         "在金属平台上使用二类电动工具",
         "未配备漏电保护器",
@@ -38,24 +42,100 @@ public class HazardGraderRig : MonoBehaviour
         "箱体内有杂物",
     };
 
-    // 每条答案的关键词组（| 分隔同义写法）。命中组数占比 ≥ 60% 且至少 2 组，判为命中。
-    static readonly string[][] Keywords =
+    // 每条答案的关键词组（| 分隔同义写法）。
+    // MustMatch 中的组必须全部命中，用来区分“出现部件词”与“明确写出违规状态”；
+    // Exclude 命中则整段不算（用于排除“接地牢固/无杂物”等合规表述）。
+    // 没有 MustMatch 的条目沿用“命中 ≥2 组且覆盖率 ≥60%”的旧规则。
+    sealed class HazardRule
     {
-        new[] { "金属平台", "二类|Ⅱ类|ii类|2类", "电动工具" },
-        new[] { "漏电保护器|漏保|漏电开关|漏电断路器", "未|没|无|缺|失效" },
-        new[] { "电动工具|电钻|角磨机|手电钻", "导线|电线|电源线|电缆", "破损|破皮|破裂|裸露|露铜|绝缘损坏|老化" },
-        new[] { "插板|插座|插线板|接线板|排插", "电源线|电线|电缆", "橡皮|橡胶", "护套|软电缆" },
-        new[] { "安全帽|安全头盔", "未|没|不戴|脱" },
-        new[] { "登杆|登高|上杆|爬杆", "器材|工具|材料|绳索", "未|没|不带|未携带|缺少|违规" },
-        new[] { "灯杆|灯柱|电杆", "护栏|围栏|围挡|封闭|隔离", "未|没|没有|缺" },
-        new[] { "箱体|箱门|配电箱|箱壳", "接地", "松|脱|断|未接|不牢" },
-        new[] { "电缆|导线|电线", "出线孔|穿线孔|出线", "底部|箱底|下方" },
-        new[] { "同一开关|一个开关|同一断路器|同一回路", "两台|两个|多台|多个", "用电设备|设备|负载|电器" },
-        new[] { "箱体|箱内|配电箱内|柜内", "杂物|工具|垃圾|材料" },
+        public readonly string[] Groups;
+        public readonly int[] MustMatch;
+        public readonly string[] Exclude;
+
+        public HazardRule(string[] groups, int[] mustMatch, string[] exclude = null)
+        {
+            Groups = groups;
+            MustMatch = mustMatch ?? new int[0];
+            Exclude = exclude ?? new string[0];
+        }
+
+        public bool IsHit(string segment)
+        {
+            if (segment.Length == 0) return false;
+            foreach (string ex in Exclude)
+                if (ContainsAny(segment, ex)) return false;
+
+            int matched = 0;
+            foreach (string g in Groups)
+                if (ContainsAny(segment, g)) matched++;
+
+            if (MustMatch.Length == 0)
+            {
+                float coverage = (float)matched / Mathf.Max(1, Groups.Length);
+                return matched >= 2 && coverage >= 0.6f;
+            }
+
+            foreach (int idx in MustMatch)
+                if (idx < 0 || idx >= Groups.Length || !ContainsAny(segment, Groups[idx])) return false;
+            if (IsUncertain(segment)) return false;
+            return matched >= Mathf.Min(2, Groups.Length);
+        }
+    }
+
+    static readonly HazardRule[] LowRules =
+    {
+        new HazardRule(new[] { "金属平台", "二类|Ⅱ类|ii类|2类", "电动工具" }, new[] { 1 }),
+        new HazardRule(new[] { "漏电保护器|漏保|漏电开关|漏电断路器|漏电保护", "未配备|没配备|没有配备|未装|没装|未安装|没有安装|未设|没有|没|未|无|缺|失效|失灵|损坏|不动作|拒动" }, new[] { 1 }),
+        new HazardRule(new[] { "电动工具|电钻|角磨机|手电钻|切割机|打磨机", "导线|电线|电源线|电缆|线缆|外皮|铜线|线芯|绝缘层|护套线", "破损|破皮|破裂|磨破|磨烂|磨坏|破口|裂口|开裂|露出铜线|铜线露出|铜线露|露铜|露线|裸露|绝缘损坏|绝缘破损|绝缘失效|绝缘坏|老化|破了" }, new[] { 2 }),
+        new HazardRule(new[] { "插板|插座|插线板|接线板|排插", "电源线|电线|电缆|线缆|导线", "橡皮|橡胶|橡套", "护套|软电缆|软线", "未使用|未用|没用|没有使用|没有用|未采用|没采用|不是|非|未穿|没穿|无" }, new[] { 4 }),
+        new HazardRule(new[] { "安全帽|安全头盔", "未佩戴|未戴|没戴|没有戴|不戴|脱|摘|没|未|不" }, new[] { 1 }),
+        new HazardRule(new[] { "登杆|登高|上杆|爬杆", "器材|工具|材料|绳索|安全带|脚扣", "未按规范|未按|未携带|未带|没带|不带|缺少|未配|没配|没有|未|没|违规|不规范|不全|不齐" }, new[] { 2 }),
+        new HazardRule(new[] { "灯杆|灯柱|电杆", "护栏|围栏|围挡|封闭|隔离|警戒", "未设置|未设|没有设置|没设|未围|没围|未|没|没有|缺" }, new[] { 2 }),
+        new HazardRule(new[] { "箱体|箱门|配电箱|箱壳|电箱|柜体", "接地", "松脱|松动|松|脱落|断开|断裂|脱|断|未接地|没接地|未接|没接|不牢|不牢靠|不良|失效|缺失" }, new[] { 1, 2 }),
+        new HazardRule(new[] { "电缆|导线|电线|线缆", "出线孔|穿线孔|出线口|出线", "底部|箱底|下方", "未从|没从|没有从|不从|未由|没有由|未经过|不经过|没经过|未走|没走|未穿|没穿|未出|没出|侧面|侧壁|顶部|箱顶" }, new[] { 3 }),
+        new HazardRule(new[] { "同一开关|一个开关|同一断路器|同一回路", "两台|两个|多台|多个", "用电设备|设备|负载|电器" }, new int[0]),
+        new HazardRule(new[] { "箱体|箱内|配电箱内|柜内", "杂物|工具|垃圾|材料|东西", "有杂物|杂物多|杂乱|堆放|堆积|存放|放着|丢弃|散落|乱|很多|过多|存在|遗留" }, new[] { 2 }, new[] { "没有杂物|无杂物|没有垃圾|无垃圾|整洁|干净|无任何杂物" }),
     };
 
+    static readonly string[] UncertaintyPhrases =
+    {
+        "不知道", "不确定", "不清楚", "有没有", "是否", "不明", "不明确"
+    };
+
+    static bool IsUncertain(string segment)
+    {
+        foreach (string phrase in UncertaintyPhrases)
+            if (segment.Contains(phrase)) return true;
+        return false;
+    }
+
+    // ------------------------------------------------------------ 标准答案（高压）
+    static readonly string[] HighAnswers =
+    {
+        "接地刀闸处于合闸状态下操作手车",
+        "作业人员未正确穿工作服、戴安全帽",
+        "操作无监护人员",
+        "停（送）电顺序错误",
+        "作业人员未正确穿绝缘手套、绝缘靴、护目镜",
+        "未正确设置围栏",
+    };
+
+    static readonly HazardRule[] HighRules =
+    {
+        new HazardRule(new[] { "接地刀闸|接地开关|接地闸刀|接地闸|接地刀|地刀", "合闸|闭合|合上|处于合|在合|未分|没分|未拉开|未断|没断|带接地", "操作手车|手车操作|摇手车|摇进|摇出|推拉手车|移动手车|移开手车|手车|断路器手车" }, new[] { 0, 1, 2 }),
+        new HazardRule(new[] { "工作服|劳保服|工装|工作衣|作业服|安全帽|安全头盔", "未|没|不|缺|不正确|不规范|未正确|未穿戴|未佩戴|未戴|未穿|不戴|不穿|脱" }, new[] { 1 }),
+        new HazardRule(new[] { "监护|监护人|监护人员|看护|监视|单人操作|单人作业|一人操作|独自操作|无人监护|无监护", "无|没有|未设|未安排|未派|缺|缺少|无人|不在|未|单人|一人|独自" }, new[] { 1 }),
+        new HazardRule(new[] { "停电|送电|停送电|停（送）电|停(送)电|停送", "错误|错|反了|颠倒|不对|有误|不当|违规|不正确|不符合|混乱|搞反|弄反|未按|没有按|不按|顺序错|顺序不对|步骤错" }, new[] { 1 }),
+        new HazardRule(new[] { "绝缘手套|绝缘靴|绝缘鞋|绝缘胶靴|绝缘胶鞋|护目镜|防护眼镜|防护面罩|绝缘防护用品", "未|没|不|缺|不正确|不规范|未正确|未穿戴|未佩戴|未戴|未穿|不戴|不穿" }, new[] { 1 }),
+        new HazardRule(new[] { "围栏|护栏|围挡|隔离栏|隔离围栏|遮栏|遮拦|警戒带|警戒线|封闭围栏|安全围栏", "未|没|不|缺|不正确|不规范|未正确|不到位|不全|不完整|未设|没有|缺少" }, new[] { 1 }),
+    };
+
+    string[] Answers => preset == HazardPreset.HighVoltage ? HighAnswers : LowAnswers;
+    HazardRule[] Rules => preset == HazardPreset.HighVoltage ? HighRules : LowRules;
+    string GraderTitle => preset == HazardPreset.HighVoltage ? "高压现场隐患排查 · 判分" : "作业现场隐患排查 · 判分";
+
     const string GraderSystemPrompt =
-        "你是电工安全考核阅卷员。你只输出数字序号，用逗号分隔，不解释，不要重复句子。";
+        "你是电工安全考核阅卷员。每条输出一行：序号|考生原文中的证据片段。没有命中就只输出0。不解释，不重复。";
 
     // 配色
     static readonly Color AnswerColor = new Color(0.49f, 0.83f, 0.99f);
@@ -164,7 +244,7 @@ public class HazardGraderRig : MonoBehaviour
             Place(18f, 12f, 44f, 44f), new Vector2(44f, 44f), 12f, HazardUI.Accent);
         HazardUI.Label(badge.transform, "AI", new Vector2(0.5f, 0.5f), Vector2.zero,
             new Vector2(44f, 44f), 22, new Color(0.12f, 0.08f, 0.02f), TextAnchor.MiddleCenter, FontStyle.Bold);
-        HazardUI.Label(panel.transform, "作业现场隐患排查 · 判分", new Vector2(0.5f, 0.5f),
+        HazardUI.Label(panel.transform, GraderTitle, new Vector2(0.5f, 0.5f),
             Place(72f, 4f, 440f, 32f), new Vector2(440f, 32f), 28, Color.white,
             TextAnchor.MiddleLeft, FontStyle.Bold);
         HazardUI.Label(panel.transform,
@@ -206,7 +286,10 @@ public class HazardGraderRig : MonoBehaviour
         inputField.textComponent = valueText;
         inputField.placeholder = hintText;
 
-        var hint = HazardUI.Label(panel.transform, "共 11 条标准隐患 · 每条约 9 分", new Vector2(0.5f, 0.5f),
+        int perItem = Mathf.RoundToInt(100f / Answers.Length);
+        var hint = HazardUI.Label(panel.transform,
+            "共 " + Answers.Length + " 条标准隐患 · 每条约 " + perItem + " 分",
+            new Vector2(0.5f, 0.5f),
             Place(Edge, 256f, 400f, 50f), new Vector2(400f, 50f), 18,
             new Color(0.55f, 0.64f, 0.75f), TextAnchor.MiddleLeft);
 
@@ -267,9 +350,9 @@ public class HazardGraderRig : MonoBehaviour
         resultText.verticalOverflow = VerticalWrapMode.Overflow;
     }
 
-    static string InitialHint => LLMAvailability.Available
+    string InitialHint => LLMAvailability.Available
         ? "把你在画面中发现的隐患写进上面的输入框，点「开始判分」。\n" +
-          "本地 AI 会逐条与 11 条标准隐患比对，给出得分和未命中的漏项。"
+          "本地 AI 会逐条与 " + Answers.Length + " 条标准隐患比对，给出得分和未命中的漏项。"
         : "不可以用AI，当前设备无法使用隐患判分。";
 
     void TogglePanel()
@@ -303,8 +386,8 @@ public class HazardGraderRig : MonoBehaviour
         SetStatus("正在判分…（本地模型推理，请稍候）");
         SetResult("<color=#8FA6C0>正在比对标准答案…</color>");
 
-        bool[] ruleHits = JudgeByRules(input, out int[] groupMatches);
-        HashSet<int> aiHits = null;
+        bool[] ruleHits = JudgeByRules(input, Rules);
+        List<AiEvidence> aiEvidence = null;
         bool aiUsed = false;
 
         if (chat != null)
@@ -313,13 +396,13 @@ public class HazardGraderRig : MonoBehaviour
             if (!ready) ready = await chat.WaitReady(6f);
             if (ready)
             {
-                aiHits = await AskAI(input);
-                aiUsed = aiHits != null;
+                aiEvidence = await AskAI(input);
+                aiUsed = aiEvidence != null;
             }
         }
 
-        ShowResult(MergeHits(ruleHits, groupMatches, aiHits), aiUsed);
-        SetStatus(aiUsed ? "判分完成：本地 AI 阅卷。"
+        ShowResult(MergeHits(ruleHits, aiEvidence, input), aiUsed);
+        SetStatus(aiUsed ? "判分完成：本地 AI 证据复核。"
             : LLMAvailability.Available ? "判分完成：本地模型未就绪，本次按要点比对。"
             : "不可以用AI，本次按要点比对。");
 
@@ -327,7 +410,19 @@ public class HazardGraderRig : MonoBehaviour
         if (gradeBtn != null) gradeBtn.interactable = true;
     }
 
-    async Task<HashSet<int>> AskAI(string answer)
+    sealed class AiEvidence
+    {
+        public readonly int Index;
+        public readonly string Evidence;
+
+        public AiEvidence(int index, string evidence)
+        {
+            Index = index;
+            Evidence = evidence;
+        }
+    }
+
+    async Task<List<AiEvidence>> AskAI(string answer)
     {
         if (chat == null || chat.Character == null) return null;
         try
@@ -335,7 +430,7 @@ public class HazardGraderRig : MonoBehaviour
             await chat.ClearHistory();
             var buffer = new StringBuilder();
             bool tripped = false;
-            string reply = await chat.Ask(BuildPrompt(answer), token =>
+            string reply = await chat.Ask(BuildPrompt(answer, Answers), token =>
             {
                 if (tripped) return;
                 buffer.Append(token);
@@ -349,7 +444,7 @@ public class HazardGraderRig : MonoBehaviour
                 chat.TrimHistory(0);
                 return null;
             }
-            return ParseHits(reply);
+            return ParseEvidence(reply);
         }
         catch (Exception e)
         {
@@ -358,62 +453,116 @@ public class HazardGraderRig : MonoBehaviour
         }
     }
 
-    static string BuildPrompt(string answer)
+    static string BuildPrompt(string answer, string[] answers)
     {
         var sb = new StringBuilder();
-        sb.Append("标准隐患共11条：\n");
-        for (int i = 0; i < Answers.Length; i++)
-            sb.Append(i + 1).Append('.').Append(Answers[i]).Append('\n');
+        sb.Append("标准隐患共").Append(answers.Length).Append("条：\n");
+        for (int i = 0; i < answers.Length; i++)
+            sb.Append(i + 1).Append('.').Append(answers[i]).Append('\n');
         sb.Append("\n考生答案：\n").Append(answer).Append('\n');
-        sb.Append("请判断考生答案命中了哪几条标准隐患，只输出命中序号，用逗号分隔，例如：1,3,5。");
-        sb.Append("只判断考生明确写出的内容，不要推测。没有命中就输出0。不要输出其他文字。\n命中序号：");
+        sb.Append("请判断考生答案明确命中了哪几条标准隐患，每条输出一行，格式：序号|考生原文中的证据片段。\n");
+        sb.Append("例如：3|电钻外皮磨破，铜线露出来。\n");
+        sb.Append("证据必须照抄考生答案里的原话，不能编造；没有原文证据的不要输出。\n");
+        sb.Append("只判断考生明确写出的内容，不要推测。没有命中就只输出：0。不要输出其他文字。\n命中与证据：");
         return sb.ToString();
     }
 
-    static HashSet<int> ParseHits(string reply)
+    List<AiEvidence> ParseEvidence(string reply)
     {
         if (string.IsNullOrWhiteSpace(reply)) return null;
-
-        var set = new HashSet<int>();
-        foreach (Match m in Regex.Matches(reply, @"\d+"))
+        var list = new List<AiEvidence>();
+        bool sawZero = false;
+        foreach (string rawLine in reply.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
         {
-            if (int.TryParse(m.Value, out int v) && v >= 1 && v <= Answers.Length)
-                set.Add(v);
+            string line = rawLine.Trim();
+            Match m = Regex.Match(line, @"^\s*(\d+)\s*[|｜:：]\s*(.+)$");
+            if (!m.Success)
+            {
+                if (Regex.IsMatch(line, @"^\s*0\s*$")) sawZero = true;
+                continue;
+            }
+            if (!int.TryParse(m.Groups[1].Value, out int v)) continue;
+            if (v == 0) { sawZero = true; continue; }
+            if (v < 1 || v > Answers.Length) continue;
+            string evidence = m.Groups[2].Value.Trim().Trim('"', '“', '”', '「', '」', '『', '』', '《', '》', '\'', '`', ' ');
+            if (evidence.Length > 0) list.Add(new AiEvidence(v, evidence));
         }
-        if (set.Count > 0) return set;
-        if (Regex.IsMatch(reply, @"(^|\D)0(\D|$)")) return new HashSet<int>();
+        if (list.Count > 0) return list;
+        if (sawZero) return new List<AiEvidence>();
         return null;
     }
 
-    /// <summary>AI 判中的条目必须至少有 2 组关键词作证，避免 0.5B 模型凭空报序号；要点比对本身不受影响。</summary>
-    static bool[] MergeHits(bool[] ruleHits, int[] groupMatches, HashSet<int> aiHits)
+    /// <summary>
+    /// AI 报出的序号必须同时满足：引用考生原文（原文中确实出现该片段）、原文证据本身复合该条规则。
+    /// 0.5B 模型容易凭空报序号或复读全量序号，没有原文证据或全量回显的一律不采纳。
+    /// </summary>
+    bool[] MergeHits(bool[] ruleHits, List<AiEvidence> ai, string input)
     {
-        if (aiHits == null) return ruleHits;
+        if (ai == null || ai.Count == 0) return ruleHits;
         var final = new bool[ruleHits.Length];
-        bool echoAll = aiHits.Count >= Answers.Length;
-        for (int i = 0; i < final.Length; i++)
+        Array.Copy(ruleHits, final, ruleHits.Length);
+
+        var distinct = new HashSet<int>();
+        foreach (AiEvidence e in ai) distinct.Add(e.Index);
+        if (distinct.Count >= Answers.Length) return final;
+
+        string normInput = Normalize(input);
+        HazardRule[] rules = Rules;
+        foreach (AiEvidence e in ai)
         {
-            bool aiSupported = !echoAll && aiHits.Contains(i + 1) && groupMatches[i] >= 2;
-            final[i] = ruleHits[i] || aiSupported;
+            int idx = e.Index - 1;
+            if (idx < 0 || idx >= final.Length || final[idx]) continue;
+            string ev = Normalize(e.Evidence);
+            if (ev.Length < 2) continue;
+            if (!normInput.Contains(ev)) continue;
+            if (!rules[idx].IsHit(ev)) continue;
+            final[idx] = true;
         }
         return final;
     }
 
-    static bool[] JudgeByRules(string text, out int[] groupMatches)
+    static bool[] JudgeByRules(string text, HazardRule[] rules)
     {
-        string norm = Normalize(text);
-        var hits = new bool[Answers.Length];
-        groupMatches = new int[Answers.Length];
-        for (int i = 0; i < Answers.Length; i++)
+        string[] segments = SplitSegments(text);
+        var hits = new bool[rules.Length];
+        for (int i = 0; i < rules.Length; i++)
         {
-            int matched = 0;
-            foreach (string group in Keywords[i])
-                if (ContainsAny(norm, group)) matched++;
-            groupMatches[i] = matched;
-            float coverage = (float)matched / Mathf.Max(1, Keywords[i].Length);
-            hits[i] = matched >= 2 && coverage >= 0.6f;
+            for (int s = 0; s < segments.Length; s++)
+            {
+                if (rules[i].IsHit(segments[s]))
+                {
+                    hits[i] = true;
+                    break;
+                }
+            }
         }
         return hits;
+    }
+
+    // 按行/句/逗号分句再比对，避免另一条里的“未/没/松/不知道”等词串到本条造成误判
+    static string[] SplitSegments(string text)
+    {
+        var list = new List<string>();
+        if (string.IsNullOrEmpty(text)) return list.ToArray();
+        int start = 0;
+        for (int i = 0; i <= text.Length; i++)
+        {
+            bool cut = i == text.Length;
+            if (!cut)
+            {
+                char c = text[i];
+                cut = c == '\n' || c == '\r' || c == '。' || c == '；' || c == ';'
+                    || c == '，' || c == ',' || c == '！' || c == '!' || c == '？' || c == '?';
+            }
+            if (!cut) continue;
+            if (i > start)
+            {
+                string norm = Normalize(text.Substring(start, i - start));
+                if (norm.Length > 0) list.Add(norm);
+            }
+            start = i + 1;
+        }
+        return list.ToArray();
     }
 
     static bool ContainsAny(string normalized, string group)
@@ -447,7 +596,7 @@ public class HazardGraderRig : MonoBehaviour
           .Append("    <color=").Append(AnswerHex).Append(">命中 ").Append(count).Append('/')
           .Append(Answers.Length).Append("</color>\n");
         sb.Append(aiUsed
-            ? "<color=#8FA6C0>阅卷方式：本地 AI（Qwen2.5-0.5B）+ 要点比对</color>\n"
+            ? "<color=#8FA6C0>阅卷方式：本地 AI 证据复核（Qwen2.5-0.5B）+ 要点比对</color>\n"
             : LLMAvailability.Available
                 ? "<color=#8FA6C0>阅卷方式：要点比对（本地模型未就绪，加载后再试可用 AI 复核）</color>\n"
                 : "<color=#8FA6C0>阅卷方式：要点比对（不可以用AI）</color>\n");

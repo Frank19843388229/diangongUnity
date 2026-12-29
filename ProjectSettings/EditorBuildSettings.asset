@@ -30,6 +30,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Sence4/Sence4.unity
     guid: 56db989f5d2266e49a97a9f9c2943963
   - enabled: 1
+    path: Assets/Scenes/HighVoltageHazard/HighVoltageHazard.unity
+    guid: 1df716335f8c4c01805ff6ebb5c13049
+  - enabled: 1
     path: Assets/Scenes/PowerBox/PowerBox.unity
     guid: 183bb26dd9da9084ea8349c8ce15a0f7
   - enabled: 1
@@ -50,6 +53,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/K3301/K3301.unity
     guid: 2234edd06f0738647b414c1ab415f26c
+  - enabled: 1
+    path: Assets/Scenes/K3101/K3101.unity
+    guid: ab2a3f889c2a46719ae5904d963c2070
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

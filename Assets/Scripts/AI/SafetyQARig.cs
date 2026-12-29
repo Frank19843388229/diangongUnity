@@ -418,6 +418,10 @@ public class SafetyQARig : MonoBehaviour
             case "K3105":       return "AI/k3105_knowledge";     // K31-05 三相异步电动机正反转运行控制电路
             case "K3201Maintenance": return "AI/k3201_knowledge"; // K32-01 低压配电柜运行维护
             case "K3301":       return "AI/k3301_knowledge";     // K33-01 施工现场临时用电搭设
+            case "K3101":       return "AI/k3101_knowledge";     // K31-01 高压出线柜电缆室照明线路故障排除
+            case "Sence4":      return "AI/sence4_knowledge";    // 现场隐患排查（低压 11 条）
+            case "HighVoltageHazard": return "AI/highvoltagehazard_knowledge"; // 高压现场隐患排查（6 条）
+            case "SinglePhaseWiring": return "AI/singlephase_knowledge"; // 单相照明接线（26 根导线）
             default:            return "";
         }
     }
@@ -474,6 +478,30 @@ public class SafetyQARig : MonoBehaviour
                 break;
             case "K3301": // K33-01 施工现场临时用电搭设：右下角悬浮位（底部工具栏下沿 998，按钮在其下方），面板从右侧滑出成抽屉
                 profileTitle = "临时用电 AI 助手";
+                k3201Style = true;
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 30f), new Vector2(176f, 50f));
+                break;
+            case "K3101": // K31-01 高压出线柜电缆室照明线路故障排除：右下角悬浮位，与 K33-01 同风格抽屉
+                profileTitle = "高压倒闸 AI 助手";
+                k3201Style = true;
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 30f), new Vector2(176f, 50f));
+                break;
+            case "Sence4": // 现场隐患排查：右下角「隐患判分」按钮上方，面板从右侧滑出成抽屉
+                profileTitle = "隐患排查 AI 助手";
+                k3201Style = true;
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 118f), new Vector2(200f, 56f));
+                break;
+            case "HighVoltageHazard": // 高压现场隐患排查：同上，避让右下角「隐患判分」按钮
+                profileTitle = "高压隐患 AI 助手";
+                k3201Style = true;
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 118f), new Vector2(200f, 56f));
+                break;
+            case "SinglePhaseWiring": // 单相照明接线：右下角空白处（左下是返回选关），面板从右侧滑出成抽屉
+                profileTitle = "单相接线 AI 助手";
                 k3201Style = true;
                 drawerMode = true;
                 SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 30f), new Vector2(176f, 50f));

@@ -172,7 +172,7 @@ PlayerSettings:
   androidMinAspectRatio: 1
   applicationIdentifier:
     Android: com.diangongunity.sence
-    Standalone: com.DefaultCompany.2D-URP
+    Standalone: com.diangongunity.sence
   buildNumber:
     Standalone: 0
     VisionOS: 0

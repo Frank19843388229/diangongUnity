@@ -1,19 +1,24 @@
-# Qwen2.5-0.5B-Instruct (GGUF, q2_k)
+# Qwen2.5-0.5B-Instruct (GGUF, 微调 q4_k_m)
 
-来源: https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF
+来源: 基于 https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct 本地 LoRA 微调后合并、转换并量化为 Q4_K_M
 
 | 项目 | 值 |
 | --- | --- |
-| 文件 | `qwen2.5-0.5b-instruct-q2_k.gguf` |
-| 大小 | 415,182,688 字节 (395.9 MB) |
-| 量化 | Q2_K（该仓库中最小的量化版本） |
-| 许可证 | Apache-2.0 |
+| 文件 | `qwen2.5-0.5b-instruct-q4_k_m-ft.gguf` |
+| 大小 | 397,813,184 字节 (379.4 MB) |
+| 量化 | Q4_K_M（部分 896 维张量回退 q5_0/q8_0，见 llama.cpp 量化日志） |
+| 微调任务 | 隐患排查判分（`序号\|考生原文证据片段` / `0`）+ 安全问答助手 |
+| 训练数据 | `finetune/build_dataset.py` 生成的合成判分数据 + `Assets/Resources/AI/*_knowledge.json` 知识库问答 |
+| 许可证 | Apache-2.0（基座模型许可证，衍生仍为 Apache-2.0） |
+
+> 原版官方 `q2_k` 模型已备份到 `E:\qwen_ft_work\backup\qwen2.5-0.5b-instruct-q2_k.gguf`。
+> 微调脚本与复现步骤见仓库根目录 `finetune/README.md`。
 
 ## 运行时读取路径
 
 ```csharp
 string path = Path.Combine(Application.streamingAssetsPath,
-    "Models/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q2_k.gguf");
+    "Models/Qwen2.5-0.5B-Instruct-GGUF/qwen2.5-0.5b-instruct-q4_k_m-ft.gguf");
 ```
 
 - Windows / macOS / Linux / iOS：可直接用 `File.Read` 或本地推理库按路径加载。
@@ -22,4 +27,7 @@ string path = Path.Combine(Application.streamingAssetsPath,
 
 ## 提示
 
-q2_k 是该仓库体积最小的量化，0.5B 参数在 2-bit 下指令跟随能力下降明显；若显存/包体允许，`q4_k_m`(491 MB) 质量会好很多。
+微调后模型（第 5 轮 refine3）在本地验证集（14 条隐患判分 + 8 条问答）上：判分完全命中 12/14，
+证据命中原文率 0.964、证据规则复核通过率 0.929；问答字符召回 1.00（原版 q2_k 为 0.609）。
+0.5B 模型在 11 条规则的长上下文里仍偶有漏行或序号错位，线上 `HazardGraderRig.MergeHits`
+会按原文子串 + 规则复核过滤不可信证据。上一轮 refine1 权重备份在 `E:\qwen_ft_work\backup\refine1-q4_k_m.gguf`。

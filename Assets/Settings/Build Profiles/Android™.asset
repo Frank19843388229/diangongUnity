@@ -38,6 +38,9 @@ MonoBehaviour:
     m_path: Assets/Scenes/Sence4/Sence4.unity
     m_guid: 56db989f5d2266e49a97a9f9c2943963
   - m_enabled: 1
+    m_path: Assets/Scenes/HighVoltageHazard/HighVoltageHazard.unity
+    m_guid: 1df716335f8c4c01805ff6ebb5c13049
+  - m_enabled: 1
     m_path: Assets/Scenes/sence6/sence6.unity
     m_guid: 84c40eec7626933409c91907eaa39418
   - m_enabled: 1
@@ -67,6 +70,9 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/Scenes/K3301/K3301.unity
     m_guid: 2234edd06f0738647b414c1ab415f26c
+  - m_enabled: 1
+    m_path: Assets/Scenes/K3101/K3101.unity
+    m_guid: ab2a3f889c2a46719ae5904d963c2070
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:

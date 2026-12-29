@@ -177,6 +177,13 @@ MonoBehaviour:
     voltage: 1
     accent: {r: 0.69803923, g: 0.22745098, b: 0.41960785, a: 1}
     tint: {r: 0.972549, g: 0.89411765, b: 0.9254902, a: 1}
+  - title: "\u9AD8\u538B\u73B0\u573A\u9690\u60A3\u6392\u67E5"
+    sceneName: HighVoltageHazard
+    description: "\u63A5\u5730\u5200\u95F8 / \u624B\u8F66\u64CD\u4F5C / \u5B89\u5168\u5DE5\u5668\u5177 / \u56F4\u680F\u8BBE\u7F6E \u00B7 \u9AD8\u538B\u9690\u60A3\u8FA8\u8BC6\u4E0E\u5224\u5206"
+    icon: 7
+    voltage: 2
+    accent: {r: 0.7607843, g: 0.25490198, b: 0.047058824, a: 1}
+    tint: {r: 0.9843137, g: 0.90588236, b: 0.85490197, a: 1}
   - title: "\u89E6\u7535\u6025\u6551\u6F14\u7EC3"
     sceneName: sence6
     description: "\u4F4E\u538B / \u9AD8\u538B\u89E6\u7535\u5E94\u6025\u5904\u7F6E \xB7 \u65AD\u7535\u3001\u8131\u79BB\u5E26\u7535\u4F53"
@@ -247,6 +254,14 @@ MonoBehaviour:
     voltage: 3
     accent: {r: 0.7058824, g: 0.3254902, b: 0.03529412, a: 1}
     tint: {r: 0.99607843, g: 0.9529412, b: 0.78039217, a: 1}
+  - title: "K31-01 \u9AD8\u538B\u51FA\u7EBF\u67DC\u7167\u660E\u6545\u969C"
+    sceneName: K3101
+    description: "\u5B8C\u5584\u64CD\u4F5C\u7968 / \u5DE5\u5668\u5177\u4E0E\u4E92\u68C0 / \u76D1\u62A4\u590D\u8BF5 / \u6A21\u62DF\u5012\u95F8 / 25 \u6B65\u5012\u95F8 / \u7535\u7F06\u5BA4\u7167\u660E\u6545\u969C\u6392\u9664"
+    icon: 8
+    voltage: 2
+    accent: {r: 0.7254902, g: 0.10980392, b: 0.10980392, a: 1}
+    tint: {r: 0.99607843, g: 0.8862745, b: 0.8862745, a: 1}
+
   heading: "\u7535\u5DE5\u5B9E\u64CD\u4EFF\u771F\u5B9E\u8BAD"
   subHeading: "\u9009\u62E9\u5173\u5361\u5F00\u59CB\u7EC3\u4E60"
   canvasSortingOrder: 100
