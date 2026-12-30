@@ -99,7 +99,7 @@ bash .utmp/bandage/rc.sh
 ### 其它
 
 - 用户提过第三方 Unity MCP Bridge 在 `localhost:7800`；ZCode 里配的是 relay  
-  `C:\Users\HUAWEI\.unity\relay\relay_win.exe --mcp --project-path "E:\diangongUnity"`。  
+  `%USERPROFILE%\.unity\relay\relay_win.exe --mcp --project-path "E:\diangongUnity"`。  
   **本会话全程没用它**，用的是上面的 unity-cli，够用。
 - 项目关闭了域重载，所以每次进 Play 都要重新 `driver_install`。
 

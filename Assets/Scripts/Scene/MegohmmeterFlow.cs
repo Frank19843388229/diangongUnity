@@ -77,7 +77,7 @@ public class MegohmmeterFlow : MonoBehaviour
 
     [Header("三相电机绝缘测量（电路图）")]
     [Tooltip("代表三相电机绕组的电路图物体名，留空自动查找")]
-    public string diagramName = "电路图_去水印去N_0";
+    public string diagramName = "电路图_三相_0";
     [Tooltip("U/V/W 端子在电路图贴图里的像素坐标（左上角为原点）")]
     public Vector2 uPixel = new Vector2(93.5f, 234f);
     public Vector2 vPixel = new Vector2(621f, 234f);

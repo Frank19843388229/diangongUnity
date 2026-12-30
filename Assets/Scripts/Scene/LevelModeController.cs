@@ -99,7 +99,7 @@ public class LevelModeController : MonoBehaviour
         new StationDef{ name="标题_指针万用表", column=4 },
         new StationDef{ name="接触阴影_指针万用表_Sprite_0", column=4 },
         new StationDef{ name="兆欧表_表体_无摇柄_0", column=5 },
-        new StationDef{ name="电路图_去水印去N_0", column=5 },
+        new StationDef{ name="电路图_三相_0", column=5 },
         new StationDef{ name="兆欧表_使用前检查", column=5 },
         new StationDef{ name="接地电阻测试仪", column=6 },
         new StationDef{ name="钳形电流表_测导线电流", column=7 },
@@ -138,7 +138,7 @@ public class LevelModeController : MonoBehaviour
         },
         new StationLayoutDef
         {
-            column=5, leftDevice="电路图_去水印去N_0", rightDevice="兆欧表_表体_无摇柄_0",
+            column=5, leftDevice="电路图_三相_0", rightDevice="兆欧表_表体_无摇柄_0",
             leftTitle="标题_电路图", rightTitle="标题_兆欧表",
             leftShadow="", rightShadow="接触阴影_兆欧表_表体_无摇柄_0",
             leftX=12.6f, rightX=18.8f, leftY=0.12f, rightY=-0.15f,

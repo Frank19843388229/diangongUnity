@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - SimHei
+  - Source Han Sans SC
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

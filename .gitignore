@@ -64,6 +64,7 @@ desktop.ini
 /pnpm-lock.yaml
 /AgentScripts/
 *.miora
+/AGENTS.md
 
 # ---------------------------------------------------------------
 # 打包产物
