@@ -1,9 +1,9 @@
-fileFormatVersion: 2
+﻿fileFormatVersion: 2
 guid: 77b45c672d0190044b02d2fe3645d6b5
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 1514056193685507031
+      213: 4312849900288138010
     second: SinglePhaseWiring_0
   externalObjects: {}
   serializedVersion: 13
@@ -120,8 +120,8 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 800
-        height: 332
+        width: 1200
+        height: 750
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 7dbca9a1612030510800000000000000
-      internalID: 1514056193685507031
+      spriteID: a1bd04442225adb30800000000000000
+      internalID: 4312849900288138010
       vertices: []
       indices: 
       edges: []
@@ -150,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SinglePhaseWiring_0: 1514056193685507031
+      SinglePhaseWiring_0: 4312849900288138010
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

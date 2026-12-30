@@ -27,7 +27,7 @@ string path = Path.Combine(Application.streamingAssetsPath,
 
 ## 提示
 
-微调后模型（第 5 轮 refine3）在本地验证集（14 条隐患判分 + 8 条问答）上：判分完全命中 12/14，
-证据命中原文率 0.964、证据规则复核通过率 0.929；问答字符召回 1.00（原版 q2_k 为 0.609）。
+微调后模型（第 6 轮 refine4，从 refine3 以 4e-5 续训 K31-02 知识库问答 27 条 + 隐患判分保留 10 条）在本地验证集（14 条隐患判分 + 8 条问答）上：判分完全命中 10/14（与 refine3 相同），
+证据命中原文率 0.948、证据规则复核通过率 0.897，问答字符召回 0.976；K31-02 知识库评测问答召回合 0.873（与 refine3 相同，由运行时检索注入参考资料保证）。
 0.5B 模型在 11 条规则的长上下文里仍偶有漏行或序号错位，线上 `HazardGraderRig.MergeHits`
-会按原文子串 + 规则复核过滤不可信证据。上一轮 refine1 权重备份在 `E:\qwen_ft_work\backup\refine1-q4_k_m.gguf`。
+会按原文子串 + 规则复核过滤不可信证据。上一轮 refine3 权重备份在 `E:\qwen_ft_work\backup\refine3-q4_k_m.gguf`，refine1 备份在 `E:\qwen_ft_work\backup\refine1-q4_k_m.gguf`。

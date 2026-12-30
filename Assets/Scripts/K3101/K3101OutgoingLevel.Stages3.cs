@@ -62,27 +62,26 @@ namespace K3101
                 Label(row.transform, "名字", phaseNames[i], 52f, 0f, 240f, 54f, 17, isCur ? Color.white : isDone ? Ink : Muted, TextAnchor.MiddleLeft, isCur || isDone);
             }
 
-            // 台词卡
+            // 台词卡（不需要“复诵并确认”按钮：直接点击右侧设备图片即可）
             var bubble = PanelBox(side.transform, "台词卡", 18f, 338f, 308f, 190f, PanelHi);
             string bubbleText;
             if (done) bubbleText = "全部完成 ✓";
-            else if (opPhase == 1) bubbleText = "监护人唱票：\n“" + TicketStepText[opStep] + "”\n\n点按钮复诵并确认";
-            else if (opPhase == 2) bubbleText = "操作人复诵：\n“" + TicketStepText[opStep] + "”";
             else
             {
                 int need = TicketSignNeeded[opStep];
-                bubbleText = "对，可以执行。\n\n" + (need >= 0 ? "把“" + SignLabel[need].Replace("\n", "") + "”拖到设备上" : opStep == 22 ? "把「1# 接地线」拖到 1# 变压器低压侧" : "点击右侧设备执行");
+                string act = need >= 0 ? "把“" + SignLabel[need].Replace("\n", "") + "”牌拖到设备上"
+                    : opStep == 22 ? "把「1# 接地线」拖到 1# 变压器低压侧"
+                    : "直接点击右侧设备图片";
+                bubbleText = "监护人唱票：\n“" + TicketStepText[opStep] + "”\n\n" + act;
             }
-            Label(bubble.transform, "台词", bubbleText, 14f, 8f, 280f, 174f, 16, opPhase == 3 || done ? Ink : Hex("#FFD98A"), TextAnchor.UpperLeft, false, true);
+            Label(bubble.transform, "台词", bubbleText, 14f, 8f, 280f, 174f, 16, Ink, TextAnchor.UpperLeft, false, true);
 
-            // 主按钮
-            string btnLabel;
-            if (done) btnLabel = "完成 · 故障排除 →";
-            else if (opPhase == 1) btnLabel = "① 复诵并确认";
-            else if (opPhase == 2) btnLabel = "② 确认";
-            else btnLabel = "② 执行";
-            Color btnCol = done ? Good : opPhase == 3 ? Hex("#3B4E63") : Accent;
-            operateBtnRt = TextButton(side.transform, "复诵按钮", "K3201/ui_next", btnLabel, 18f, 560f, 308f, 76f, btnCol, OnClickOperatePhase).rectTransform;
+            // 完成后才显示“下一步”按钮；操作过程直接点设备图片
+            if (done)
+            {
+                operateBtnRt = TextButton(side.transform, "下一步按钮", "K3201/ui_next", "完成 · 故障排除 →",
+                    18f, 560f, 308f, 76f, Good, OnClickOperatePhase).rectTransform;
+            }
 
             
 
@@ -229,20 +228,15 @@ namespace K3101
                 SetTask("25 步完成 ✓");
                 GuideTo(operateBtnRt, 12f);
             }
-            else if (opPhase == 1 || opPhase == 2)
-            {
-                SetTask("第 " + (opStep + 1) + " 步 · " + (opPhase == 1 ? "点「复诵并确认」" : "点「确认」"));
-                GuideTo(operateBtnRt, 12f);
-            }
             else
             {
                 int need = TicketSignNeeded[opStep];
                 string targetKey = TicketTarget[opStep];
                 RectTransform target = null;
                 equipTargets.TryGetValue(targetKey, out target);
-                string act = need >= 0 ? "拖" + SignLabel[need].Replace("\n", "") + "牌"
+                string act = need >= 0 ? "拖“" + SignLabel[need].Replace("\n", "") + "”牌"
                     : opStep == 22 ? "拖 1# 接地线"
-                    : "点 " + targetKey.Replace("Switch", "开关").Replace("Check", "状态指示");
+                    : "点设备图片「" + targetKey.Replace("Switch", "开关").Replace("Check", "状态指示") + "」";
                 SetTask("第 " + (opStep + 1) + "/25 · " + TicketStepText[opStep] + " → " + act);
                 operateGuideRt = target;
                 if (target != null) GuideTo(target, 12f); else GuideOff();
@@ -307,43 +301,14 @@ namespace K3101
 
         void OnClickOperatePhase()
         {
-            if (opStep >= TicketStepText.Length)
-            {
-                ScoreGood();
-                NextStageLater(0.4f);
-                return;
-            }
-            if (opPhase == 1)
-            {
-                opPhase = 3;
-                Sfx(SfxKind.Clack, 0.6f);
-                ScoreGood();
-                Toast("复诵确认 ✓ 对，可以执行", ToastKind.Good, 1.4f);
-                RefreshStage();
-            }
-            else if (opPhase == 2)
-            {
-                opPhase = 3;
-                Sfx(SfxKind.Clack, 0.6f);
-                Toast("对，可以执行", ToastKind.Good, 1.4f);
-                RefreshStage();
-            }
-            else
-            {
-                int need = TicketSignNeeded[opStep];
-                Toast(need >= 0 ? "拖对应标示牌到设备上"
-                    : opStep == 22 ? "拖 1# 接地线到变压器" : "点击右侧对应设备执行", ToastKind.Info, 2f);
-            }
+            if (opStep < TicketStepText.Length) return;
+            ScoreGood();
+            NextStageLater(0.4f);
         }
 
         void OnOperateClick(string key)
         {
             if (opStep >= TicketStepText.Length) return;
-            if (opPhase != 3)
-            {
-                Toast("先完成复诵和确认", ToastKind.Warn, 1.6f);
-                return;
-            }
             string expect = TicketTarget[opStep];
             bool aliasOk = key == expect;
             if (!aliasOk) aliasOk = key == "Fence" && expect == "Fence";
@@ -369,7 +334,6 @@ namespace K3101
         void OnDropSign(K31SignKind kind, Vector2 p)
         {
             if (opStep >= TicketStepText.Length) return;
-            if (opPhase != 3) { Toast("先复诵和确认", ToastKind.Warn, 1.6f); return; }
             int need = TicketSignNeeded[opStep];
             if (need < 0) { ScoreBad("这一步不用挂牌"); return; }
             RectTransform target;
@@ -386,7 +350,6 @@ namespace K3101
         void OnDropGroundWire(Vector2 p)
         {
             if (opStep >= TicketStepText.Length) return;
-            if (opPhase != 3) { Toast("先复诵和确认", ToastKind.Warn, 1.6f); return; }
             if (opStep != 22) { ScoreBad("这一步不用挂接地线"); return; }
             RectTransform target;
             if (!equipTargets.TryGetValue("TransGround", out target) || target == null) return;
@@ -420,7 +383,7 @@ namespace K3101
             Sfx(opStep == 22 ? SfxKind.Pop : SfxKind.Clack, 0.7f);
             Toast("第 " + (opStep + 1) + " 步 ✓ " + TicketDoneHint[opStep], ToastKind.Good, 1.6f);
             opStep++;
-            opPhase = 1;
+            opPhase = 3;
             if (opStep >= TicketStepText.Length)
             {
                 Sfx(SfxKind.Win, 0.5f);

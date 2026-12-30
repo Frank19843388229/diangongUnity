@@ -17,6 +17,53 @@ Unity 电工实训仿真项目。主要脚本在 `Assets/Scripts/`（`AI`、`Pow
 - K33-01 施工现场临时用电搭设关卡（8 个小游戏阶段、接线规则表、箱外走线模型、布局坐标、调试钩子）见 `K3301_LEVEL_DESIGN.md`。
 - 关卡要带 **AI 助手**要改三处：`Assets/Resources/AI/<关卡>_knowledge.json`（`title` / `keywords` / `content`；正文第一句就得是答案，关键词不用单字和泛词——模型只有 0.5B，基本照抄参考资料）、`AIAssistantBootstrap.LevelScenes` 登记场景名（不登记就不创建助手）、`SafetyQARig` 里 `KnowledgeBaseForScene` 映射知识库并在 `ApplySceneProfile` 指定按钮位置和抽屉标题（`profileTitle`）。检索没命中时不调模型，直接回固定话术。写法与踩坑见 `K3103_LEVEL_DESIGN.md` 8.5。
 
+## 记忆来源：DevEco Code 记忆库（只读）
+
+除 OpenCode 自己的 memory MCP 和 Trae CN 记忆库外，DevEco Code 也把每个项目的跨会话记忆落在磁盘上。用户说「接入 DevEco Code 记忆 / 接着做」时，读这里。
+
+### 位置
+
+```
+C:\Users\HUAWEI\.local\share\deveco\memory\E__diangongUnity_f98e919a7acb\
+```
+
+（其他目录对应 `C:\Users\HUAWEI\.local\share\deveco\memory\` 下同规则转义的其他 `<path>_<hash>` 目录；本项目固定为上面的目录。）
+
+### 结构
+
+| 路径 | 内容 | 用法 |
+| --- | --- | --- |
+| `MEMORY.md` | 记忆索引，每条一行：`[name](file.md) 摘要` | 开工先读 |
+| `<topic>.md` | 单条记忆，带 YAML frontmatter（`name` / `description` / `type`: user/feedback/project/reference）和正文 | 按 `MEMORY.md` 摘要挑相关的读 |
+| `.auto-dream-state.json` | 自动记忆整合状态 | 忽略 |
+| `logs/memory-plugin.log` | 记忆插件日志 | 排错时看 |
+
+会话原文（需要追「上一轮到底改到哪 / 用户原话」时）：
+
+| 路径 | 内容 |
+| --- | --- |
+| `C:\Users\HUAWEI\.local\state\deveco\prompt-history.jsonl` | 用户输入历史（JSONL，含图片 base64 会很大，按行解析只取 `input`；不要整文件 Read） |
+| `C:\Users\HUAWEI\.local\share\deveco\deveco.db` | SQLite：`session` / `message` / `part` 表，`data` 列是 JSON（角色、文本、工具调用、错误）；会话很多，按最近 `time_updated` 的 `session` 定位 |
+
+### 读取顺序（省 token）
+
+1. 先读 `MEMORY.md`，按摘要挑 3～6 条最近/相关的 `<topic>.md` 用文件读取工具读。
+2. 需要看某天实际做了什么时，再查 `deveco.db` 最近 session 的 `message` + `part`（用 Python `sqlite3` / Node 解析 JSON，只打印文本和工具摘要），不要 dump 整库。
+3. `prompt-history.jsonl` 用脚本解析 `input` 字段，截断输出，避免把 base64 图片塞进上下文。
+
+### 注意事项
+
+- 全部 UTF-8。优先用文件读取工具；PowerShell 输出中文易乱码，必要时把结果写 UTF-8 文件再读。
+- 该目录由 DevEco Code 维护，**只读**。不要把结论写回去；新记忆写 OpenCode memory MCP 或仓库内文档。
+- 记忆是历史快照，可能与当前代码不一致：以仓库代码为准，记忆只作背景。
+- DevEco Code 会话如果因模型过载中断，先查 `unity.exe command console get --level error --tail 10` 和 `command script recompile`，再继续未完成的验证/修复；不要以为文件写完就等于验证通过。
+
+### 何时必须查
+
+- 用户说「接入 DevEco Code 记忆」「接着做」「上次在 DevEco 里……」「之前改到哪了」。
+- 改 K3101 / K3102 前：两条关卡是克隆兄弟关卡，通用改动默认两边同步（`k3101_k3102_mirror_changes`）；还有「用户不要问」「手机字号」「实时编辑器 MCP 编译/试玩」等反馈记忆。
+- 改任何关卡前先看 `rules_stage_worker_dialogue`、`mobile_ui_text_legibility`、`live_editor_pipeline_vs_batchmode` 等最新条目。
+
 ## 记忆来源：Trae CN 记忆库（只读）
 
 除 OpenCode 自己的 memory MCP 外，Trae 中文版在磁盘上留了一份跨会话记忆。本文件说明去哪读、怎么读、什么时候必须读。

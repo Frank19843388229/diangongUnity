@@ -419,6 +419,7 @@ public class SafetyQARig : MonoBehaviour
             case "K3201Maintenance": return "AI/k3201_knowledge"; // K32-01 低压配电柜运行维护
             case "K3301":       return "AI/k3301_knowledge";     // K33-01 施工现场临时用电搭设
             case "K3101":       return "AI/k3101_knowledge";     // K31-01 高压出线柜电缆室照明线路故障排除
+            case "K3102":       return "AI/k3102_knowledge";     // K31-02 1#变压器低压绕组对地绝缘测试
             case "Sence4":      return "AI/sence4_knowledge";    // 现场隐患排查（低压 11 条）
             case "HighVoltageHazard": return "AI/highvoltagehazard_knowledge"; // 高压现场隐患排查（6 条）
             case "SinglePhaseWiring": return "AI/singlephase_knowledge"; // 单相照明接线（26 根导线）
@@ -484,6 +485,12 @@ public class SafetyQARig : MonoBehaviour
                 break;
             case "K3101": // K31-01 高压出线柜电缆室照明线路故障排除：右下角悬浮位，与 K33-01 同风格抽屉
                 profileTitle = "高压倒闸 AI 助手";
+                k3201Style = true;
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 30f), new Vector2(176f, 50f));
+                break;
+            case "K3102": // K31-02 1#变压器低压绕组对地绝缘测试：同 K31-01 右下角悬浮位
+                profileTitle = "高压绝缘 AI 助手";
                 k3201Style = true;
                 drawerMode = true;
                 SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 30f), new Vector2(176f, 50f));

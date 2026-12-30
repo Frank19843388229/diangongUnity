@@ -42,12 +42,12 @@ namespace K3101
             // 票面
             var paper = PanelBox(stageLayer, "操作票", 40f, ContentY + 12f, 1170f, ContentH - 24f, Hex("#F6F9FC"));
             ImageOf(At(paper.transform, "票头", 0f, 0f, 1170f, 70f), spRect, Hex("#2B5FA8"));
-            Label(paper.transform, "票名", "倒 闸 操 作 票", 24f, 4f, 480f, 62f, 30, Color.white, TextAnchor.MiddleLeft, true);
-            Label(paper.transform, "票副", "10/0.4kV 变配电系统 · 高压出线柜照明故障排除", 480f, 12f, 670f, 48f, 15, Hex("#DCE9F8"), TextAnchor.MiddleRight);
+            Label(paper.transform, "票名", "倒 闸 操 作 票", 24f, 4f, 480f, 62f, 32, Color.white, TextAnchor.MiddleLeft, true);
+            Label(paper.transform, "票副", "10/0.4kV · 高压出线柜照明故障排除", 480f, 12f, 670f, 48f, 18, Hex("#DCE9F8"), TextAnchor.MiddleRight);
             ImageOf(At(paper.transform, "表头底", 0f, 70f, 1170f, 38f), spRect, Hex("#DCE8F5"));
-            Label(paper.transform, "表头1", "序号", 14f, 70f, 56f, 38f, 15, Hex("#334A60"), TextAnchor.MiddleCenter, true);
-            Label(paper.transform, "表头2", "操 作 项 目", 86f, 70f, 900f, 38f, 15, Hex("#334A60"), TextAnchor.MiddleLeft, true);
-            Label(paper.transform, "表头3", "执行", 1080f, 70f, 70f, 38f, 15, Hex("#334A60"), TextAnchor.MiddleCenter, true);
+            Label(paper.transform, "表头1", "序号", 14f, 70f, 56f, 38f, 18, Hex("#334A60"), TextAnchor.MiddleCenter, true);
+            Label(paper.transform, "表头2", "操 作 项 目", 86f, 70f, 900f, 38f, 18, Hex("#334A60"), TextAnchor.MiddleLeft, true);
+            Label(paper.transform, "表头3", "执行", 1080f, 70f, 70f, 38f, 18, Hex("#334A60"), TextAnchor.MiddleCenter, true);
 
             for (int i = 0; i < TicketBlanks.Length; i++) ticketBlankRects[i] = null;
             ticketGuideRt = null;
@@ -62,10 +62,10 @@ namespace K3101
                 float y = 112f + r * rowH;
                 var row = At(paper.transform, "行" + (r + 1), 6f, y, 1158f, rowH - 2f);
                 var rowImg = ImageOf(row, spRect, isBlank ? Hex("#FFF4D6") : (r % 2 == 0 ? rowA : rowB));
-                Label(row, "序号", (r + 1).ToString(), 4f, 0f, 52f, rowH - 2f, 16, Hex("#4B6075"), TextAnchor.MiddleCenter, true);
+                Label(row, "序号", (r + 1).ToString(), 4f, 0f, 52f, rowH - 2f, 19, Hex("#4B6075"), TextAnchor.MiddleCenter, true);
                 if (!isBlank)
                 {
-                    Label(row, "内容", TicketStepText[step], 72f, 0f, 950f, rowH - 2f, 17, ink, TextAnchor.MiddleLeft);
+                    Label(row, "内容", TicketStepText[step], 72f, 0f, 950f, rowH - 2f, 20, ink, TextAnchor.MiddleLeft);
                 }
                 else
                 {
@@ -77,9 +77,9 @@ namespace K3101
                     }
                     Text txt;
                     if (fill < 0)
-                        txt = Label(row, "空位", "第 " + (blankIdx + 1) + " 空 · 点这里填", 76f, 0f, 940f, rowH - 2f, 16, Hex("#B4530A"), TextAnchor.MiddleLeft, true);
+                        txt = Label(row, "空位", "第 " + (blankIdx + 1) + " 空 · 点这里填", 76f, 0f, 940f, rowH - 2f, 19, Hex("#B4530A"), TextAnchor.MiddleLeft, true);
                     else
-                        txt = Label(row, "空位", TicketPoolText(fill), 76f, 0f, 940f, rowH - 2f, 17, Hex("#14532D"), TextAnchor.MiddleLeft, true);
+                        txt = Label(row, "空位", TicketPoolText(fill), 76f, 0f, 940f, rowH - 2f, 20, Hex("#14532D"), TextAnchor.MiddleLeft, true);
                     rowImg.raycastTarget = true;
                     int b = blankIdx;
                     HookButton(rowImg, () => OnClickTicketBlank(b));
@@ -91,32 +91,32 @@ namespace K3101
             }
 
             // 签字栏
-            Label(paper.transform, "签字", "操作人：张工（签字）        监护人：李工（检查签字）        日期：2026-12-29", 14f, 716f, 900f, 36f, 15, Hex("#4B6075"));
+            Label(paper.transform, "签字", "操作人：张工（签字）   监护人：李工   日期：2026-12-29", 14f, 716f, 900f, 36f, 17, Hex("#4B6075"));
             Label(paper.transform, "签字状态", (ticketSigned ? "操作人已签字 " : "操作人未签字 ") + (ticketChecked ? "· 监护人已确认" : "· 监护人未确认"),
-                760f, 716f, 400f, 36f, 15, ticketChecked ? Hex("#15803D") : Hex("#8A5A00"), TextAnchor.MiddleRight, true);
+                760f, 716f, 400f, 36f, 17, ticketChecked ? Hex("#15803D") : Hex("#8A5A00"), TextAnchor.MiddleRight, true);
 
             // 右侧规则
-            var rules = PanelBox(stageLayer, "规则卡", 1246f, ContentY + 12f, 644f, 110f, Panel);
-            Label(rules.transform, "规则标题", "操作票规则", 20f, 12f, 400f, 34f, 21, Ink, TextAnchor.MiddleLeft, true);
+            var rules = PanelBox(stageLayer, "规则卡", 1246f, ContentY + 12f, 644f, 96f, Panel);
+            Label(rules.transform, "规则标题", "操作票规则", 20f, 8f, 400f, 38f, 24, Ink, TextAnchor.MiddleLeft, true);
             Label(rules.transform, "规则正文",
                 "2 人一组 · 填票 → 检查 → 签字 → 提交",
-                20f, 48f, 604f, 196f, 16, Muted, TextAnchor.UpperLeft, false, true);
+                20f, 48f, 604f, 44f, 20, Muted, TextAnchor.UpperLeft, false, true);
 
-            // 备选操作
-            var pool = PanelBox(stageLayer, "备选卡", 1246f, ContentY + 134f, 644f, 372f, PanelHi);
+            // 备选操作（两列大卡片，手机上也看得清）
+            var pool = PanelBox(stageLayer, "备选卡", 1246f, ContentY + 116f, 644f, 460f, PanelHi);
             Label(pool.transform, "备选标题", "备选操作 · 拖进空位",
-                20f, 10f, 600f, 32f, 19, Ink, TextAnchor.MiddleLeft, true);
+                20f, 6f, 600f, 40f, 24, Ink, TextAnchor.MiddleLeft, true);
             for (int i = 0; i < ticketPoolOrder.Count; i++)
             {
                 int id = ticketPoolOrder[i];
-                int col = i % 3, rowIdx = i / 3;
-                float x = 16f + col * 208f, y = 50f + rowIdx * 104f;
+                int col = i % 2, rowIdx = i / 2;
+                float x = 16f + col * 304f, y = 52f + rowIdx * 80f;
                 Color bg = Hex("#1B3350");
                 bool used = false;
                 for (int b = 0; b < ticketFilled.Length; b++) if (ticketFilled[b] == id) used = true;
-                var chip = RoundBox(pool.transform, "备选" + id, x, y, 198f, 96f, used ? Hex("#16352A") : bg, 12f);
+                var chip = RoundBox(pool.transform, "备选" + id, x, y, 296f, 74f, used ? Hex("#16352A") : bg, 12f);
                 chip.raycastTarget = true;
-                Label(chip.transform, "文字", TicketPoolText(id), 8f, 4f, 182f, 88f, 15, used ? Hex("#6FD39B") : Ink, TextAnchor.MiddleCenter, true, true);
+                Label(chip.transform, "文字", TicketPoolText(id), 6f, 3f, 284f, 68f, 19, used ? Hex("#6FD39B") : Ink, TextAnchor.MiddleCenter, true, true);
                 if (!used)
                 {
                     Draggable(chip,
@@ -131,19 +131,17 @@ namespace K3101
                 }
             }
 
-            // 底部按钮
+            // 底部按钮：填满后只点一下「签字确认并提交」就完成
             string btnLabel;
             Action btnAction;
-            if (FilledBlankCount() < TicketBlanks.Length) { btnLabel = "还差 " + (TicketBlanks.Length - FilledBlankCount()) + " 个空"; btnAction = () => Toast("点空位或把备选操作拖进空位", ToastKind.Warn, 2f); }
-            else if (!ticketSigned) { btnLabel = "签字"; btnAction = SignTicket; }
-            else if (!ticketChecked) { btnLabel = "监护人确认"; btnAction = CheckTicket; }
-            else { btnLabel = "提交 →"; btnAction = SubmitTicket; }
-            var btn = TextButton(stageLayer, "提交按钮", "K3201/ui_next", btnLabel, 1246f, ContentY + 540f, 644f, 74f, FilledBlankCount() < TicketBlanks.Length ? Hex("#3B4E63") : Good, btnAction);
+            if (FilledBlankCount() < TicketBlanks.Length) { btnLabel = "还差 " + (TicketBlanks.Length - FilledBlankCount()) + " 个空"; btnAction = () => Toast("点右侧备选操作直接填入", ToastKind.Warn, 2f); }
+            else { btnLabel = "签字确认并提交 →"; btnAction = SubmitTicketAll; }
+            var btn = TextButton(stageLayer, "提交按钮", "K3201/ui_next", btnLabel, 1246f, ContentY + 592f, 644f, 74f, FilledBlankCount() < TicketBlanks.Length ? Hex("#3B4E63") : Good, btnAction);
             if (FilledBlankCount() == TicketBlanks.Length) ticketGuideRt = btn.rectTransform;
 
-            ticketTipText = Label(stageLayer, "提示", "", 1246f, ContentY + 620f, 644f, 44f, 17, Muted, TextAnchor.MiddleCenter);
+            ticketTipText = Label(stageLayer, "提示", "", 1246f, ContentY + 674f, 644f, 44f, 19, Muted, TextAnchor.MiddleCenter);
 
-            SetTask("完善操作票：把右侧操作拖进空位（或点空位再点操作）");
+            SetTask("完善操作票：点右侧备选操作直接填入（也可拖进空位）");
             if (FilledBlankCount() < TicketBlanks.Length)
             {
                 int b = ticketActiveBlank >= 0 ? ticketActiveBlank : FirstUnfilledBlank();
@@ -164,9 +162,7 @@ namespace K3101
         {
             if (ticketFilled[blank] >= 0)
             {
-                ticketActiveBlank = blank;
-                Toast("已选第 " + (blank + 1) + " 空", ToastKind.Info, 1.6f);
-                RefreshStage();
+                Toast("这个空已填", ToastKind.Info, 1.4f);
                 return;
             }
             ticketActiveBlank = blank;
@@ -176,8 +172,8 @@ namespace K3101
 
         void OnClickTicketChip(int id)
         {
-            int blank = ticketActiveBlank >= 0 ? ticketActiveBlank : FirstUnfilledBlank();
-            if (blank < 0) { Toast("操作票已经填满，可以签字提交了", ToastKind.Info); return; }
+            int blank = ticketActiveBlank >= 0 && ticketFilled[ticketActiveBlank] < 0 ? ticketActiveBlank : FirstUnfilledBlank();
+            if (blank < 0) { Toast("操作票已经填满，点「签字确认并提交」", ToastKind.Info); return; }
             TryFillTicket(blank, id);
         }
 
@@ -216,30 +212,15 @@ namespace K3101
             RefreshStage();
         }
 
-        void SignTicket()
+        void SubmitTicketAll()
         {
             if (FilledBlankCount() < TicketBlanks.Length) return;
+            if (ticketSigned && ticketChecked) return;
             ticketSigned = true;
-            ScoreGood();
-            Toast("已签字，请监护人确认", ToastKind.Good, 1.8f);
-            RefreshStage();
-        }
-
-        void CheckTicket()
-        {
-            if (!ticketSigned) return;
             ticketChecked = true;
             ScoreGood();
-            Toast("监护人已确认 ✓", ToastKind.Good, 1.6f);
-            RefreshStage();
-        }
-
-        void SubmitTicket()
-        {
-            if (!ticketChecked) return;
-            ScoreGood();
             Sfx(SfxKind.Win, 0.5f);
-            Toast("操作票提交 ✓", ToastKind.Good, 1.6f);
+            Toast("操作票已签字确认，提交 ✓", ToastKind.Good, 1.6f);
             NextStageLater(0.9f);
         }
 
@@ -683,96 +664,5 @@ namespace K3101
             }
         }
 
-        // ============================================================ 阶段 4：倒闸操作执行监护复诵制度
-
-        static readonly string[] RuleStepText = { "退出 410 电容器组。", "拉开 211 出线开关。" };
-        static readonly string[] RulePhaseNames = { "唱票", "复诵", "确认", "执行" };
-        static readonly string[] RulePhaseRole = { "监护人", "操作人", "监护人", "操作人" };
-        static readonly string[] RulePhaseDesc =
-        {
-            "高声唱票", "手指复诵", "核对确认", "操作打 √"
-        };
-        RectTransform[] ruleCardRects;
-
-        void BuildRules()
-        {
-            ruleCardRects = new RectTransform[4];
-            bool done = ruleStep >= RuleStepText.Length * 4;
-            int phase = ruleStep % 4;
-            int round = ruleStep / 4;
-
-            var intro = PanelBox(stageLayer, "制度卡", 60f, ContentY + 12f, 1800f, 96f, Panel);
-            Label(intro.transform, "制度标题", "监护复诵制度", 24f, 10f, 400f, 34f, 24, Ink, TextAnchor.MiddleLeft, true);
-            Label(intro.transform, "制度正文", "唱票 → 复诵 → 确认 → 执行 · 一次一项", 24f, 48f, 1740f, 40f, 19, Muted, TextAnchor.MiddleLeft);
-
-            // 中央当前操作
-            var cur = PanelBox(stageLayer, "当前操作", 60f, ContentY + 124f, 1800f, 118f, PanelHi);
-            Label(cur.transform, "当前标题", done ? "监护复诵完成 ✓" : "第 " + (round + 1) + " 项 · 按顺序点流程卡", 24f, 10f, 1000f, 32f, 19, done ? Good : AccentLight, TextAnchor.MiddleLeft, true);
-            Label(cur.transform, "当前内容", done ? "下一阶段：现场 25 步倒闸操作" : RuleStepText[Mathf.Min(round, RuleStepText.Length - 1)],
-                24f, 46f, 1750f, 56f, 30, Ink, TextAnchor.MiddleLeft, true);
-
-            // 4 张流程卡
-            for (int i = 0; i < 4; i++)
-            {
-                float x = 60f + i * 458f;
-                bool isCur = !done && i == phase;
-                bool passed = done || i < phase || round > 0;
-                Color bg = isCur ? Accent : passed && !done ? Hex("#1E5A3C") : Hex("#1A2C42");
-                var card = PanelBox(stageLayer, "流程卡" + i, x, ContentY + 326f, 430f, 330f, bg);
-                card.raycastTarget = true;
-                CircleBox(card.transform, "序号", 46f, 46f, 56f, isCur ? Color.white : Hex("#2C4663"));
-                Label(card.transform, "数字", (i + 1).ToString(), 0f, 0f, 92f, 92f, 28, isCur ? Accent : Color.white, TextAnchor.MiddleCenter, true);
-                Label(card.transform, "阶段", RulePhaseNames[i], 104f, 20f, 300f, 52f, 34, isCur ? Color.white : Ink, TextAnchor.MiddleLeft, true);
-                Label(card.transform, "角色", RulePhaseRole[i], 46f, 104f, 350f, 34f, 20, isCur ? new Color(1f, 1f, 1f, 0.86f) : Muted, TextAnchor.MiddleLeft, true);
-                Label(card.transform, "说明", RulePhaseDesc[i], 46f, 148f, 350f, 120f, 26, isCur ? Color.white : Muted, TextAnchor.UpperLeft, false, true);
-                if (!done && isCur)
-                {
-                    RoundBox(card.transform, "点击提示", 46f, 268f, 338f, 44f, new Color(1f, 1f, 1f, 0.2f), 10f);
-                    Label(card.transform, "点击字", "点击 " + RulePhaseNames[i], 46f, 268f, 338f, 44f, 21, Color.white, TextAnchor.MiddleCenter, true);
-                }
-                int idx = i;
-                HookButton(card, () => OnClickRuleCard(idx));
-                ruleCardRects[i] = card.rectTransform;
-            }
-
-            // 底部按钮 / 状态
-            if (done)
-            {
-                var btn = TextButton(stageLayer, "下一步", "K3201/ui_next", "下一步 →", 660f, ContentY + 690f, 600f, 76f, Good, () =>
-                {
-                    ScoreGood();
-                    NextStageLater(0.5f);
-                });
-                SetTask("监护复诵完成 ✓");
-                GuideTo(btn.rectTransform, 12f);
-            }
-            else
-            {
-                Label(stageLayer, "进度", ruleStep + "/8", 60f, ContentY + 700f, 1800f, 48f, 21, Warn, TextAnchor.MiddleCenter, true);
-                SetTask("当前：" + RulePhaseNames[phase]);
-                GuideTo(ruleCardRects[phase], 14f);
-            }
-        }
-
-        void OnClickRuleCard(int idx)
-        {
-            if (ruleStep >= RuleStepText.Length * 4) return;
-            int phase = ruleStep % 4;
-            if (idx != phase)
-            {
-                ScoreBad("顺序错：唱票 → 复诵 → 确认 → 执行");
-                Shake(ruleCardRects[idx]);
-                return;
-            }
-            ruleStep++;
-            ScoreGood();
-            Sfx(SfxKind.Tick, 0.7f);
-            if (ruleStep >= RuleStepText.Length * 4)
-            {
-                Sfx(SfxKind.Win, 0.5f);
-                Toast("监护复诵完成 ✓", ToastKind.Good, 1.6f);
-            }
-            RefreshStage();
-        }
     }
 }

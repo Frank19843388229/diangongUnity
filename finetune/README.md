@@ -23,6 +23,11 @@
   但 `out_refine2` 过拟合退化；最终上线的是从 `out_refine1` 以 4e-5 低学习率再续训 1 epoch 的
   `out_refine3/adapter_final`（45 条小集，导出到 `export_refine3`，q4 权重 12/14 命中）；
   注意 `out_refine2` 小 lr 续训效果与 refine1 持平，未提升也未退化。
+- 第 6 轮 refine4：`build_refine4.py` 生成 `train_refine4.jsonl`（K31-02 知识库问答 19 条 + 隐患判分保留 10 条）
+  与 `val_k3102.jsonl`。从 `out_refine3/adapter_final` 以 lr 4e-5 续训 1 epoch（4 steps，约 13 分钟），
+  导出 `export_refine4` 的 q4 覆盖上线权重（原 refine3 q4 备份到 `E:\qwen_ft_work\backup\refine3-q4_k_m.gguf`）。
+  评测：默认验证集隐患完全命中 10/14（与 refine3 同）、ev_sub 0.948 / ev_rule 0.897、问答召回 0.976；
+  K31-02 问答召回 0.873（与 refine3 相同，见 `eval_report_refine4_vs_refine3.json` / `eval_report_k3102_refine4.json`）。
 
 ## 复现步骤（CPU 也可跑，约需数小时）
 

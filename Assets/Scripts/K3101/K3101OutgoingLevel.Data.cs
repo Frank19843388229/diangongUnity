@@ -217,7 +217,7 @@ namespace K3101
 
         // 阶段 7 倒闸操作
         int opStep;
-        int opPhase;        // 0 唱票(自动) 1 待复诵 2 待确认 3 待执行
+        int opPhase;        // 固定为 3（待执行）：点击设备图片 / 拖牌直接执行，不再点按钮复诵确认
         bool opAdvancing;
         string opBubble = "";
 
@@ -269,7 +269,7 @@ namespace K3101
                     break;
                 case K31Stage.Operate:
                     opStep = 0;
-                    opPhase = 1;
+                    opPhase = 3;
                     opAdvancing = false;
                     opBubble = "请监护人唱票，操作人复诵";
                     ResetBoardState();
