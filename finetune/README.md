@@ -28,6 +28,19 @@
   导出 `export_refine4` 的 q4 覆盖上线权重（原 refine3 q4 备份到 `E:\qwen_ft_work\backup\refine3-q4_k_m.gguf`）。
   评测：默认验证集隐患完全命中 10/14（与 refine3 同）、ev_sub 0.948 / ev_rule 0.897、问答召回 0.976；
   K31-02 问答召回 0.873（与 refine3 相同，见 `eval_report_refine4_vs_refine3.json` / `eval_report_k3102_refine4.json`）。
+- 第 7 轮 refine5：`build_refine5.py` 生成 `train_refine5.jsonl`（40 条：针对验证集失分模式构造的隐患样本 16 条 +
+  K31-02 问答 19 条 + 问答回放 5 条），从 `out_refine4/adapter_final` 以 lr 4e-5 续训 1 epoch（5 steps），
+  导出 `export_refine5`。评测退化（默认验证集 8/14，见 `eval_report_refine5_vs_refine4.json`），弃用。
+- 第 8 轮 refine6（当前上线）：`build_refine6.py` 生成 `train_refine6.jsonl`（92 条：分层抽样的隐患判分 68 条
+  （零命中 10 + 短答案 10 + 高压多命中 16 + 低压多命中 32）+ K31-02 问答 19 条 + 问答回放 5 条），
+  从 `out_refine4/adapter_final` 以 lr 3e-5 续训 1 epoch（12 steps），导出 `export_refine6` 的 q4 覆盖上线权重
+  （原 refine4 q4 备份到 `E:\qwen_ft_work\backup\refine4-q4_k_m.gguf`）。
+  评测：默认验证集隐患完全命中 10/14（与 refine4 持平），ev_sub 0.982 / ev_rule 0.964（refine4 为 0.948 / 0.897）、
+  问答召回 0.976；完整 40 条隐患验证集 29/40（refine4 为 28/40），ev_sub 0.987 / ev_rule 0.918；K31-02 问答召回 0.873（持平）。
+  见 `eval_report_refine6_vs_refine4.json` / `eval_report_refine6_fullval_vs_refine4.json` / `eval_report_k3102_refine6.json`。
+
+> CPU 训练注意：本机 `--batch-size 2` 时训练进程会在 `c10.dll` 崩溃（0xC0000005，前几轮也出现过）；
+> 改用 `--batch-size 1 --grad-accum 8`（等效 batch 8）后稳定，且约 4s/micro、79 tok/s，一轮 90 条样本约 7 分钟。
 
 ## 复现步骤（CPU 也可跑，约需数小时）
 
