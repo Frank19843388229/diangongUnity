@@ -19,14 +19,46 @@ namespace K3101
             if (!string.IsNullOrEmpty(alias)) equipTargets[alias] = rt;
         }
 
-        RectTransform EquipDevice(Transform p, string key, string title, string sub, float x, float y, float w, float h, Color subCol, string alias = null)
+        RectTransform EquipDevice(Transform p, string key, string title, string sub, float x, float y, float w, float h, Color subCol, string alias = null, string art = null, bool clickable = true)
         {
             var img = RoundBox(p, "设备_" + key, x, y, w, h, Hex("#22323F"), 8f);
             img.raycastTarget = true;
-            int ts = title.Length > 6 ? 15 : 17;
-            Label(img.transform, "标题", title, 4f, h * 0.08f, w - 8f, h * 0.44f, ts, Color.white, TextAnchor.MiddleCenter, true, true);
-            Label(img.transform, "状态", sub, 4f, h * 0.5f, w - 8f, h * 0.46f, 14, subCol, TextAnchor.MiddleCenter, true, true);
-            if (key != "201Static" && key != "201Decor") HookButton(img, () => OnOperateClick(key));
+            bool hasArt = !string.IsNullOrEmpty(art) && Load(art) != null;
+            if (hasArt)
+            {
+                bool two = !string.IsNullOrEmpty(sub);
+                if (w >= h * 1.9f)
+                {
+                    // 宽扁的框：左图右字
+                    float s = h - 8f;
+                    Pic(img.transform, "图", art, 4f, 4f, s, s);
+                    float tx = s + 6f, tw = w - tx - 4f;
+                    Label(img.transform, "标题", title, tx, two ? 4f : 0f, tw, two ? h * 0.5f : h, title.Length > 4 ? 12 : 13, Color.white, TextAnchor.MiddleLeft, true);
+                    if (two) Label(img.transform, "状态", sub, tx, h * 0.5f, tw, h * 0.5f - 4f, 12, subCol, TextAnchor.MiddleLeft, true);
+                }
+                else
+                {
+                    // 方框：上图下字
+                    float capH = 22f;
+                    Pic(img.transform, "图", art, 4f, 2f, w - 8f, h - capH - 4f);
+                    if (two)
+                    {
+                        Label(img.transform, "标题", title, 8f, h - capH, w * 0.52f, capH, 13, Color.white, TextAnchor.MiddleLeft, true);
+                        Label(img.transform, "状态", sub, w * 0.40f, h - capH, w * 0.60f - 8f, capH, 12, subCol, TextAnchor.MiddleRight, true);
+                    }
+                    else
+                    {
+                        Label(img.transform, "标题", title, 4f, h - capH, w - 8f, capH, 13, Color.white, TextAnchor.MiddleCenter, true);
+                    }
+                }
+            }
+            else
+            {
+                int ts = title.Length > 6 ? 15 : 17;
+                Label(img.transform, "标题", title, 4f, h * 0.08f, w - 8f, h * 0.44f, ts, Color.white, TextAnchor.MiddleCenter, true, true);
+                Label(img.transform, "状态", sub, 4f, h * 0.5f, w - 8f, h * 0.46f, 14, subCol, TextAnchor.MiddleCenter, true, true);
+            }
+            if (clickable) HookButton(img, () => OnOperateClick(key));
             RegisterTarget(key, img.rectTransform, alias);
             return img.rectTransform;
         }
@@ -91,15 +123,12 @@ namespace K3101
 
             // 1) 201 进线柜 / 201-41 计量柜 / 49PT 柜
             var cab201 = DrawCabinet(scene.transform, "201", 8f, 40f, 172f, 600f, "201 进线柜", "", true);
-            EquipDevice(cab201, "201Static", "201 进线开关", "", 20f, 96f, 132f, 84f, Hex("#B45309")); // 静态装饰（不可点）
+            EquipDevice(cab201, "201Static", "201 开关", "", 20f, 96f, 132f, 84f, Hex("#B45309"), null, "K3101/dev_breaker", false); // 静态装饰（不可点）
             var cab20141 = DrawCabinet(scene.transform, "201-41", 186f, 40f, 134f, 600f, "201-41 计量柜", "", true);
-            RoundBox(cab20141, "表1", 18f, 96f, 98f, 76f, Hex("#22323F"), 8f);
-            Label(cab20141.transform, "表1字", "电流表", 18f, 96f, 98f, 76f, 15, Color.white, TextAnchor.MiddleCenter, true);
-            RoundBox(cab20141, "表2", 18f, 190f, 98f, 76f, Hex("#22323F"), 8f);
-            Label(cab20141.transform, "表2字", "电能表", 18f, 190f, 98f, 76f, 15, Color.white, TextAnchor.MiddleCenter, true);
+            EquipDevice(cab20141, "201MeterA", "电流表", "", 18f, 96f, 98f, 76f, Color.white, null, "K3201/equip_ammeter", false);
+            EquipDevice(cab20141, "201MeterB", "电能表", "", 18f, 190f, 98f, 76f, Color.white, null, "K3101/dev_kwh", false);
             var cabPT = DrawCabinet(scene.transform, "49PT", 326f, 40f, 118f, 600f, "49PT 柜", "", true);
-            RoundBox(cabPT, "pt", 14f, 100f, 90f, 90f, Hex("#22323F"), 8f);
-            Label(cabPT.transform, "pt字", "电压互感器", 10f, 100f, 98f, 90f, 14, Color.white, TextAnchor.MiddleCenter, true, true);
+            EquipDevice(cabPT, "49PT", "电压互感器", "", 14f, 100f, 90f, 90f, Color.white, null, "K3101/dev_pt", false);
 
             // 围栏（第 20 步的安全措施结果）
             if (fenceSet)
@@ -122,26 +151,15 @@ namespace K3101
 
             // 2) 1# 变压器
             var cabT = DrawCabinet(scene.transform, "1#变压器", 450f, 40f, 168f, 600f, "1# 变压器", "");
-            RoundBox(cabT, "器身", 20f, 76f, 128f, 150f, Hex("#9AA7B4"), 8f);
-            for (int i = 0; i < 6; i++) Line(cabT, "散热" + i, 34f + i * 20f, 92f, 34f + i * 20f, 210f, 4f, Hex("#7A8896"));
+            Pic(cabT, "器身", "K3101/dev_transformer", 20f, 64f, 128f, 152f);
             RoundBox(cabT, "低压区", 14f, 248f, 140f, 168f, Hex("#E4ECF3"), 8f);
             Label(cabT.transform, "低压字", "低压侧", 14f, 252f, 140f, 26f, 14, Hex("#334A60"), TextAnchor.MiddleCenter, true);
             CircleBox(cabT, "A", 40f, 316f, 26f, Hex("#F2C01A"));
             CircleBox(cabT, "B", 84f, 316f, 26f, Hex("#22A64B"));
             CircleBox(cabT, "C", 128f, 316f, 26f, Hex("#E03A2F"));
             Label(cabT.transform, "相字", "A   B   C", 20f, 336f, 128f, 24f, 14, Hex("#334A60"), TextAnchor.MiddleCenter, true);
-            var tv = RoundBox(cabT, "设备_TransVerify", 14f, 392f, 140f, 62f, Hex("#22323F"), 8f);
-            tv.raycastTarget = true;
-            Label(tv.transform, "标题", "低压侧验电", 4f, 4f, 132f, 30f, 15, Color.white, TextAnchor.MiddleCenter, true);
-            Label(tv.transform, "状态", transVerified ? "验明无电 0V ✓" : "用低压验电器", 4f, 32f, 132f, 26f, 13, transVerified ? Good : Warn, TextAnchor.MiddleCenter, true);
-            HookButton(tv, () => OnOperateClick("TransVerify"));
-            RegisterTarget("TransVerify", tv.rectTransform);
-            var tg = RoundBox(cabT, "设备_TransGround", 14f, 462f, 140f, 68f, transGrounded ? Hex("#163A2E") : Hex("#22323F"), 8f);
-            tg.raycastTarget = true;
-            Label(tg.transform, "标题", "1# 接地线", 4f, 4f, 132f, 32f, 15, Color.white, TextAnchor.MiddleCenter, true);
-            Label(tg.transform, "状态", transGrounded ? "已挂接 ✓" : "拖到这里", 4f, 36f, 132f, 28f, 13, transGrounded ? Good : Warn, TextAnchor.MiddleCenter, true);
-            HookButton(tg, () => OnOperateClick("TransGround"));
-            RegisterTarget("TransGround", tg.rectTransform);
+            EquipDevice(cabT, "TransVerify", "低压侧验电", transVerified ? "0V ✓" : "未验电", 14f, 392f, 140f, 62f, transVerified ? Good : Warn, null, "K3101/dev_lv_pen");
+            EquipDevice(cabT, "TransGround", "1# 接地线", transGrounded ? "已挂接" : "待挂接", 14f, 462f, 140f, 68f, transGrounded ? Good : Warn, null, "K3201/tool_groundwire");
             if (transGrounded)
             {
                 Line(cabT, "接地线", 128f, 332f, 154f, 462f, 5f, Hex("#F2C01A"));
@@ -150,37 +168,36 @@ namespace K3101
 
             // 3) 401 进线柜
             var cab401 = DrawCabinet(scene.transform, "401", 624f, 40f, 210f, 600f, "401 进线柜", "", true);
-            EquipDevice(cab401, "401Switch", "401 进线开关", in401Closed ? "合闸（运行）" : "已拉开（分闸）",
-                24f, 74f, 162f, 92f, in401Closed ? Hex("#FF8A70") : Good, "401Handle");
-            EquipDevice(cab401, "401Handcart", "401 手车", in401Test ? "已摇至试验位置 ✓" : "工作位置",
-                24f, 200f, 162f, 92f, in401Test ? Good : Hex("#9FD3FF"));
-            EquipDevice(cab401, "401PosCheck", "位置指示", in401Test ? "在试验位置 ✓" : "在工作位置",
-                24f, 324f, 162f, 68f, in401Test ? Good : Warn);
-            EquipDevice(cab401, "401Check", "状态检查", in401Closed ? "合闸位置" : "确已拉开 ✓",
-                24f, 406f, 162f, 68f, in401Closed ? Warn : Good);
+            EquipDevice(cab401, "401Switch", "401 开关", in401Closed ? "合闸" : "分闸",
+                24f, 74f, 162f, 92f, in401Closed ? Hex("#FF8A70") : Good, "401Handle", "K3101/dev_breaker");
+            EquipDevice(cab401, "401Handcart", "401 手车", in401Test ? "试验位 ✓" : "工作位",
+                24f, 200f, 162f, 92f, in401Test ? Good : Hex("#9FD3FF"), null, "K3101/dev_handcart");
+            EquipDevice(cab401, "401PosCheck", "位置指示", in401Test ? "试验位 ✓" : "工作位",
+                24f, 324f, 162f, 68f, in401Test ? Good : Warn, null, "K3101/dev_pos");
+            EquipDevice(cab401, "401Check", "状态检查", in401Closed ? "合闸" : "分闸 ✓",
+                24f, 406f, 162f, 68f, in401Closed ? Warn : Good, null, "K3101/dev_state");
             if (sign401Ground) AttachMiniSign(equipTargets["401Switch"], K31SignKind.Grounded, 0);
             if (sign401NoClose) AttachMiniSign(equipTargets["401Switch"], K31SignKind.NoClose, sign401Ground ? 1 : 0);
 
             // 4) 410 电容器柜
             var cab410 = DrawCabinet(scene.transform, "410", 840f, 40f, 172f, 600f, "410 电容器柜", "", true);
-            EquipDevice(cab410, "410Switch", "410 电容器组", cap410Closed ? "运行（合）" : "已退出（分）",
-                18f, 96f, 136f, 112f, cap410Closed ? Hex("#FF8A70") : Good);
-            CircleBox(cab410, "运行灯", 86f, 244f, 28f, cap410Closed ? Hex("#E04A3A") : Hex("#3FA66B"));
-            RoundBox(cab410, "电容组", 18f, 320f, 136f, 90f, Hex("#E4ECF3"), 8f);
+            EquipDevice(cab410, "410Switch", "410 电容", cap410Closed ? "运行" : "退出",
+                18f, 96f, 136f, 112f, cap410Closed ? Hex("#FF8A70") : Good, null, "K3201/equip_capacitor");
+            Pic(cab410, "运行灯", cap410Closed ? "K3201/equip_lamp_red" : "K3201/equip_lamp_green", 82f, 232f, 44f, 44f);
 
             // 5) 411 出线柜
             var cab411 = DrawCabinet(scene.transform, "411", 1018f, 40f, 172f, 600f, "411 出线柜", "", true);
-            EquipDevice(cab411, "411Switch", "411 出线开关", out411Closed ? "合闸（运行）" : "已拉开（分）",
-                18f, 96f, 136f, 104f, out411Closed ? Hex("#FF8A70") : Good);
-            EquipDevice(cab411, "411Check", "状态指示", out411Closed ? "合闸位置" : "确已拉开 ✓",
-                18f, 214f, 136f, 78f, out411Closed ? Warn : Good);
+            EquipDevice(cab411, "411Switch", "411 开关", out411Closed ? "合闸" : "分闸",
+                18f, 96f, 136f, 104f, out411Closed ? Hex("#FF8A70") : Good, null, "K3101/dev_breaker");
+            EquipDevice(cab411, "411Check", "状态指示", out411Closed ? "合闸" : "分闸 ✓",
+                18f, 214f, 136f, 78f, out411Closed ? Warn : Good, null, "K3101/dev_state");
 
             // 6) 211 出线柜
             var cab211 = DrawCabinet(scene.transform, "211", 1196f, 40f, 308f, 600f, "211 出线柜", "", true);
-            EquipDevice(cab211, "211Switch", "211 出线开关", out211Closed ? "合闸（运行）" : "已拉开（分）",
-                18f, 74f, 136f, 88f, out211Closed ? Hex("#FF8A70") : Good, "211Handle");
-            EquipDevice(cab211, "211Check", "状态指示", out211Closed ? "合闸位置" : "确已拉开 ✓",
-                162f, 74f, 128f, 88f, out211Closed ? Warn : Good);
+            EquipDevice(cab211, "211Switch", "211 开关", out211Closed ? "合闸" : "分闸",
+                18f, 74f, 136f, 88f, out211Closed ? Hex("#FF8A70") : Good, "211Handle", "K3101/dev_breaker");
+            EquipDevice(cab211, "211Check", "状态指示", out211Closed ? "合闸" : "分闸 ✓",
+                162f, 74f, 128f, 88f, out211Closed ? Warn : Good, null, "K3101/dev_state");
             // 带电显示器
             var disp = RoundBox(cab211, "设备_211Display", 18f, 172f, 136f, 88f, Hex("#22323F"), 8f);
             disp.raycastTarget = true;
@@ -192,20 +209,20 @@ namespace K3101
             }
             HookButton(disp, () => OnOperateClick("211Display"));
             RegisterTarget("211Display", disp.rectTransform);
-            EquipDevice(cab211, "211Handcart", "211 手车", out211Test ? "已摇至试验位置 ✓" : "工作位置",
-                162f, 172f, 128f, 88f, out211Test ? Good : Hex("#9FD3FF"));
-            EquipDevice(cab211, "211Store", "储能电源", storePowerOn ? "投入（合）" : "已拉开（分）",
-                18f, 270f, 136f, 76f, storePowerOn ? Warn : Good);
-            EquipDevice(cab211, "211PosCheck", "位置指示", out211Test ? "在试验位置 ✓" : "在工作位置",
-                162f, 270f, 128f, 76f, out211Test ? Good : Warn);
-            EquipDevice(cab211, "211Ctrl", "控制电源", ctrlPowerOn ? "投入（合）" : "已拉开（分）",
-                18f, 356f, 136f, 76f, ctrlPowerOn ? Warn : Good);
-            EquipDevice(cab211, "211GroundSwitch", "211-7 接地刀闸", ground211Closed ? "确已合上 ✓" : "已拉开（分）",
-                162f, 356f, 128f, 76f, ground211Closed ? Good : Hex("#9FD3FF"), "211GroundLever");
-            EquipDevice(cab211, "211GroundCheck", "刀闸检查", ground211Closed ? "确已合上 ✓" : "未合上",
-                162f, 442f, 128f, 52f, ground211Closed ? Good : Warn);
-            EquipDevice(cab211, "211CableDoor", "电缆室门", signCableDoor ? "已挂“在此工作”牌" : "挂“在此工作”",
-                18f, 508f, 272f, 74f, signCableDoor ? Good : Hex("#9FD3FF"));
+            EquipDevice(cab211, "211Handcart", "211 手车", out211Test ? "试验位 ✓" : "工作位",
+                162f, 172f, 128f, 88f, out211Test ? Good : Hex("#9FD3FF"), null, "K3101/dev_handcart");
+            EquipDevice(cab211, "211Store", "储能电源", storePowerOn ? "投入" : "拉开",
+                18f, 270f, 136f, 76f, storePowerOn ? Warn : Good, null, "K3101/dev_store");
+            EquipDevice(cab211, "211PosCheck", "位置指示", out211Test ? "试验位 ✓" : "工作位",
+                162f, 270f, 128f, 76f, out211Test ? Good : Warn, null, "K3101/dev_pos");
+            EquipDevice(cab211, "211Ctrl", "控制电源", ctrlPowerOn ? "投入" : "拉开",
+                18f, 356f, 136f, 76f, ctrlPowerOn ? Warn : Good, null, "K3101/dev_ctrl");
+            EquipDevice(cab211, "211GroundSwitch", "接地刀闸", ground211Closed ? "合上 ✓" : "分闸",
+                162f, 356f, 128f, 76f, ground211Closed ? Good : Hex("#9FD3FF"), "211GroundLever", "K3101/dev_ground");
+            EquipDevice(cab211, "211GroundCheck", "刀闸检查", ground211Closed ? "合上 ✓" : "未合",
+                162f, 436f, 128f, 62f, ground211Closed ? Good : Warn, null, "K3101/dev_state");
+            EquipDevice(cab211, "211CableDoor", "电缆室门", signCableDoor ? "已挂牌" : "未挂牌",
+                18f, 508f, 272f, 74f, signCableDoor ? Good : Hex("#9FD3FF"), null, "K3201/ui_door");
             if (sign211Switch) AttachMiniSign(equipTargets["211Switch"], K31SignKind.NoClose, 0);
             if (sign211Ground) AttachMiniSign(equipTargets["211GroundSwitch"], K31SignKind.Grounded, 0);
 
