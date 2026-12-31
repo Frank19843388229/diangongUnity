@@ -86,6 +86,10 @@ Unity.exe -batchmode -quit -projectPath . \
 `Library/`、`Build/`、`Logs/`、`Temp/`、`Screenshots/`、`Backups/` 等可再生成的目录已在
 `.gitignore` 中排除，clone 后由 Unity 自动重建。
 
+## 素材说明
+
+项目中的图片素材均由 AI 生成。
+
 ## 许可证
 
 本项目采用 **MIT + NO CLAUDE License（MITNC-1.0）**，全文见 [LICENSE](LICENSE)。

@@ -367,6 +367,11 @@ public class Sence6LevelSelect : MonoBehaviour
             var artNote = UIKit.Label(artBox.transform, "离线运行 · 本地模型与知识库随应用打包", 13, SubInk, TextAnchor.MiddleCenter);
             UIKit.Anchor(artNote.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f),
                 new Vector2(8f, 4f), new Vector2(-8f, 28f));
+            var artTagBg = UIKit.Panel(artBox.transform, "AI生成标注底", new Color(0.05f, 0.09f, 0.14f, 0.82f), 8);
+            UIKit.Anchor(artTagBg.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(10f, -32f), new Vector2(160f, -8f));
+            var artTag = UIKit.Label(artTagBg.transform, "图片均由 AI 生成", 12, SubInk, TextAnchor.MiddleCenter);
+            UIKit.Stretch(artTag.rectTransform, 0f, 0f, 0f, 0f);
         }
         else
         {
