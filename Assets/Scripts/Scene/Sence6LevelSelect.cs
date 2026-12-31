@@ -349,23 +349,41 @@ public class Sence6LevelSelect : MonoBehaviour
         UIKit.Anchor(progressHint.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
             new Vector2(32f, -274f), new Vector2(-32f, -250f));
 
-        var hwRow = BuildCheckRow(leftCard.transform, 294f, "硬件环境");
-        var aiRow = BuildCheckRow(leftCard.transform, 348f, "本地 AI 模型");
-        var kbRow = BuildCheckRow(leftCard.transform, 402f, "降级知识库");
+        var hwRow = BuildCheckRow(leftCard.transform, 286f, "硬件环境");
+        var aiRow = BuildCheckRow(leftCard.transform, 332f, "本地 AI 模型");
+        var kbRow = BuildCheckRow(leftCard.transform, 378f, "降级知识库");
 
-        var note = UIKit.PanelStroked(leftCard.transform, "离线说明", new Color(0.08f, 0.14f, 0.21f, 0.75f),
-            new Color(0.30f, 0.42f, 0.58f, 0.45f), 14, 1f);
-        UIKit.Anchor(note.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
-            new Vector2(32f, -590f), new Vector2(-32f, -472f));
-        var noteTitle = UIKit.Label(note.transform, "离线运行  ·  数据保存在本机", 17, TitleInk, TextAnchor.MiddleLeft, true);
-        UIKit.Anchor(noteTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
-            new Vector2(16f, -42f), new Vector2(-16f, -12f));
-        var noteBody = UIKit.Label(note.transform, "本地模型与安全知识库随应用打包，无需联网即可使用。", 16, SubInk, TextAnchor.UpperLeft);
-        noteBody.lineSpacing = 1.15f;
-        noteBody.horizontalOverflow = HorizontalWrapMode.Wrap;
-        noteBody.verticalOverflow = VerticalWrapMode.Overflow;
-        UIKit.Anchor(noteBody.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f),
-            new Vector2(16f, 10f), new Vector2(-16f, -46f));
+        // 卡片底部：AI 生成插画（Resources/LevelSelect/loading_ai_art）+ 离线说明
+        var artSprite = LoadLoadingArt();
+        if (artSprite != null)
+        {
+            var artBox = UIKit.PanelStroked(leftCard.transform, "AI插画框", new Color(0.06f, 0.11f, 0.17f, 0.9f),
+                new Color(0.30f, 0.42f, 0.58f, 0.45f), 14, 1f);
+            UIKit.Anchor(artBox.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f),
+                new Vector2(32f, 14f), new Vector2(-32f, 232f));
+            var artImg = UIKit.Img(artBox.transform, "AI插画", artSprite);
+            artImg.preserveAspect = true;
+            UIKit.Stretch(artImg.rectTransform, 5f, 30f, 5f, 5f);
+            var artNote = UIKit.Label(artBox.transform, "离线运行 · 本地模型与知识库随应用打包", 13, SubInk, TextAnchor.MiddleCenter);
+            UIKit.Anchor(artNote.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f),
+                new Vector2(8f, 4f), new Vector2(-8f, 28f));
+        }
+        else
+        {
+            var note = UIKit.PanelStroked(leftCard.transform, "离线说明", new Color(0.08f, 0.14f, 0.21f, 0.75f),
+                new Color(0.30f, 0.42f, 0.58f, 0.45f), 14, 1f);
+            UIKit.Anchor(note.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(32f, -590f), new Vector2(-32f, -472f));
+            var noteTitle = UIKit.Label(note.transform, "离线运行  ·  数据保存在本机", 17, TitleInk, TextAnchor.MiddleLeft, true);
+            UIKit.Anchor(noteTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(16f, -42f), new Vector2(-16f, -12f));
+            var noteBody = UIKit.Label(note.transform, "本地模型与安全知识库随应用打包，无需联网即可使用。", 16, SubInk, TextAnchor.UpperLeft);
+            noteBody.lineSpacing = 1.15f;
+            noteBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            noteBody.verticalOverflow = VerticalWrapMode.Overflow;
+            UIKit.Anchor(noteBody.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f),
+                new Vector2(16f, 10f), new Vector2(-16f, -46f));
+        }
 
         // 右侧：安全操作规程（两列排版，填满卡片而不是堆在上半部）
         var rules = UIKit.PanelStroked(root, "安全操作规程", cardFill, cardStroke, 20, 1.5f);
@@ -1004,6 +1022,19 @@ public class Sence6LevelSelect : MonoBehaviour
     {
         if (backdropSprite == null) backdropSprite = BuildBackdrop();
         return backdropSprite;
+    }
+
+    /// <summary>启动加载界面左侧底部的 AI 生成插画（Resources/LevelSelect/loading_ai_art）。</summary>
+    static Sprite LoadLoadingArt()
+    {
+        var sp = Resources.Load<Sprite>("LevelSelect/loading_ai_art");
+        if (sp == null)
+        {
+            var tex = Resources.Load<Texture2D>("LevelSelect/loading_ai_art");
+            if (tex != null)
+                sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        }
+        return sp;
     }
 
     Sprite CardIcon(IconKind kind, Color accent, Color light)
