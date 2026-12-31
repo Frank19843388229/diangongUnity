@@ -110,8 +110,9 @@ public static class AIAssistantBootstrap
         var root = new GameObject("AI助手");
         root.SetActive(false);
 
-        // 设备不可以用AI时不创建 LLM/LocalChat，只保留助手外壳用来显示「不可以用AI」
-        if (LLMAvailability.Available)
+        // 设备不可以用AI时不创建 LLM/LocalChat，只保留助手外壳用来显示「不可以用AI」；
+        // 启动加载界面已预热过常驻模型时直接复用，由 SafetyQARig.BuildLLM 接管
+        if (LLMAvailability.Available && LocalChatHost.Instance == null)
         {
             var llmGo = new GameObject("LocalLLM(Qwen2.5-0.5B)");
             llmGo.transform.SetParent(root.transform, false);

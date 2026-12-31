@@ -42,6 +42,16 @@ public static class LLMAvailability
     /// <summary>是否已经完成加载/推理阶段的最终判定</summary>
     public static bool RuntimeChecked => runtimeChecked;
 
+    /// <summary>是否为手机端且硬件筛查未通过（手机配置不支持本地大模型，直接走知识库降级）。</summary>
+    public static bool PhoneConfigUnsupported
+    {
+        get
+        {
+            if (!evaluated) Evaluate();
+            return Application.isMobilePlatform && !hardwarePassed;
+        }
+    }
+
     /// <summary>本地大模型能不能用（未判断过时自动判断一次）</summary>
     public static bool Available
     {

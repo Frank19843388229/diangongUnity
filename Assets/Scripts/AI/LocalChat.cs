@@ -61,8 +61,19 @@ public class LocalChat : MonoBehaviour
         if (!LLMAvailability.Available)
         {
             Debug.Log($"[LocalChat] 不可以用AI（{LLMAvailability.Reason}），跳过模型加载");
+            LocalChatHost.Release(this);
             if (_llm != null) _llm.enabled = false; // LLM.Awake 会检查 enabled，确保不启动本地服务
             gameObject.SetActive(false);
+            return;
+        }
+
+        // 全局只保留一个本地模型：启动界面预热后，旧场景（Sence4 / HighVoltageHazard / Scene2 / Scene3）
+        // 里预置的 LocalChat 对象直接停用销毁，避免重复加载模型、抢同一端口
+        if (!LocalChatHost.Claim(this))
+        {
+            Debug.Log("[LocalChat] 已有常驻模型实例，跳过场景内预置的重复模型对象");
+            gameObject.SetActive(false);
+            Destroy(gameObject);
             return;
         }
 
@@ -229,6 +240,57 @@ public class LocalChat : MonoBehaviour
         {
             Debug.LogError($"[LocalChat] 推理异常：{e.Message}");
             return null;
+        }
+    }
+
+    /// <summary>启动预热消息（不写入对话历史，只用来确认推理链路并吃掉首次生成的冷启动时间）。</summary>
+    public const string StartupWarmupPrompt = "你好";
+    /// <summary>预热回复限长，保证在手机 CPU 上也能很快输出完。</summary>
+    public const int StartupWarmupTokens = 24;
+    /// <summary>预热消息等待上限（秒）。</summary>
+    public const float StartupWarmupTimeout = 90f;
+
+    /// <summary>
+    /// 发送一条预热消息并等待模型把回复完整输出完（不写入对话历史）。
+    /// 返回模型回复；超时、异常或输出为空时返回 null。
+    /// </summary>
+    public async Task<string> WarmupChat(string message = StartupWarmupPrompt,
+        int maxTokens = StartupWarmupTokens, Action<string> onToken = null,
+        float timeoutSeconds = StartupWarmupTimeout)
+    {
+        if (Character == null) return null;
+        if (!IsReady && !await WaitReady()) return null;
+        if (string.IsNullOrWhiteSpace(message)) return null;
+
+        int originalPredict = Character.numPredict;
+        if (maxTokens > 0) Character.numPredict = maxTokens;
+        try
+        {
+            Task<string> chatTask = Character.Chat(message, onToken, null, false);
+            Task finished = await Task.WhenAny(chatTask, Task.Delay(Mathf.RoundToInt(Mathf.Max(1f, timeoutSeconds) * 1000f)));
+            if (finished != chatTask)
+            {
+                Cancel();
+                Debug.LogWarning($"[LocalChat] 预热消息 {timeoutSeconds:0} 秒内未输出完，已中断");
+                return null;
+            }
+            string answer = await chatTask;
+            if (string.IsNullOrWhiteSpace(answer))
+            {
+                Debug.LogWarning("[LocalChat] 预热消息没有输出任何内容");
+                return null;
+            }
+            Debug.Log($"[LocalChat] 预热消息完成：{answer.Trim().Replace('\n', ' ').Replace('\r', ' ')}");
+            return answer;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[LocalChat] 预热消息推理失败：{e.Message}");
+            return null;
+        }
+        finally
+        {
+            if (Character != null) Character.numPredict = originalPredict;
         }
     }
 

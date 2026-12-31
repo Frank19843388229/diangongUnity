@@ -58,6 +58,12 @@ public class Sence6LevelSelect : MonoBehaviour
     public string heading = "电工实操仿真实训";
     public string subHeading = "选择关卡开始练习";
 
+    // 素材侵权联系：与 README「素材说明」保持一致
+    const string InfringementContactQQ = "3067625388";
+    const string InfringementNoticeBody =
+        "素材仅供教学实训，部分内容参考自网络。\n如侵犯您的权益请联系删除，感谢理解。\nQQ：" + InfringementContactQQ + "（点击复制）";
+    const string InfringementCopiedText = "已复制 QQ：" + InfringementContactQQ;
+
     [Header("画布")]
     public int canvasSortingOrder = 100;
 
@@ -282,7 +288,10 @@ public class Sence6LevelSelect : MonoBehaviour
         StartCoroutine(StartupLoadingRoutine());
     }
 
-    /// <summary>启动加载界面：判断本机能不能用本地大模型（LM），并展示安全操作规程，再进入选关大厅。</summary>
+    /// <summary>
+    /// 启动加载界面：判断本机能不能用本地大模型（LM），并展示安全操作规程，再进入选关大厅。
+    /// 硬件够用时真正加载模型并发一条预热消息，等模型输出完成才进入选关界面。
+    /// </summary>
     IEnumerator StartupLoadingRoutine()
     {
         var root = UIKit.Node(canvas.transform, "启动加载界面");
@@ -412,47 +421,131 @@ public class Sence6LevelSelect : MonoBehaviour
         BuildRuleColumn(rules.transform, 0f, 0.5f, 28f, 14f, 0, 7);
         BuildRuleColumn(rules.transform, 0.5f, 1f, 14f, 28f, 7, SafetyRules.Length);
 
-        // 先渲染一帧极轻首屏，再同步执行检测：避免检测与跳转挤在同一帧、页面一闪而过
+        // 先渲染一帧极轻首屏，再执行检测：避免检测与跳转挤在同一帧、页面一闪而过
         yield return null;
 
-        // 按真实检测结果显示状态（Evaluate 本身是同步的硬件/模型文件检查）
-        if (LLMAvailability.Evaluate())
+        // 第一步：硬件/模型文件快速筛查（Evaluate 本身是同步的）
+        bool hardwareOk = LLMAvailability.Evaluate();
+
+        void ShowOffline(string fallbackReason)
         {
-            status.text = "本地 AI 可用";
-            status.color = UITheme.Good;
-            reason.text = "设备性能满足运行本地大模型，正在进入实训大厅…";
-            SetCheckRow(hwRow, true, "通过");
-            SetCheckRow(aiRow, true, "已就绪");
-            SetCheckRow(kbRow, true, "已启用");
-            progressHint.text = "检测完成  ·  本地 AI 模式";
+            bool phoneUnsupported = LLMAvailability.PhoneConfigUnsupported;
+            status.text = phoneUnsupported ? "手机配置不支持" : "不可以用AI";
+            status.color = UITheme.Bad;
+            string why = LLMAvailability.Reason;
+            if (string.IsNullOrEmpty(why)) why = fallbackReason;
+            if (phoneUnsupported)
+                reason.text = "手机配置不支持：" + why + "，已切换为本地知识库问答。";
+            else
+                reason.text = string.IsNullOrEmpty(why)
+                    ? "当前设备暂不满足本地大模型运行要求，已切换为本地知识库问答。"
+                    : why + "，已切换为本地知识库问答。";
+            SetCheckRow(hwRow, hardwareOk, hardwareOk ? "通过" : "不满足");
+            SetCheckRow(aiRow, false, "不可用");
+            SetCheckRow(kbRow, true, "已切换");
+            progressHint.text = phoneUnsupported
+                ? "已跳过模型预热  ·  知识库降级模式"
+                : "检测完成  ·  知识库降级模式";
+        }
+
+        if (!hardwareOk)
+        {
+            // 手机配置不支持本地大模型：不加载模型、不发预热消息，直接以知识库降级模式进入选关
+            ShowOffline(null);
+            if (LLMAvailability.PhoneConfigUnsupported)
+                Debug.Log($"[LevelSelect] 手机配置不支持本地 AI（{LLMAvailability.Reason}），跳过模型加载与预热，直接进入选关");
         }
         else
         {
-            status.text = "不可以用AI";
-            status.color = UITheme.Bad;
-            string why = LLMAvailability.Reason;
-            reason.text = string.IsNullOrEmpty(why)
-                ? "当前设备暂不满足本地大模型运行要求，已切换为本地知识库问答。"
-                : why + "，已切换为本地知识库问答。";
-            SetCheckRow(hwRow, false, "不满足");
-            SetCheckRow(aiRow, false, "不可用");
-            SetCheckRow(kbRow, true, "已切换");
-            progressHint.text = "检测完成  ·  知识库降级模式";
+            // 第二步：配置够用就加载模型，并发一条预热消息，等模型把回复完整输出完才进选关大厅，
+            // 这样进入关卡后第一次提问不用再等模型冷启动。
+            status.text = "正在唤醒本地 AI";
+            status.color = Signal;
+            reason.text = "设备性能满足运行本地大模型，正在加载模型…";
+            SetCheckRow(hwRow, true, "通过");
+            SetCheckPending(aiRow, "加载中");
+            SetCheckRow(kbRow, true, "已启用");
+            progressHint.text = "正在加载本地模型…";
+            SetStartupProgress(barFill, 0.08f);
+
+            LocalChat chat = LocalChatHost.Ensure();
+            if (chat == null)
+            {
+                LLMAvailability.MarkLoadFailed("本地模型初始化失败");
+                ShowOffline(null);
+            }
+            else
+            {
+                var readyTask = chat.WaitReady(180f);
+                float loadStart = Time.unscaledTime;
+                while (!readyTask.IsCompleted)
+                {
+                    float elapsed = Time.unscaledTime - loadStart;
+                    // 模型加载没有细粒度进度：按时间缓慢推进到 55%，不假装已经加载完
+                    SetStartupProgress(barFill, Mathf.Lerp(0.08f, 0.55f, Mathf.Clamp01(elapsed / 30f)));
+                    progressHint.text = $"正在加载本地模型… {elapsed:0}s";
+                    yield return null;
+                }
+
+                bool loaded = readyTask.IsCompleted && !readyTask.IsFaulted && !readyTask.IsCanceled && readyTask.Result;
+                if (!loaded)
+                {
+                    LocalChatHost.Discard(chat);
+                    ShowOffline(null);
+                }
+                else
+                {
+                    // 第三步：发消息给模型并等待输出完成（限制回复长度，不写入对话历史）
+                    status.text = "本地 AI 可用";
+                    status.color = UITheme.Good;
+                    reason.text = "模型已加载，正在发送预热消息并等待模型输出完成…";
+                    SetCheckPending(aiRow, "预热中");
+                    progressHint.text = "等待模型输出…";
+                    SetStartupProgress(barFill, 0.55f);
+
+                    var reply = new System.Text.StringBuilder();
+                    var warmTask = chat.WarmupChat(LocalChat.StartupWarmupPrompt, LocalChat.StartupWarmupTokens, token =>
+                    {
+                        lock (reply) reply.Append(token);
+                    });
+                    while (!warmTask.IsCompleted)
+                    {
+                        string shown;
+                        lock (reply) shown = reply.ToString();
+                        shown = shown.Replace("\r", "").Replace("\n", " ").Trim();
+                        if (shown.Length > 14) shown = "…" + shown.Substring(shown.Length - 14);
+                        progressHint.text = shown.Length > 0 ? "模型输出：" + shown : "等待模型输出…";
+                        // 按已输出字数推进（预热回复有长度上限，输出完即到 90%，最后再补到 100%）
+                        float warmProgress = 0f;
+                        lock (reply) warmProgress = Mathf.Clamp01(reply.Length / 36f);
+                        SetStartupProgress(barFill, Mathf.Lerp(0.55f, 0.9f, warmProgress));
+                        yield return null;
+                    }
+
+                    bool warmed = warmTask.IsCompleted && !warmTask.IsFaulted && !warmTask.IsCanceled
+                                  && !string.IsNullOrWhiteSpace(warmTask.Result);
+                    if (warmed)
+                    {
+                        SetCheckRow(aiRow, true, "已就绪");
+                        reason.text = "本地 AI 已就绪，正在进入实训大厅…";
+                        progressHint.text = "预热完成  ·  本地 AI 模式";
+                    }
+                    else
+                    {
+                        // 模型加载成功但发消息没拿到完整输出：按不可用处理，释放模型内存
+                        LLMAvailability.MarkLoadFailed("模型预热消息未完成");
+                        LocalChatHost.Discard(chat);
+                        ShowOffline(null);
+                    }
+                }
+            }
         }
 
-        // 进度条对应真实检测结果：失败也走到 100% 表示流程结束，不假装按时间加载
-        const float fillSeconds = 0.3f;
-        float t = 0f;
-        while (t < fillSeconds)
-        {
-            t += Time.unscaledDeltaTime;
-            SetStartupProgress(barFill, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / fillSeconds)));
-            yield return null;
-        }
+        // 进度条走到 100% 表示流程结束
         SetStartupProgress(barFill, 1f);
 
         // 短暂停留让玩家看清结果，不做长时间强制展示
-        t = 0f;
+        float t = 0f;
         const float holdSeconds = 0.4f;
         while (t < holdSeconds)
         {
@@ -514,6 +607,18 @@ public class Sence6LevelSelect : MonoBehaviour
         {
             row.value.text = text;
             row.value.color = c;
+        }
+    }
+
+    /// <summary>检查项进行中（琥珀色）。</summary>
+    static void SetCheckPending(StartupCheckRow row, string text)
+    {
+        if (row == null) return;
+        if (row.dot != null) row.dot.color = Signal;
+        if (row.value != null)
+        {
+            row.value.text = text;
+            row.value.color = Signal;
         }
     }
 
@@ -596,6 +701,134 @@ public class Sence6LevelSelect : MonoBehaviour
         int highCount = CountLevels(VoltageKind.High);
         var hint = UIKit.Label(voltagePage, $"低压 {lowCount} 个实训关卡  ·  高压 {highCount} 个实训关卡  ·  点击卡片进入", 15, SubInk, TextAnchor.MiddleCenter);
         UIKit.Anchor(hint.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(16f, 16f), new Vector2(-16f, 44f));
+        AddInfringementNotice(voltagePage);
+    }
+
+    /// <summary>
+    /// 选关界面右下角的侵权联系提示：平时收起成一行很淡的「素材说明」，
+    /// 点一下从右侧滑出小抽屉，显示素材说明与联系 QQ，点击 QQ 行可复制。
+    /// </summary>
+    void AddInfringementNotice(RectTransform pageRoot)
+    {
+        Color dimInk = new Color(SubInk.r, SubInk.g, SubInk.b, 0.36f);
+        const float openX = -PageInset;
+        const float width = 440f;
+        const float closedX = -PageInset + width + 24f;
+
+        // 抽屉面板（默认收起在屏幕右侧外）
+        var drawer = UIKit.PanelStroked(pageRoot, "素材说明抽屉",
+            new Color(0.062f, 0.105f, 0.16f, 0.97f), CardLine, 14, 1.2f);
+        drawer.raycastTarget = true;
+        var drawerRt = drawer.rectTransform;
+        drawerRt.anchorMin = drawerRt.anchorMax = new Vector2(1f, 0f);
+        drawerRt.pivot = new Vector2(1f, 0f);
+        drawerRt.sizeDelta = new Vector2(width, 126f);
+        drawerRt.anchoredPosition = new Vector2(closedX, 32f);
+        var drawerGroup = drawer.gameObject.AddComponent<CanvasGroup>();
+        drawerGroup.alpha = 0f;
+        drawerGroup.blocksRaycasts = false;
+        drawer.gameObject.SetActive(false);
+
+        var title = UIKit.Label(drawer.transform, "素材说明", 16, TitleInk, TextAnchor.MiddleLeft, true);
+        UIKit.Anchor(title.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(20f, -42f), new Vector2(-52f, -10f));
+
+        var close = UIKit.Label(drawer.transform, "×", 22, SubInk, TextAnchor.MiddleCenter);
+        close.raycastTarget = true;
+        UIKit.Anchor(close.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+            new Vector2(-44f, -40f), new Vector2(-8f, -6f));
+
+        var body = UIKit.Label(drawer.transform, InfringementNoticeBody, 13, SubInk, TextAnchor.UpperLeft);
+        body.lineSpacing = 1.2f;
+        body.raycastTarget = true;
+        UIKit.Anchor(body.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f),
+            new Vector2(20f, 12f), new Vector2(-20f, -44f));
+
+        bool drawerOpen = false;
+        Coroutine drawerAnim = null;
+        void SetDrawer(bool open)
+        {
+            drawerOpen = open;
+            drawerGroup.blocksRaycasts = open;
+            if (drawerAnim != null) StopCoroutine(drawerAnim);
+            drawerAnim = StartCoroutine(AnimateInfringementDrawer(drawerRt, drawerGroup, openX, closedX, open));
+        }
+
+        // 收起时的入口：右下角一行很淡的小字
+        var trigger = UIKit.Label(pageRoot, "素材说明", 10, dimInk, TextAnchor.MiddleRight);
+        trigger.horizontalOverflow = HorizontalWrapMode.Overflow;
+        trigger.raycastTarget = true;
+        UIKit.Anchor(trigger.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+            new Vector2(-PageInset - 120f, 2f), new Vector2(-PageInset, 34f));
+        var triggerBtn = trigger.gameObject.AddComponent<Button>();
+        triggerBtn.transition = Selectable.Transition.None;
+        triggerBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+        triggerBtn.onClick.AddListener(() => SetDrawer(!drawerOpen));
+
+        var closeBtn = close.gameObject.AddComponent<Button>();
+        closeBtn.transition = Selectable.Transition.None;
+        closeBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+        closeBtn.onClick.AddListener(() => SetDrawer(false));
+
+        var bodyBtn = body.gameObject.AddComponent<Button>();
+        bodyBtn.transition = Selectable.Transition.None;
+        bodyBtn.navigation = new Navigation { mode = Navigation.Mode.None };
+        bodyBtn.onClick.AddListener(() =>
+        {
+            try
+            {
+                GUIUtility.systemCopyBuffer = InfringementContactQQ;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[LevelSelect] 复制侵权联系 QQ 失败：" + e.Message);
+            }
+            Debug.Log("[LevelSelect] 已复制侵权联系 QQ：" + InfringementContactQQ);
+            if (this != null) StartCoroutine(ShowNoticeCopied(body));
+        });
+    }
+
+    System.Collections.IEnumerator AnimateInfringementDrawer(RectTransform rt, CanvasGroup group,
+        float openX, float closedX, bool open)
+    {
+        if (rt == null || group == null) yield break;
+        if (open) rt.gameObject.SetActive(true);
+        float fromA = group.alpha;
+        float toA = open ? 1f : 0f;
+        float fromX = rt.anchoredPosition.x;
+        float toX = open ? openX : closedX;
+        const float duration = 0.16f;
+        float t = 0f;
+        while (t < duration)
+        {
+            t += Time.unscaledDeltaTime;
+            if (rt == null || group == null) yield break;
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / duration));
+            group.alpha = Mathf.Lerp(fromA, toA, k);
+            Vector2 p = rt.anchoredPosition;
+            p.x = Mathf.Lerp(fromX, toX, k);
+            rt.anchoredPosition = p;
+            yield return null;
+        }
+        if (rt == null || group == null) yield break;
+        group.alpha = toA;
+        Vector2 end = rt.anchoredPosition;
+        end.x = toX;
+        rt.anchoredPosition = end;
+        if (!open) rt.gameObject.SetActive(false);
+    }
+
+    System.Collections.IEnumerator ShowNoticeCopied(Text label)
+    {
+        if (label == null) yield break;
+        label.text = InfringementCopiedText;
+        label.color = new Color(SubInk.r, SubInk.g, SubInk.b, 0.95f);
+        yield return new WaitForSecondsRealtime(2f);
+        if (label != null)
+        {
+            label.text = InfringementNoticeBody;
+            label.color = SubInk;
+        }
     }
 
     void BuildCategoryCard(RectTransform area, int slotIndex, VoltageKind kind)
@@ -787,6 +1020,7 @@ public class Sence6LevelSelect : MonoBehaviour
         BuildGrid(kind);
         levelCount.text = cards.Count.ToString("D2") + "  个实训关卡";
         BuildBriefing();
+        AddInfringementNotice(page);
         if (cards.Count > 0)
         {
             int firstReady = cards.FindIndex(card => card.ready);

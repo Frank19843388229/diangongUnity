@@ -159,26 +159,23 @@ public class SafetyQARig : MonoBehaviour
     // ---------------------------------------------------------------- LLM
     void BuildLLM()
     {
-        // 优先用场景里已配置好的 LLM 对象(编辑模式创建)。
-        // 运行时 AddComponent 的 Awake 顺序不遵守 DefaultExecutionOrder,
-        // 会导致 LLM.Awake 先于 LocalChat.Awake 执行,模型路径来不及赋值而启动失败。
-        chat = GetComponentInChildren<LocalChat>(true);
+        chat = null;
         if (!LLMAvailability.Available)
         {
             // 设备不可以用AI：不创建也不启动本地模型（旧场景里序列化的 LLM 子物体一并停用）
-            if (chat != null && chat.gameObject != gameObject) chat.gameObject.SetActive(false);
-            chat = null;
+            var legacy = GetComponentInChildren<LocalChat>(true);
+            if (legacy != null && legacy.gameObject != gameObject) legacy.gameObject.SetActive(false);
             return;
         }
-        if (chat != null)
+
+        // 全局只保留一个本地模型实例：启动加载界面预热好的、场景里已登记的、或助手自己创建的都用它
+        chat = LocalChatHost.Instance;
+        if (chat == null)
         {
-            ApplySamplers();
-            return;
+            // 兜底：还没有任何实例时由宿主创建常驻对象（先禁用再加组件，保证 LocalChat 先于 LLM 执行）
+            chat = LocalChatHost.Ensure();
         }
-        var go = new GameObject("LocalLLM(Qwen2.5-0.5B)");
-        go.transform.SetParent(transform, false);
-        chat = go.AddComponent<LocalChat>();
-        ApplySamplers();
+        if (chat != null) ApplySamplers();
     }
 
     /// <summary>
