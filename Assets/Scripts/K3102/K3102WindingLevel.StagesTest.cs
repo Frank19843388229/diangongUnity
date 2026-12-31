@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using K31Shared;
 using UnityEngine.UI;
 
 namespace K3102

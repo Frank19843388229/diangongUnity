@@ -5,13 +5,13 @@ using ClimbPole;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace K3102
+namespace K31Shared
 {
-    public partial class K3102WindingLevel
+    public abstract partial class K31BaseLevel
     {
         // ------------------------------------------------------------ 通用：标示牌（白底红字 / 绿色“在此工作”）
 
-        RectTransform SignPlate(Transform p, string name, K31SignKind kind, float x, float y, float w, float h, bool interactive = false)
+        protected RectTransform SignPlate(Transform p, string name, K31SignKind kind, float x, float y, float w, float h, bool interactive = false)
         {
             var rt = At(p, name, x, y, w, h);
             var hit = ImageOf(rt, spRect, new Color(1f, 1f, 1f, 0.001f));
@@ -24,26 +24,26 @@ namespace K3102
             return rt;
         }
 
-        void AddSignHit(RectTransform rt)
+        protected void AddSignHit(RectTransform rt)
         {
             // SignPlate 已经在根上放了可接收射线的透明 Image
         }
 
         // ============================================================ 阶段 1：完善操作票
 
-        readonly RectTransform[] ticketBlankRects = new RectTransform[6];
-        RectTransform ticketGuideRt;
-        Text ticketTipText;
+        protected readonly RectTransform[] ticketBlankRects = new RectTransform[6];
+        protected RectTransform ticketGuideRt;
+        protected Text ticketTipText;
 
-        static readonly int[] TicketRows = { 0, 1, 2, 3, 5, 8, 10, 11, 13, 17, 20, 22 };
+        protected static readonly int[] TicketRows = { 0, 1, 2, 3, 5, 8, 10, 11, 13, 17, 20, 22 };
 
-        void BuildTicket()
+        protected void BuildTicket()
         {
             // 票面
             var paper = PanelBox(stageLayer, "操作票", 40f, ContentY + 12f, 1170f, ContentH - 24f, Hex("#F6F9FC"));
             ImageOf(At(paper.transform, "票头", 0f, 0f, 1170f, 70f), spRect, Hex("#2B5FA8"));
             Label(paper.transform, "票名", "倒 闸 操 作 票", 24f, 4f, 480f, 62f, 32, Color.white, TextAnchor.MiddleLeft, true);
-            Label(paper.transform, "票副", "10/0.4kV · 1#变压器低压绕组对地绝缘测试", 480f, 12f, 670f, 48f, 18, Hex("#DCE9F8"), TextAnchor.MiddleRight);
+            Label(paper.transform, "票副", TicketSubtitle, 480f, 12f, 670f, 48f, 18, Hex("#DCE9F8"), TextAnchor.MiddleRight);
             ImageOf(At(paper.transform, "表头底", 0f, 70f, 1170f, 38f), spRect, Hex("#DCE8F5"));
             Label(paper.transform, "表头1", "序号", 14f, 70f, 56f, 38f, 18, Hex("#334A60"), TextAnchor.MiddleCenter, true);
             Label(paper.transform, "表头2", "操 作 项 目", 86f, 70f, 900f, 38f, 18, Hex("#334A60"), TextAnchor.MiddleLeft, true);
@@ -152,13 +152,13 @@ namespace K3102
             else GuideOff();
         }
 
-        int FirstUnfilledBlank()
+        protected int FirstUnfilledBlank()
         {
             for (int i = 0; i < ticketFilled.Length; i++) if (ticketFilled[i] < 0) return i;
             return -1;
         }
 
-        void OnClickTicketBlank(int blank)
+        protected void OnClickTicketBlank(int blank)
         {
             if (ticketFilled[blank] >= 0)
             {
@@ -170,14 +170,14 @@ namespace K3102
             RefreshStage();
         }
 
-        void OnClickTicketChip(int id)
+        protected void OnClickTicketChip(int id)
         {
             int blank = ticketActiveBlank >= 0 && ticketFilled[ticketActiveBlank] < 0 ? ticketActiveBlank : FirstUnfilledBlank();
             if (blank < 0) { Toast("操作票已经填满，点「签字确认并提交」", ToastKind.Info); return; }
             TryFillTicket(blank, id);
         }
 
-        void OnDropTicketChip(int id, Vector2 p)
+        protected void OnDropTicketChip(int id, Vector2 p)
         {
             for (int b = 0; b < ticketBlankRects.Length; b++)
             {
@@ -191,7 +191,7 @@ namespace K3102
             Toast("拖到票面黄色空位里", ToastKind.Info, 1.6f);
         }
 
-        void TryFillTicket(int blank, int id)
+        protected void TryFillTicket(int blank, int id)
         {
             int correct = BlankCorrectId(blank);
             if (id != correct)
@@ -212,7 +212,7 @@ namespace K3102
             RefreshStage();
         }
 
-        void SubmitTicketAll()
+        protected void SubmitTicketAll()
         {
             if (FilledBlankCount() < TicketBlanks.Length) return;
             if (ticketSigned && ticketChecked) return;
@@ -226,36 +226,46 @@ namespace K3102
 
         // ============================================================ 阶段 2：选择工器具和仪器仪表
 
-        RectTransform toolsGuideRt, toolsDropRt;
-        readonly RectTransform[] toolCardRects = new RectTransform[ToolCards.Length];
+        protected RectTransform toolsGuideRt, toolsDropRt;
+        protected RectTransform[] toolCardRects;
 
-        static readonly string[] RequiredToolNames =
-        {
-            "工频信号发生器", "高压验电器", "低压验电器", "接地线", "标示牌", "兆欧表", "绝缘手套", "绝缘靴", "安全帽"
-        };
+        // 工器具卡片排版（K31-02 多一样兆欧表，卡片压矮一些）
+        protected virtual float ToolGridTop { get { return 108f; } }
+        protected virtual float ToolRowPitch { get { return 238f; } }
+        protected virtual float ToolCardH { get { return 222f; } }
+        protected virtual float ToolIconBoxY { get { return 8f; } }
+        protected virtual float ToolIconBoxH { get { return 132f; } }
+        protected virtual float ToolIconY { get { return 12f; } }
+        protected virtual float ToolIconH { get { return 124f; } }
+        protected virtual float ToolNameY { get { return 148f; } }
+        protected virtual float ToolNameH { get { return 50f; } }
+        protected virtual int ToolNameSize { get { return 19; } }
+        protected virtual float ToolCheckY { get { return 8f; } }
+        protected virtual float ToolCheckSize { get { return 34f; } }
 
-        void BuildTools()
+        protected void BuildTools()
         {
+            if (toolCardRects == null || toolCardRects.Length != ToolCards.Length) toolCardRects = new RectTransform[ToolCards.Length];
             Array.Clear(toolCardRects, 0, toolCardRects.Length);
             toolsGuideRt = null;
 
             PanelBox(stageLayer, "工器具架", 30f, ContentY + 12f, 1370f, ContentH - 24f, Panel);
-            Label(stageLayer, "架标题", "选齐 9 样工器具", 54f, ContentY + 22f, 1100f, 34f, 21, Ink, TextAnchor.MiddleLeft, true);
+            Label(stageLayer, "架标题", "选齐 " + ToolNeedCount + " 样工器具", 54f, ContentY + 22f, 1100f, 34f, 21, Ink, TextAnchor.MiddleLeft, true);
             
 
             for (int i = 0; i < ToolCards.Length; i++)
             {
                 int col = i % 4, row = i / 4;
-                float x = 54f + col * 328f, y = ContentY + 96f + row * 180f;
+                float x = 54f + col * 328f, y = ContentY + ToolGridTop + row * ToolRowPitch;
                 bool picked = toolPicked[i];
                 bool decoy = ToolCards[i].kind == 2;
-                var card = PanelBox(stageLayer, "工具_" + i, x, y, 310f, 168f, picked ? Hex("#163A2E") : Hex("#1A2C42"));
+                var card = PanelBox(stageLayer, "工具_" + i, x, y, 310f, ToolCardH, picked ? Hex("#163A2E") : Hex("#1A2C42"));
                 card.raycastTarget = true;
-                RoundBox(card.transform, "底图", 52f, 6f, 206f, 100f, Hex("#E8EDF2"), 12f);
-                var ic = Pic(card.transform, "图", ToolCards[i].sprite, 58f, 10f, 194f, 92f);
+                RoundBox(card.transform, "底图", 52f, ToolIconBoxY, 206f, ToolIconBoxH, Hex("#E8EDF2"), 12f);
+                var ic = Pic(card.transform, "图", ToolCards[i].sprite, 58f, ToolIconY, 194f, ToolIconH);
                 if (decoy) ic.color = new Color(1f, 1f, 1f, 0.62f);
-                Label(card.transform, "名", ToolCards[i].name, 4f, 110f, 302f, 48f, 18, picked ? Good : decoy ? Dim : Ink, TextAnchor.MiddleCenter, true, true);
-                Pic(card.transform, "勾选", "K3201/ui_check", 266f, 4f, 32f, 32f).color = picked ? Good : new Color(1f, 1f, 1f, 0f);
+                Label(card.transform, "名", ToolCards[i].name, 4f, ToolNameY, 302f, ToolNameH, ToolNameSize, picked ? Good : decoy ? Dim : Ink, TextAnchor.MiddleCenter, true, true);
+                Pic(card.transform, "勾选", "K3201/ui_check", 266f, ToolCheckY, ToolCheckSize, ToolCheckSize).color = picked ? Good : new Color(1f, 1f, 1f, 0f);
                 int idx = i;
                 Draggable(card,
                     onBegin: p => { card.transform.localScale = Vector3.one * 0.93f; },
@@ -285,22 +295,22 @@ namespace K3102
 
             // 底部按钮
             bool complete = toolPickedCount == ToolNeedCount;
-            var btn = TextButton(stageLayer, "确认按钮", "K3201/ui_next", complete ? "齐全 · 下一步 →" : "已选 " + toolPickedCount + "/9",
+            var btn = TextButton(stageLayer, "确认按钮", "K3201/ui_next", complete ? "齐全 · 下一步 →" : "已选 " + toolPickedCount + "/" + ToolNeedCount,
                 1420f, ContentY + ContentH - 100f, 470f, 76f, complete ? Good : Hex("#3B4E63"), OnClickToolsDone);
             if (complete) toolsGuideRt = btn.rectTransform;
 
-            SetTask("选出 9 样工器具（不要选干扰项）");
+            SetTask("选出 " + ToolNeedCount + " 样工器具（不要选干扰项）");
             if (toolsGuideRt != null) GuideTo(toolsGuideRt, 12f); else GuideOff();
         }
 
-        bool ToolPickedByName(string n)
+        protected bool ToolPickedByName(string n)
         {
             for (int i = 0; i < ToolCards.Length; i++)
                 if (ToolCards[i].name == n) return toolPicked[i];
             return false;
         }
 
-        void OnClickTool(int idx)
+        protected void OnClickTool(int idx)
         {
             if (ToolCards[idx].kind == 2)
             {
@@ -318,7 +328,7 @@ namespace K3102
             RefreshStage();
         }
 
-        void OnClickToolsDone()
+        protected void OnClickToolsDone()
         {
             if (toolPickedCount < ToolNeedCount)
             {
@@ -335,26 +345,26 @@ namespace K3102
 
         // ============================================================ 阶段 3：穿戴劳保用品（沿用 K33-01 穿衣服玩法）
 
-        const float RigS = 0.77f;
-        static readonly Vector2 RigOrigin = new Vector2(300f, 200f);
-        static readonly string[] RigBackParts = { "legFar", "torso", "armFar", "head" };
-        static readonly float[,] RigBackRects = { { 0f, 385f, 112f, 564f }, { 30f, 117f, 159f, 350f }, { 18f, 287f, 44f, 263f }, { 37f, 0f, 131f, 158f } };
-        static readonly string[] RigFrontParts = { "legNear", "armNear" };
-        static readonly float[,] RigFrontRects = { { 12f, 397f, 166f, 581f }, { 50f, 161f, 139f, 393f } };
+        protected const float RigS = 0.77f;
+        protected static readonly Vector2 RigOrigin = new Vector2(300f, 200f);
+        protected static readonly string[] RigBackParts = { "legFar", "torso", "armFar", "head" };
+        protected static readonly float[,] RigBackRects = { { 0f, 385f, 112f, 564f }, { 30f, 117f, 159f, 350f }, { 18f, 287f, 44f, 263f }, { 37f, 0f, 131f, 158f } };
+        protected static readonly string[] RigFrontParts = { "legNear", "armNear" };
+        protected static readonly float[,] RigFrontRects = { { 12f, 397f, 166f, 581f }, { 50f, 161f, 139f, 393f } };
 
-        const float FitLo = 0.40f, FitHi = 0.66f;   // 帽箍「合适」区间
-        const float HelmetCx = 104f, HelmetCy = 33f, KnobCx = 176f, KnobCy = 56f;
+        protected const float FitLo = 0.40f, FitHi = 0.66f;   // 帽箍「合适」区间
+        protected const float HelmetCx = 104f, HelmetCy = 33f, KnobCx = 176f, KnobCy = 56f;
 
-        RectTransform ppeBehindRt, ppeHelmetRt, ppeNeedleRt, ppeKnobRt, ppeGhostRt, ppeGaugeRt;
-        Text ppeGaugeText;
-        Image ppeKnobImg, ppeGhost;
-        readonly Image[] ppeCheckDots = new Image[3];
-        readonly Dictionary<string, RectTransform> ppeCards = new Dictionary<string, RectTransform>();
-        static readonly string[] PpeItemNames = { "安全帽（帽箍合适）", "绝缘手套", "绝缘鞋" };
+        protected RectTransform ppeBehindRt, ppeHelmetRt, ppeNeedleRt, ppeKnobRt, ppeGhostRt, ppeGaugeRt;
+        protected Text ppeGaugeText;
+        protected Image ppeKnobImg, ppeGhost;
+        protected readonly Image[] ppeCheckDots = new Image[3];
+        protected readonly Dictionary<string, RectTransform> ppeCards = new Dictionary<string, RectTransform>();
+        protected static readonly string[] PpeItemNames = { "安全帽（帽箍合适）", "绝缘手套", "绝缘鞋" };
 
-        static Vector2 RigPt(float x, float y) => new Vector2(RigOrigin.x + x * RigS, RigOrigin.y + y * RigS);
+        protected static Vector2 RigPt(float x, float y) => new Vector2(RigOrigin.x + x * RigS, RigOrigin.y + y * RigS);
 
-        void BuildPpe()
+        protected void BuildPpe()
         {
             ppeCards.Clear();
             ppeGhost = null;
@@ -420,7 +430,7 @@ namespace K3102
             RefreshPpe();
         }
 
-        void PpeCard(string id, string name, string sprite, float x, float y)
+        protected void PpeCard(string id, string name, string sprite, float x, float y)
         {
             var card = PanelBox(stageLayer, "用品_" + id, x, y, 300f, 204f, Hex("#1A2C42"));
             card.raycastTarget = true;
@@ -446,20 +456,20 @@ namespace K3102
                 });
         }
 
-        static bool InRect(Vector2 p, float x, float y, float w, float h)
+        protected static bool InRect(Vector2 p, float x, float y, float w, float h)
         {
             return p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h;
         }
 
-        static bool InRig(Vector2 p, float x, float y, float w, float h)
+        protected static bool InRig(Vector2 p, float x, float y, float w, float h)
         {
             Vector2 o = RigPt(x, y);
             return InRect(p, o.x, o.y, w * RigS, h * RigS);
         }
 
-        void PpeInfo(string msg) { Toast(msg, ToastKind.Info, 1.8f); }
+        protected void PpeInfo(string msg) { Toast(msg, ToastKind.Info, 1.8f); }
 
-        void PpeDrop(string id, Vector2 p)
+        protected void PpeDrop(string id, Vector2 p)
         {
             switch (id)
             {
@@ -522,7 +532,7 @@ namespace K3102
             }
         }
 
-        void SpawnHelmet()
+        protected void SpawnHelmet()
         {
             if (ppeHelmetRt != null) return;
             Vector2 c = RigPt(HelmetCx, HelmetCy);
@@ -548,19 +558,19 @@ namespace K3102
                 onClick: q => PpeKnobTap());
         }
 
-        RectTransform SpawnGloves()
+        protected RectTransform SpawnGloves()
         {
             PpeGlove(ppeBehindRt, 30f, 506f, 190f, new Color(0.78f, 0.78f, 0.78f, 1f));
             return PpeGlove(stageLayer, 93f, 505f, 204f, Color.white);
         }
 
-        RectTransform SpawnShoes()
+        protected RectTransform SpawnShoes()
         {
             Pic(stageLayer, "绝缘鞋_后", "ClimbPole/insulated_boot_side", RigPt(-4f, 818f).x, RigPt(-4f, 818f).y, 144f * RigS, 145f * RigS).color = new Color(0.8f, 0.8f, 0.8f, 1f);
             return Pic(stageLayer, "绝缘鞋_前", "ClimbPole/insulated_boot_side", RigPt(10f, 822f).x, RigPt(10f, 822f).y, 170f * RigS, 171f * RigS).rectTransform;
         }
 
-        RectTransform PpeGlove(Transform parent, float cx, float cy, float height, Color tint)
+        protected RectTransform PpeGlove(Transform parent, float cx, float cy, float height, Color tint)
         {
             bool rig = parent == ppeBehindRt;
             float px = rig ? cx * RigS : RigPt(cx, cy).x;
@@ -573,7 +583,7 @@ namespace K3102
             return rt;
         }
 
-        void ApplyPpeFit()
+        protected void ApplyPpeFit()
         {
             if (ppeHelmetRt == null) return;
             Vector2 c = RigPt(HelmetCx, HelmetCy + (1f - ppeFit) * 2.5f);
@@ -596,7 +606,7 @@ namespace K3102
             }
         }
 
-        void PpeFitRelease()
+        protected void PpeFitRelease()
         {
             Sfx(SfxKind.Tick, 0.6f);
             if (ppeFit >= FitLo && ppeFit <= FitHi) PpeFitDone();
@@ -607,7 +617,7 @@ namespace K3102
             }
         }
 
-        void PpeKnobTap()
+        protected void PpeKnobTap()
         {
             if (ppeFitOk || ppeKnobRt == null) return;
             ppeFit = ppeFit < FitLo ? Mathf.Min(ppeFit + 0.12f, (FitLo + FitHi) * 0.5f) : Mathf.Max(ppeFit - 0.12f, (FitLo + FitHi) * 0.5f);
@@ -616,7 +626,7 @@ namespace K3102
             if (ppeFit >= FitLo && ppeFit <= FitHi) PpeFitDone();
         }
 
-        void PpeFitDone()
+        protected void PpeFitDone()
         {
             ppeFitOk = true;
             ApplyPpeFit();
@@ -631,7 +641,7 @@ namespace K3102
             RefreshPpe();
         }
 
-        void RefreshPpe()
+        protected void RefreshPpe()
         {
             for (int i = 0; i < 3; i++)
             {

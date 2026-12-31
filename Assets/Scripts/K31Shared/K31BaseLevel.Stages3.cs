@@ -3,23 +3,23 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace K3102
+namespace K31Shared
 {
-    public partial class K3102WindingLevel
+    public abstract partial class K31BaseLevel
     {
         // ============================================================ 阶段 7：倒闸操作（现场 25 步）
 
-        readonly Dictionary<string, RectTransform> equipTargets = new Dictionary<string, RectTransform>();
-        RectTransform operateBtnRt;
-        RectTransform operateGuideRt;
+        protected readonly Dictionary<string, RectTransform> equipTargets = new Dictionary<string, RectTransform>();
+        protected RectTransform operateBtnRt;
+        protected RectTransform operateGuideRt;
 
-        void RegisterTarget(string key, RectTransform rt, string alias = null)
+        protected void RegisterTarget(string key, RectTransform rt, string alias = null)
         {
             equipTargets[key] = rt;
             if (!string.IsNullOrEmpty(alias)) equipTargets[alias] = rt;
         }
 
-        RectTransform EquipDevice(Transform p, string key, string title, string sub, float x, float y, float w, float h, Color subCol, string alias = null, string art = null, bool clickable = true)
+        protected RectTransform EquipDevice(Transform p, string key, string title, string sub, float x, float y, float w, float h, Color subCol, string alias = null, string art = null, bool clickable = true)
         {
             var img = RoundBox(p, "设备_" + key, x, y, w, h, Hex("#22323F"), 8f);
             img.raycastTarget = true;
@@ -63,7 +63,7 @@ namespace K3102
             return img.rectTransform;
         }
 
-        void AttachMiniSign(RectTransform target, K31SignKind kind, int slot)
+        protected void AttachMiniSign(RectTransform target, K31SignKind kind, int slot)
         {
             if (target == null) return;
             float ax = target.anchoredPosition.x, ay = -target.anchoredPosition.y;
@@ -71,7 +71,7 @@ namespace K3102
             SignPlate(target.parent, "已挂_" + kind + "_" + slot, kind, ax + w - 50f - slot * 48f, ay - 4f, 46f, 32f);
         }
 
-        void BuildOperate()
+        protected void BuildOperate()
         {
             equipTargets.Clear();
             operateBtnRt = null;
@@ -107,7 +107,7 @@ namespace K3102
             // 完成后才显示“下一步”按钮；操作过程直接点设备图片
             if (done)
             {
-                operateBtnRt = TextButton(side.transform, "下一步按钮", "K3201/ui_next", "完成 · 绝缘测试 →",
+                operateBtnRt = TextButton(side.transform, "下一步按钮", "K3201/ui_next", OperateDoneNextLabel,
                     18f, 560f, 308f, 76f, Good, OnClickOperatePhase).rectTransform;
             }
 
@@ -250,7 +250,7 @@ namespace K3102
             }
         }
 
-        void BuildOperateTray(Transform scene)
+        protected void BuildOperateTray(Transform scene)
         {
             // 计数：剩余标示牌 / 接地线
             int ncHung = (sign211Switch ? 1 : 0) + (sign401NoClose ? 1 : 0);
@@ -288,7 +288,7 @@ namespace K3102
             }
         }
 
-        void PlaceSignChip(Transform tray, K31SignKind kind, int slot, float _x, float _y, float w, float h, float gap, float y)
+        protected void PlaceSignChip(Transform tray, K31SignKind kind, int slot, float _x, float _y, float w, float h, float gap, float y)
         {
             float x = 12f + slot * (w + gap);
             var chip = RoundBox(tray, "牌芯片_" + kind + "_" + slot, x, y, w, h, Hex("#22323F"), 10f);
@@ -306,14 +306,14 @@ namespace K3102
                 });
         }
 
-        void OnClickOperatePhase()
+        protected void OnClickOperatePhase()
         {
             if (opStep < TicketStepText.Length) return;
             ScoreGood();
             NextStageLater(0.4f);
         }
 
-        void OnOperateClick(string key)
+        protected void OnOperateClick(string key)
         {
             if (opStep >= TicketStepText.Length) return;
             string expect = TicketTarget[opStep];
@@ -340,7 +340,7 @@ namespace K3102
             ExecuteOperateStep();
         }
 
-        void OnDropSign(K31SignKind kind, Vector2 p)
+        protected void OnDropSign(K31SignKind kind, Vector2 p)
         {
             if (opStep >= TicketStepText.Length) return;
             int need = TicketSignNeeded[opStep];
@@ -356,7 +356,7 @@ namespace K3102
             ExecuteOperateStep();
         }
 
-        void OnDropGroundWire(Vector2 p)
+        protected void OnDropGroundWire(Vector2 p)
         {
             if (opStep >= TicketStepText.Length) return;
             if (opStep != 22) { ScoreBad("这一步不用挂接地线"); return; }
@@ -366,7 +366,7 @@ namespace K3102
             ExecuteOperateStep();
         }
 
-        void ExecuteOperateStep()
+        protected void ExecuteOperateStep()
         {
             string popKey = TicketTarget[opStep];
             switch (opStep)
@@ -403,15 +403,15 @@ namespace K3102
             StartCoroutine(PopAfterRebuild(popKey));
         }
 
-        void TickOperate(float dt) { }
+        protected void TickOperate(float dt) { }
 
         // ============================================================ 阶段 9：整理场地 + 结算
 
-        RectTransform finishBoxRt, finishGuideRt;
-        readonly RectTransform[] finishChipRects = new RectTransform[4];
-        bool finishResultShown;
+        protected RectTransform finishBoxRt, finishGuideRt;
+        protected readonly RectTransform[] finishChipRects = new RectTransform[4];
+        protected bool finishResultShown;
 
-        void BuildFinish()
+        protected void BuildFinish()
         {
             finishBoxRt = finishGuideRt = null;
             Array.Clear(finishChipRects, 0, finishChipRects.Length);
@@ -500,12 +500,12 @@ namespace K3102
             else
             {
                 Label(side.transform, "结算标题", "流程完成", 24f, 14f, 600f, 40f, 28, Ink, TextAnchor.MiddleLeft, true);
-                Label(side.transform, "结算副题", "K31-02 1#变压器低压绕组对地绝缘测试", 24f, 54f, 800f, 30f, 18, Muted, TextAnchor.MiddleLeft);
+                Label(side.transform, "结算副题", LevelTitle, 24f, 54f, 800f, 30f, 18, Muted, TextAnchor.MiddleLeft);
 
                 var doneCard = PanelBox(side.transform, "完成卡", 24f, 100f, 840f, 180f, PanelHi);
                 Label(doneCard.transform, "完成", "完成 ✓", 30f, 22f, 300f, 90f, 56, Good, TextAnchor.MiddleLeft, true);
                 Label(doneCard.transform, "说明", "9 个阶段全部走完", 340f, 36f, 470f, 44f, 24, Ink, TextAnchor.MiddleLeft, true);
-                Label(doneCard.transform, "条", "操作票 · 工器具 · 互检 · 复诵 · 安全措施 · 模拟屏 · 倒闸 · 绝缘测试 · 整理场地", 340f, 88f, 480f, 60f, 15, Muted, TextAnchor.UpperLeft, false, true);
+                Label(doneCard.transform, "条", FinishFlowSummary, 340f, 88f, 480f, 60f, 15, Muted, TextAnchor.UpperLeft, false, true);
 
                 var tRow = RoundBox(side.transform, "统计", 24f, 300f, 840f, 50f, Hex("#182B40"), 8f);
                 Label(tRow.transform, "名", "用时", 20f, 0f, 300f, 50f, 19, Muted, TextAnchor.MiddleLeft);
@@ -518,6 +518,6 @@ namespace K3102
             }
         }
 
-        void TickFinish(float dt) { }
+        protected void TickFinish(float dt) { }
     }
 }

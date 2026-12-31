@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace K3101
+namespace K31Shared
 {
     public enum ToastKind { Info, Good, Warn, Bad }
     public enum SfxKind { Click, Pop, Good, Bad, Tick, Clack, Trip, Beep, Zap, Whoosh, Win }
@@ -55,7 +55,7 @@ namespace K3101
         }
     }
 
-    public partial class K3101OutgoingLevel
+    public abstract partial class K31BaseLevel
     {
         // ------------------------------------------------------------ 配色与版面
 
@@ -81,7 +81,7 @@ namespace K3101
         public static readonly Color WirePE = Hex("#9BBF2E");
         public static readonly Color BoxYellow = Hex("#F5B31B");
 
-        const float PageW = 1920f, PageH = 1080f;
+        protected const float PageW = 1920f, PageH = 1080f;
         public const float ContentY = 186f;     // 阶段内容区上沿（顶栏 100 + 任务条）
         public const float ContentH = 812f;     // 内容区高度（下沿 998，以下留给提示条和 AI 助手按钮）
 
@@ -94,46 +94,46 @@ namespace K3101
 
         // ------------------------------------------------------------ 界面引用
 
-        Canvas canvas;
-        RectTransform root, page, bgLayer, chromeLayer, stageLayer, fxLayer, modalLayer, toastLayer;
-        Sprite spCircle, spRing, spRect, spGlow, spPanel, spBtn, spCheck, spCross, spHazard;
-        Font uiFont;
-        readonly Dictionary<string, Sprite> spriteCache = new Dictionary<string, Sprite>();
+        protected Canvas canvas;
+        protected RectTransform root, page, bgLayer, chromeLayer, stageLayer, fxLayer, modalLayer, toastLayer;
+        protected Sprite spCircle, spRing, spRect, spGlow, spPanel, spBtn, spCheck, spCross, spHazard;
+        protected Font uiFont;
+        protected readonly Dictionary<string, Sprite> spriteCache = new Dictionary<string, Sprite>();
 
         // 顶栏与任务条
-        readonly List<Image> chipBg = new List<Image>();
-        readonly List<Image> chipIcon = new List<Image>();
-        readonly List<RectTransform> chipCheck = new List<RectTransform>();
-        Text bannerNum, bannerTitle, bannerTask;
-        RectTransform bannerRt;
+        protected readonly List<Image> chipBg = new List<Image>();
+        protected readonly List<Image> chipIcon = new List<Image>();
+        protected readonly List<RectTransform> chipCheck = new List<RectTransform>();
+        protected Text bannerNum, bannerTitle, bannerTask;
+        protected RectTransform bannerRt;
 
         // 引导
-        RectTransform guideTarget;
-        bool guideOn;
-        Vector2 guidePoint;
-        float guideRadius;
-        RectTransform guideRingRt, guideHandRt;
+        protected RectTransform guideTarget;
+        protected bool guideOn;
+        protected Vector2 guidePoint;
+        protected float guideRadius;
+        protected RectTransform guideRingRt, guideHandRt;
 
         // 提示条
-        RectTransform toastRt;
-        CanvasGroup toastGroup;
-        Image toastIcon;
-        Text toastText;
-        Coroutine toastRoutine;
-        int toastSeq;
+        protected RectTransform toastRt;
+        protected CanvasGroup toastGroup;
+        protected Image toastIcon;
+        protected Text toastText;
+        protected Coroutine toastRoutine;
+        protected int toastSeq;
 
         // 弹窗
-        RectTransform modalDim, modalCard;
-        bool modalOpen;
+        protected RectTransform modalDim, modalCard;
+        protected bool modalOpen;
 
         // 音效
-        AudioSource sfxSource, goodSource, motorSource;
-        readonly Dictionary<SfxKind, AudioClip> clips = new Dictionary<SfxKind, AudioClip>();
-        AudioClip humClip;
+        protected AudioSource sfxSource, goodSource, motorSource;
+        protected readonly Dictionary<SfxKind, AudioClip> clips = new Dictionary<SfxKind, AudioClip>();
+        protected AudioClip humClip;
 
         // ------------------------------------------------------------ 根节点搭建
 
-        void BuildUiRoot()
+        protected void BuildUiRoot()
         {
             spCircle = SpriteFactory.Circle(64, Color.white);
             spRing = SpriteFactory.Ring(96, 7, Color.white);
@@ -147,7 +147,7 @@ namespace K3101
             uiFont = LoadUiFont();
             InitSfx();
 
-            var go = new GameObject("K3101UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var go = new GameObject("K31UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             go.transform.SetParent(transform, false);
             canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -180,7 +180,7 @@ namespace K3101
             BuildToast();
         }
 
-        Font LoadUiFont()
+        protected Font LoadUiFont()
         {
             Font f = Resources.Load<Font>("Scene4ChineseFont");
             if (f == null) f = Resources.Load<Font>("ClimbPoleFont");
@@ -227,7 +227,7 @@ namespace K3101
             return sp;
         }
 
-        Sprite MakeGlowSprite(int size)
+        protected Sprite MakeGlowSprite(int size)
         {
             var cols = new Color[size * size];
             for (int y = 0; y < size; y++)
@@ -241,7 +241,7 @@ namespace K3101
             return MakeSprite(cols, size, size);
         }
 
-        Sprite MakeHazardSprite()
+        protected Sprite MakeHazardSprite()
         {
             const int N = 64;
             var cols = new Color[N * N];
@@ -258,7 +258,7 @@ namespace K3101
             return sp;
         }
 
-        Sprite MakeSprite(Color[] cols, int w, int h)
+        protected Sprite MakeSprite(Color[] cols, int w, int h)
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             tex.SetPixels(cols);
@@ -273,7 +273,7 @@ namespace K3101
 
         // ------------------------------------------------------------ 布局基础件（页面坐标：左上角原点，y 向下）
 
-        RectTransform At(Transform p, string name, float x, float y, float w, float h)
+        protected RectTransform At(Transform p, string name, float x, float y, float w, float h)
         {
             var go = new GameObject(name, typeof(RectTransform));
             var rt = (RectTransform)go.transform;
@@ -286,7 +286,7 @@ namespace K3101
         }
 
         /// <summary>以中心定位的矩形（锚点仍在父节点左上角，anchoredPosition 即中心）。</summary>
-        RectTransform AtC(Transform p, string name, float cx, float cy, float w, float h)
+        protected RectTransform AtC(Transform p, string name, float cx, float cy, float w, float h)
         {
             var rt = At(p, name, 0f, 0f, w, h);
             rt.pivot = new Vector2(0.5f, 0.5f);
@@ -294,7 +294,7 @@ namespace K3101
             return rt;
         }
 
-        RectTransform Stretch(Transform p, string name)
+        protected RectTransform Stretch(Transform p, string name)
         {
             var go = new GameObject(name, typeof(RectTransform));
             var rt = (RectTransform)go.transform;
@@ -307,7 +307,7 @@ namespace K3101
             return rt;
         }
 
-        void Clear(Transform t)
+        protected void Clear(Transform t)
         {
             if (t == null) return;
             for (int i = t.childCount - 1; i >= 0; i--)
@@ -320,7 +320,7 @@ namespace K3101
         }
 
         /// <summary>矩形中心在页面坐标里的位置（对任意锚点 / 缩放 / 旋转都成立）。</summary>
-        Vector2 PageOf(RectTransform rt)
+        protected Vector2 PageOf(RectTransform rt)
         {
             if (rt == null) return Vector2.zero;
             Vector2 lp = page.InverseTransformPoint(rt.TransformPoint(rt.rect.center));
@@ -328,7 +328,7 @@ namespace K3101
         }
 
         /// <summary>清掉特效层里的临时动画物体（引导手势保留）。</summary>
-        void ClearTransientFx()
+        protected void ClearTransientFx()
         {
             if (fxLayer == null) return;
             for (int i = fxLayer.childCount - 1; i >= 0; i--)
@@ -343,7 +343,7 @@ namespace K3101
 
         // ------------------------------------------------------------ 基础控件
 
-        Image ImageOf(RectTransform rt, Sprite sp, Color col)
+        protected Image ImageOf(RectTransform rt, Sprite sp, Color col)
         {
             var img = rt.gameObject.AddComponent<Image>();
             img.sprite = sp;
@@ -353,7 +353,7 @@ namespace K3101
         }
 
         /// <summary>深色圆角面板。</summary>
-        Image PanelBox(Transform p, string name, float x, float y, float w, float h, Color fill)
+        protected Image PanelBox(Transform p, string name, float x, float y, float w, float h, Color fill)
         {
             var img = ImageOf(At(p, name, x, y, w, h), spPanel, fill);
             img.type = Image.Type.Sliced;
@@ -361,24 +361,24 @@ namespace K3101
         }
 
         /// <summary>实心圆角矩形 / 胶囊（radius 为圆角半径）。</summary>
-        Image RoundBox(Transform p, string name, float x, float y, float w, float h, Color fill, float radius)
+        protected Image RoundBox(Transform p, string name, float x, float y, float w, float h, Color fill, float radius)
         {
             var img = ImageOf(At(p, name, x, y, w, h), SpriteFactory.RoundedSlice(Mathf.Max(1, Mathf.RoundToInt(radius)), Color.white), fill);
             img.type = Image.Type.Sliced;
             return img;
         }
 
-        Image CircleBox(Transform p, string name, float cx, float cy, float d, Color fill)
+        protected Image CircleBox(Transform p, string name, float cx, float cy, float d, Color fill)
         {
             return ImageOf(AtC(p, name, cx, cy, d, d), spCircle, fill);
         }
 
-        Image RingBox(Transform p, string name, float cx, float cy, float d, Color fill)
+        protected Image RingBox(Transform p, string name, float cx, float cy, float d, Color fill)
         {
             return ImageOf(AtC(p, name, cx, cy, d, d), spRing, fill);
         }
 
-        Image Line(Transform p, string name, float x1, float y1, float x2, float y2, float thick, Color c)
+        protected Image Line(Transform p, string name, float x1, float y1, float x2, float y2, float thick, Color c)
         {
             float dx = x2 - x1, dy = y2 - y1;
             float len = Mathf.Max(1f, Mathf.Sqrt(dx * dx + dy * dy));
@@ -389,7 +389,7 @@ namespace K3101
             return ImageOf(rt, spRect, c);
         }
 
-        Text Label(Transform p, string name, string text, float x, float y, float w, float h, int size, Color col,
+        protected Text Label(Transform p, string name, string text, float x, float y, float w, float h, int size, Color col,
             TextAnchor anchor = TextAnchor.MiddleLeft, bool bold = false, bool wrap = false)
         {
             var t = At(p, name, x, y, w, h).gameObject.AddComponent<Text>();
@@ -406,7 +406,7 @@ namespace K3101
         }
 
         /// <summary>贴图（保持宽高比，居中填入矩形）。</summary>
-        Image Pic(Transform p, string name, string key, float x, float y, float w, float h)
+        protected Image Pic(Transform p, string name, string key, float x, float y, float w, float h)
         {
             var img = ImageOf(At(p, name, x, y, w, h), Load(key), Color.white);
             img.preserveAspect = true;
@@ -414,7 +414,7 @@ namespace K3101
         }
 
         /// <summary>九宫格贴图（箱壳、铜排、导轨等）。ppuMul 传 1/k 可让边框随缩放等比放大。</summary>
-        Image SlicePic(Transform p, string name, string key, float border, float x, float y, float w, float h, Color tint, float ppuMul = 1f, bool tiled = false)
+        protected Image SlicePic(Transform p, string name, string key, float border, float x, float y, float w, float h, Color tint, float ppuMul = 1f, bool tiled = false)
         {
             var img = ImageOf(At(p, name, x, y, w, h), LoadSlice(key, border), tint);
             img.type = tiled ? Image.Type.Tiled : Image.Type.Sliced;
@@ -423,7 +423,7 @@ namespace K3101
         }
 
         /// <summary>图标 + 文字按钮。</summary>
-        Image TextButton(Transform p, string name, string iconKey, string text, float x, float y, float w, float h, Color bg, Action onClick)
+        protected Image TextButton(Transform p, string name, string iconKey, string text, float x, float y, float w, float h, Color bg, Action onClick)
         {
             var img = ImageOf(At(p, name, x, y, w, h), spBtn, bg);
             img.type = Image.Type.Sliced;
@@ -438,7 +438,7 @@ namespace K3101
         }
 
         /// <summary>纯图标按钮。</summary>
-        Image IconButton(Transform p, string name, string iconKey, float x, float y, float size, Color bg, Color iconCol, Action onClick)
+        protected Image IconButton(Transform p, string name, string iconKey, float x, float y, float size, Color bg, Color iconCol, Action onClick)
         {
             var img = ImageOf(At(p, name, x, y, size, size), spBtn, bg);
             img.type = Image.Type.Sliced;
@@ -449,7 +449,7 @@ namespace K3101
             return img;
         }
 
-        void HookButton(Image img, Action onClick)
+        protected void HookButton(Image img, Action onClick)
         {
             var b = img.gameObject.AddComponent<Button>();
             b.targetGraphic = img;
@@ -465,7 +465,7 @@ namespace K3101
         }
 
         /// <summary>给图形挂点击 / 拖拽手柄（回调页面坐标）。</summary>
-        K31Drag Draggable(Graphic g, Action<Vector2> onEnd = null, Action<Vector2> onDrag = null, Action<Vector2> onClick = null, Action<Vector2> onBegin = null)
+        protected K31Drag Draggable(Graphic g, Action<Vector2> onEnd = null, Action<Vector2> onDrag = null, Action<Vector2> onClick = null, Action<Vector2> onBegin = null)
         {
             g.raycastTarget = true;
             var d = g.gameObject.AddComponent<K31Drag>();
@@ -479,7 +479,7 @@ namespace K3101
 
         // ------------------------------------------------------------ 顶栏、任务条
 
-        void BuildChrome()
+        protected void BuildChrome()
         {
             Clear(chromeLayer);
 
@@ -488,7 +488,7 @@ namespace K3101
             var stripe = ImageOf(At(chromeLayer, "警示条", 0f, 96f, PageW, 10f), spHazard, Color.white);
             stripe.type = Image.Type.Tiled;
 
-            Label(chromeLayer, "标题", "K31-01 高压出线柜照明故障排除", 24f, 10f, 470f, 46f, 23, Ink, TextAnchor.MiddleLeft, true);
+            Label(chromeLayer, "标题", LevelTitle, 24f, 10f, 470f, 46f, TitleFontSize, Ink, TextAnchor.MiddleLeft, true);
             Label(chromeLayer, "副标题", "高压实操 · 10/0.4kV 变配电室", 26f, 58f, 470f, 26f, 15, Muted);
 
             chipBg.Clear();
@@ -502,8 +502,8 @@ namespace K3101
                 bg.type = Image.Type.Sliced;
                 var numBg = CircleBox(bg.transform, "序号", 14f, 12f, 22f, Hex("#2C4663"));
                 Label(numBg.rectTransform, "数字", (i + 1).ToString(), 0f, 0f, 22f, 22f, 13, Color.white, TextAnchor.MiddleCenter, true);
-                var ic = Pic(bg.transform, "图标", StageIcons[i], 8f, 20f, 34f, 34f);
-                Label(bg.transform, "名称", StageNames[i], 46f, 0f, chipW - 48f, 64f, 15, Muted, TextAnchor.MiddleLeft, true);
+                var ic = Pic(bg.transform, "图标", StageIconKeys[i], 8f, 20f, 34f, 34f);
+                Label(bg.transform, "名称", StageShortNames[i], 46f, 0f, chipW - 48f, 64f, 15, Muted, TextAnchor.MiddleLeft, true);
                 var ck = AtC(bg.transform, "完成", chipW - 10f, 10f, 22f, 22f);
                 ImageOf(ck, spCircle, Good);
                 var cki = Pic(ck, "勾", "K3201/ui_check", 3f, 3f, 16f, 16f);
@@ -524,7 +524,7 @@ namespace K3101
             bannerTask = Label(bannerRt, "任务", "", 410f, 0f, PageW - 60f - 430f, 64f, 22, Muted);
         }
 
-        void RefreshChrome()
+        protected void RefreshChrome()
         {
             for (int i = 0; i < chipBg.Count; i++)
             {
@@ -539,18 +539,18 @@ namespace K3101
             RefreshBanner();
         }
 
-        void RefreshBanner()
+        protected void RefreshBanner()
         {
             if (bannerTitle == null) return;
             bannerRt.gameObject.SetActive(true);
-            bannerTitle.text = "第 " + ((int)stage + 1) + " 步 · " + StageNames[(int)stage];
+            bannerTitle.text = "第 " + ((int)stage + 1) + " 步 · " + StageShortNames[(int)stage];
             bannerNum.text = ((int)stage + 1).ToString();
             bannerTask.text = taskText ?? "";
         }
 
         // ------------------------------------------------------------ 引导
 
-        void BuildGuide()
+        protected void BuildGuide()
         {
             guideRingRt = AtC(fxLayer, "引导圈", 0f, 0f, 120f, 120f);
             ImageOf(guideRingRt, spRing, new Color(1f, 0.84f, 0.3f, 0.95f));
@@ -584,7 +584,7 @@ namespace K3101
             guideOn = false;
         }
 
-        void UpdateGuide()
+        protected void UpdateGuide()
         {
             if (guideRingRt == null) return;
             if (guideRingRt.gameObject.activeSelf != guideOn) guideRingRt.gameObject.SetActive(guideOn);
@@ -604,7 +604,7 @@ namespace K3101
 
         // ------------------------------------------------------------ 提示条
 
-        void BuildToast()
+        protected void BuildToast()
         {
             toastRt = At(toastLayer, "提示条", 0f, 0f, 600f, 76f);
             toastRt.anchorMin = toastRt.anchorMax = new Vector2(0.5f, 0f);
@@ -647,7 +647,7 @@ namespace K3101
             toastRoutine = StartCoroutine(ToastRoutine(my, duration));
         }
 
-        IEnumerator ToastRoutine(int seq, float dur)
+        protected IEnumerator ToastRoutine(int seq, float dur)
         {
             float t = 0f;
             while (t < 0.2f && toastRt != null)
@@ -675,13 +675,13 @@ namespace K3101
         // ------------------------------------------------------------ 通用动效
 
         /// <summary>弹性放大（成功落位的「啵」一下）。</summary>
-        void Pop(RectTransform rt, float amount = 0.28f)
+        protected void Pop(RectTransform rt, float amount = 0.28f)
         {
             if (rt == null) return;
             StartCoroutine(PopRoutine(rt, amount));
         }
 
-        IEnumerator PopRoutine(RectTransform rt, float amount)
+        protected IEnumerator PopRoutine(RectTransform rt, float amount)
         {
             float t = 0f;
             while (t < 0.34f && rt != null)
@@ -696,13 +696,13 @@ namespace K3101
         }
 
         /// <summary>横向抖动（错误反馈）。</summary>
-        void Shake(RectTransform rt)
+        protected void Shake(RectTransform rt)
         {
             if (rt == null) return;
             StartCoroutine(ShakeRoutine(rt));
         }
 
-        IEnumerator ShakeRoutine(RectTransform rt)
+        protected IEnumerator ShakeRoutine(RectTransform rt)
         {
             Vector2 basePos = rt.anchoredPosition;
             float t = 0f;
@@ -718,7 +718,7 @@ namespace K3101
 
 
         /// <summary>点击正确设备时的反馈动画：图块放大回弹 + 白光 + 扩散圈 + 对勾。</summary>
-        void PopTile(RectTransform rt, Color col)
+        protected void PopTile(RectTransform rt, Color col)
         {
             if (rt == null) return;
             StartCoroutine(PopTileRoutine(rt));
@@ -728,14 +728,14 @@ namespace K3101
             StartCoroutine(ClickFxRoutine(c.x, c.y, w, h, col));
         }
 
-        IEnumerator PopAfterRebuild(string key)
+        protected IEnumerator PopAfterRebuild(string key)
         {
             yield return null;
             RectTransform rt;
             if (equipTargets.TryGetValue(key, out rt) && rt != null) PopTile(rt, Good);
         }
 
-        IEnumerator PopTileRoutine(RectTransform rt)
+        protected IEnumerator PopTileRoutine(RectTransform rt)
         {
             Vector2 basePos = rt.anchoredPosition;
             float w = rt.rect.width, h = rt.rect.height;
@@ -753,7 +753,7 @@ namespace K3101
             if (rt != null) { rt.localScale = Vector3.one; rt.anchoredPosition = basePos; }
         }
 
-        IEnumerator ClickFxRoutine(float cx, float cy, float w, float h, Color col)
+        protected IEnumerator ClickFxRoutine(float cx, float cy, float w, float h, Color col)
         {
             float ringSize = Mathf.Max(w, h);
             var ring = AtC(fxLayer, "点击圈", cx, cy, ringSize, ringSize);
@@ -782,12 +782,12 @@ namespace K3101
             if (flash != null) { flash.gameObject.SetActive(false); Destroy(flash.gameObject); }
         }
 
-        void Tween(float dur, Action<float> onUpdate, Action onDone = null, bool easeOut = true)
+        protected void Tween(float dur, Action<float> onUpdate, Action onDone = null, bool easeOut = true)
         {
             StartCoroutine(TweenRoutine(dur, onUpdate, onDone, easeOut));
         }
 
-        IEnumerator TweenRoutine(float dur, Action<float> onUpdate, Action onDone, bool easeOut)
+        protected IEnumerator TweenRoutine(float dur, Action<float> onUpdate, Action onDone, bool easeOut)
         {
             float t = 0f;
             while (t < dur)
@@ -802,21 +802,21 @@ namespace K3101
         }
 
         /// <summary>在页面某处弹出勾 / 叉 / 星，并向上飘散。</summary>
-        void BurstAt(float x, float y, int kind)
+        protected void BurstAt(float x, float y, int kind)
         {
             string key = kind == 0 ? "K3201/ui_check" : kind == 1 ? "K3201/ui_cross" : kind == 2 ? "K3201/ui_star" : "K3201/ui_warn";
             Color col = kind == 0 ? Good : kind == 1 ? Bad : kind == 2 ? Warn : AccentLight;
             StartCoroutine(BurstRoutine(Load(key), col, x, y));
         }
 
-        void Burst(RectTransform rt, int kind = 0)
+        protected void Burst(RectTransform rt, int kind = 0)
         {
             if (rt == null) return;
             Vector2 c = PageOf(rt);
             BurstAt(c.x, c.y - 4f, kind);
         }
 
-        IEnumerator BurstRoutine(Sprite sp, Color col, float x, float y)
+        protected IEnumerator BurstRoutine(Sprite sp, Color col, float x, float y)
         {
             var rt = AtC(fxLayer, "反馈", x, y, 76f, 76f);
             ImageOf(rt, sp, col);
@@ -838,13 +838,13 @@ namespace K3101
         }
 
         /// <summary>电火花（接线成功、合闸）。</summary>
-        void Spark(float x, float y, Color col)
+        protected void Spark(float x, float y, Color col)
         {
             Sfx(SfxKind.Zap, 0.4f);
             StartCoroutine(SparkRoutine(x, y, col));
         }
 
-        IEnumerator SparkRoutine(float x, float y, Color col)
+        protected IEnumerator SparkRoutine(float x, float y, Color col)
         {
             var rt = AtC(fxLayer, "电火花", x, y, 96f, 96f);
             var img = ImageOf(rt, spGlow, col);
@@ -864,12 +864,12 @@ namespace K3101
         }
 
         /// <summary>飘字（「咔哒」「太紧」之类的即时反馈）。</summary>
-        void FloatText(float x, float y, string text, Color col, int size = 28)
+        protected void FloatText(float x, float y, string text, Color col, int size = 28)
         {
             StartCoroutine(FloatTextRoutine(x, y, text, col, size));
         }
 
-        IEnumerator FloatTextRoutine(float x, float y, string text, Color col, int size)
+        protected IEnumerator FloatTextRoutine(float x, float y, string text, Color col, int size)
         {
             var rt = AtC(fxLayer, "飘字", x, y, 420f, 48f);
             var t = Label(rt, "文字", text, 0f, 0f, 420f, 48f, size, col, TextAnchor.MiddleCenter, true);
@@ -892,12 +892,12 @@ namespace K3101
         }
 
         /// <summary>把一张贴图沿弧线从 A 飞到 B。</summary>
-        void FlyTo(string key, Vector2 from, Vector2 to, float size, float dur, Action onDone = null)
+        protected void FlyTo(string key, Vector2 from, Vector2 to, float size, float dur, Action onDone = null)
         {
             StartCoroutine(FlyRoutine(key, from, to, size, dur, onDone));
         }
 
-        IEnumerator FlyRoutine(string key, Vector2 from, Vector2 to, float size, float dur, Action onDone)
+        protected IEnumerator FlyRoutine(string key, Vector2 from, Vector2 to, float size, float dur, Action onDone)
         {
             var rt = AtC(fxLayer, "飞行", from.x, from.y, size, size);
             var img = Pic(rt, "图", key, 0f, 0f, size, size);
@@ -917,12 +917,12 @@ namespace K3101
             if (onDone != null) onDone();
         }
 
-        void Confetti(bool big)
+        protected void Confetti(bool big)
         {
             StartCoroutine(ConfettiRoutine(big ? 46 : 18, big));
         }
 
-        IEnumerator ConfettiRoutine(int count, bool big)
+        protected IEnumerator ConfettiRoutine(int count, bool big)
         {
             var rng = new System.Random(big ? 7 : 3);
             var rts = new RectTransform[count];
@@ -969,7 +969,7 @@ namespace K3101
 
         // ------------------------------------------------------------ 弹窗
 
-        void ShowModal(string title, string body, string closeLabel, Action onClose)
+        protected void ShowModal(string title, string body, string closeLabel, Action onClose)
         {
             CloseModal();
             modalOpen = true;
@@ -994,7 +994,7 @@ namespace K3101
             Pop(modalCard, 0.3f);
         }
 
-        void CloseModal()
+        protected void CloseModal()
         {
             modalOpen = false;
             if (modalDim != null) { modalDim.gameObject.SetActive(false); modalDim.SetParent(null, false); Destroy(modalDim.gameObject); }
@@ -1004,9 +1004,9 @@ namespace K3101
 
         // ------------------------------------------------------------ 程序生成音效
 
-        void InitSfx()
+        protected void InitSfx()
         {
-            var go = new GameObject("K3101Sfx");
+            var go = new GameObject(GetType().Name + "Sfx");
             go.transform.SetParent(transform, false);
             if (FindAnyObjectByType<AudioListener>() == null) go.AddComponent<AudioListener>();
             sfxSource = go.AddComponent<AudioSource>();
@@ -1032,7 +1032,7 @@ namespace K3101
             humClip = MakeHum();
         }
 
-        AudioClip MakeTone(float[] freqs, float durPer, float vol, bool square)
+        protected AudioClip MakeTone(float[] freqs, float durPer, float vol, bool square)
         {
             const int sr = 44100;
             int per = Mathf.RoundToInt(sr * durPer);
@@ -1049,12 +1049,12 @@ namespace K3101
                 if (square) s = Mathf.Sign(s) * 0.6f;
                 data[i] = s * env * vol;
             }
-            var clip = AudioClip.Create("k3101_tone", total, 1, sr, false);
+            var clip = AudioClip.Create("k31_tone", total, 1, sr, false);
             clip.SetData(data, 0);
             return clip;
         }
 
-        AudioClip MakeSweep(float f0, float f1, float dur, float vol)
+        protected AudioClip MakeSweep(float f0, float f1, float dur, float vol)
         {
             const int sr = 44100;
             int total = Mathf.RoundToInt(sr * dur);
@@ -1066,12 +1066,12 @@ namespace K3101
                 ph += 2f * Mathf.PI * Mathf.Lerp(f0, f1, t) / sr;
                 data[i] = Mathf.Sin(ph) * Mathf.Pow(1f - t, 1.2f) * vol;
             }
-            var clip = AudioClip.Create("k3101_sweep", total, 1, sr, false);
+            var clip = AudioClip.Create("k31_sweep", total, 1, sr, false);
             clip.SetData(data, 0);
             return clip;
         }
 
-        AudioClip MakeNoise(float dur, float vol)
+        protected AudioClip MakeNoise(float dur, float vol)
         {
             const int sr = 22050;
             int total = Mathf.RoundToInt(sr * dur);
@@ -1085,12 +1085,12 @@ namespace K3101
                 last = Mathf.Lerp(last, (float)(rng.NextDouble() * 2.0 - 1.0), 0.18f);
                 data[i] = last * env * vol;
             }
-            var clip = AudioClip.Create("k3101_noise", total, 1, sr, false);
+            var clip = AudioClip.Create("k31_noise", total, 1, sr, false);
             clip.SetData(data, 0);
             return clip;
         }
 
-        AudioClip MakeHum()
+        protected AudioClip MakeHum()
         {
             const int sr = 22050;
             int total = sr * 2;
@@ -1100,12 +1100,12 @@ namespace K3101
                 float ph = 2f * Mathf.PI * i / sr;
                 data[i] = (Mathf.Sin(ph * 110f) * 0.5f + Mathf.Sin(ph * 220f) * 0.3f + Mathf.Sin(ph * 330f) * 0.12f) * 0.3f;
             }
-            var clip = AudioClip.Create("k3101_hum", total, 1, sr, false);
+            var clip = AudioClip.Create("k31_hum", total, 1, sr, false);
             clip.SetData(data, 0);
             return clip;
         }
 
-        void Sfx(SfxKind kind, float vol = 1f, float pitch = 1f)
+        protected void Sfx(SfxKind kind, float vol = 1f, float pitch = 1f)
         {
             AudioClip clip;
             if (!clips.TryGetValue(kind, out clip) || clip == null) return;
@@ -1123,7 +1123,7 @@ namespace K3101
             }
         }
 
-        void SetMotorRunning(bool on)
+        protected void SetMotorRunning(bool on)
         {
             if (motorSource == null || humClip == null) return;
             if (on && !motorSource.isPlaying)

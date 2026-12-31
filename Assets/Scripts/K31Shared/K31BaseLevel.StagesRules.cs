@@ -3,17 +3,17 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace K3101
+namespace K31Shared
 {
-    public partial class K3101OutgoingLevel
+    public abstract partial class K31BaseLevel
     {
         // ============================================================ 阶段 4：倒闸操作执行监护复诵制度（两个工人对话）
 
-        static readonly string[] RuleStepText = { "退出 410 电容器组。", "拉开 211 出线开关。" };
-        static readonly string[] RulePhaseNames = { "唱票", "复诵", "确认", "执行" };
-        RectTransform[] ruleCardRects;
+        protected static readonly string[] RuleStepText = { "退出 410 电容器组。", "拉开 211 出线开关。" };
+        protected static readonly string[] RulePhaseNames = { "唱票", "复诵", "确认", "执行" };
+        protected RectTransform[] ruleCardRects;
 
-        RectTransform DrawWorkerFigure(Transform p, string name, float x, float y, float s, bool flip)
+        protected RectTransform DrawWorkerFigure(Transform p, string name, float x, float y, float s, bool flip)
         {
             var root = At(p, name, x, y, 229f * s, 1018f * s);
             if (flip)
@@ -35,7 +35,7 @@ namespace K3101
             return root;
         }
 
-        RectTransform RuleBubble(float x, float y, float w, float h, bool active, string role, string line, string hint, Action onClick)
+        protected RectTransform RuleBubble(float x, float y, float w, float h, bool active, string role, string line, string hint, Action onClick)
         {
             var box = PanelBox(stageLayer, "对话气泡", x, y, w, h, active ? Accent : Panel);
             if (active)
@@ -55,7 +55,7 @@ namespace K3101
             return box.rectTransform;
         }
 
-        void BuildRules()
+        protected void BuildRules()
         {
             ruleCardRects = new RectTransform[4];
             bool done = ruleStep >= RuleStepText.Length * 4;
@@ -150,7 +150,7 @@ namespace K3101
             }
         }
 
-        void OnClickRuleCard(int idx)
+        protected void OnClickRuleCard(int idx)
         {
             if (ruleStep >= RuleStepText.Length * 4) return;
             int phase = ruleStep % 4;

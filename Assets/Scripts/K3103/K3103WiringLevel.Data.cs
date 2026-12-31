@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using K31WiringShared;
 
 namespace K3103Wiring
 {
@@ -8,41 +9,12 @@ namespace K3103Wiring
     /// 端子坐标一律记「原图像素」（x 向右、y 向下，原点在图片左上角），运行时按子精灵 rect 换算成世界坐标，
     /// 图片重抠、缩放或重新排版后只改这里，不用动交互和 UI。
     /// </summary>
-    public partial class K3103WiringLevel : MonoBehaviour
+    public partial class K3103WiringLevel : K31WiringBase
     {
-        const string TargetSceneName = "K3103";
-        const string ResDir = "K3103";
-
-        // =====================================================================
-        //  导线颜色（K3103_LEVEL_DESIGN.md 第 3 节）
-        // =====================================================================
-        static readonly string[] ColorHex = { "#F2C200", "#28B93C", "#E0352C", "#93B82E", "#16181D" };
-        static readonly string[] ColorShort = { "黄 L1", "绿 L2", "红 L3", "黄绿 PE", "黑 控制" };
-        static readonly string[] ColorName =
-        {
-            "黄色 L1 相线", "绿色 L2 相线", "红色 L3 相线", "黄绿色 PE 接地线", "黑色 控制线"
-        };
-        static readonly Color[] WirePalette = BuildPalette();
-        const int ColL1 = 0, ColL2 = 1, ColL3 = 2, ColPE = 3, ColCtrl = 4;
-        // 进关卡默认选黑色：控制回路 10 根 + 控制电源 2 根全是黑线（含 SB1/SB2/SB3 按钮线）
-        const int DefaultColor = ColCtrl;
-
-        static Color[] BuildPalette()
-        {
-            var arr = new Color[ColorHex.Length];
-            for (int i = 0; i < arr.Length; i++)
-            {
-                Color c;
-                if (!ColorUtility.TryParseHtmlString(ColorHex[i], out c)) c = Color.white;
-                arr[i] = c;
-            }
-            return arr;
-        }
-
         // =====================================================================
         //  器件（场景里的 Sprite 根对象，命名 = 图片文件名 + _0）
         // =====================================================================
-        static readonly string[] PartFiles =
+        static readonly string[] PartFileList =
         {
             "qf_3p", "fu1_3p", "fu2_2p", "buttons_3", "km_contactor", "fr_thermal", "motor_3ph"
         };
@@ -73,60 +45,18 @@ namespace K3103Wiring
         };
         const float MobileScale = 0.76f, MobileBtnScale = 1.0f;
 
-        static float PartScaleOf(int i, bool mobile)
+        protected override float PartScaleOf(int i, bool mobile)
         {
             if (i == P_BTN) return PartScale[i] * (mobile ? MobileBtnScale : DesktopBtnScale);
             return PartScale[i] * (mobile ? MobileScale : DesktopScale);
         }
 
-        // =====================================================================
-        //  端子表
-        // =====================================================================
-        struct TermDef
-        {
-            public string id;        // 物理端子 id
-            public string node;      // 电气节点；接触器上、下两个 A2 是同一个节点
-            public string display;   // 提示文字里用的名字
-            public int part;         // 所属器件（< 0 表示运行时生成的电源 / 地排圆点）
-            public float px, py;     // 器件端子：原图像素坐标
-            public string anchor;    // 圆点端子：相对哪个端子偏移
-            public Vector2 offset;   // 圆点端子：相对锚点的偏移
-            public string label;     // 端子旁的文字（空 = 不画，图片上已印有标识）
-            public Vector2 labelOffset;
-            public TextAnchor labelAnchor;
-            public float labelScale;
-            public bool lightLabel;  // 深色器件上用白字
-            public int dotColor;     // 圆点端子的颜色（< 0 = 灰色展示点）
-            public int ring;         // 图片上端子环的外径（px），运行时高亮环画在它外侧
-            public int exit;         // 导线出线方向：2 = 按端子在器件上的位置自动，0 = 不指定，+1 向上，-1 向下
-        }
+        protected override string[] PartFiles { get { return PartFileList; } }
+        protected override Vector2[] DesktopPos { get { return DesktopLayoutPos; } }
+        protected override Vector2[] MobilePos { get { return MobileLayoutPos; } }
 
-        readonly List<TermDef> defs = new List<TermDef>();
 
-        void DefPart(string id, int part, float px, float py, string display, string label = "",
-            float lx = 0f, float ly = 0.28f, TextAnchor la = TextAnchor.MiddleCenter, float ls = 0.42f,
-            bool light = false, string node = null, int ring = 30, int exit = 2)
-        {
-            defs.Add(new TermDef
-            {
-                id = id, node = node ?? id, display = display, part = part, px = px, py = py,
-                label = label, labelOffset = new Vector2(lx, ly), labelAnchor = la,
-                labelScale = ls, lightLabel = light, dotColor = -1, ring = ring, exit = exit
-            });
-        }
-
-        void DefDot(string id, string anchorId, float dx, float dy, string display, string label, float lx, float ly, int color, float ls = 0.5f)
-        {
-            defs.Add(new TermDef
-            {
-                id = id, node = id, display = display, part = -1, anchor = anchorId, offset = new Vector2(dx, dy),
-                label = label, labelOffset = new Vector2(lx, ly), labelAnchor = TextAnchor.MiddleCenter,
-                labelScale = ls, lightLabel = false, dotColor = color, ring = 0, exit = 0
-            });
-        }
-
-        // 坐标取自抠图的端子环中心（螺钉孔质心）；ring 取自端子环外径测量
-        void BuildTermDefs()
+        protected override void BuildTermDefs()
         {
             defs.Clear();
 
@@ -205,29 +135,6 @@ namespace K3103Wiring
             DefDot("PE_EXT", "M_PE", 0.5f, 0.05f, "PE 地排", "PE 地排", 0f, -0.3f, ColPE, 0.46f);
         }
 
-        // =====================================================================
-        //  接线答案：按「电气网络」校验，而不是逐根比对固定线对
-        //  - AddNet：必须直接连通的一组端子（主回路，以及控制回路里不经过触点的节点），带默认颜色
-        //  - AddCtrl / AddSwitch：控制回路。触点、线圈两个端子没有极性，参考电路图上也不标 11/12 朝向，
-        //    所以每个触点允许正接或反接，校验时取错误最少的那种朝向。
-        // =====================================================================
-        class Net
-        {
-            public int color;
-            public List<string> terms = new List<string>();
-            public Dictionary<string, int> pairColor;   // 个别线对另有颜色（QF 下口并出控制电源的那根）
-        }
-        class Sw
-        {
-            public string a, b;
-            public int n0, n1;
-        }
-
-        readonly List<Net> nets = new List<Net>();          // 固定网络
-        readonly List<Net> ctrlNets = new List<Net>();      // 控制回路原理图节点（固定部分）
-        readonly List<Sw> switches = new List<Sw>();        // 可翻转的触点 / 线圈
-        int requiredCount;
-
         // 控制回路原理图节点编号（沿电流方向）
         const int CN_FU2OUT1 = 0;   // FU2 出线 1 → FR 常闭
         const int CN_FR_SB3 = 1;    // FR 常闭 → SB3 常闭
@@ -238,39 +145,7 @@ namespace K3103Wiring
 
         // 固定网络编号（BuildNets 里的添加顺序）
         const int N_QF_L1 = 3, N_QF_L2 = 4;
-
-        void AddNet(int color, params string[] ts)
-        {
-            var n = new Net { color = color };
-            n.terms.AddRange(ts);
-            nets.Add(n);
-        }
-
-        void AddNetPair(int netIndex, string a, string b, int color)
-        {
-            var n = nets[netIndex];
-            if (n.pairColor == null) n.pairColor = new Dictionary<string, int>();
-            n.pairColor[PairKey(a, b)] = color;
-        }
-
-        void AddCtrl(int color, params string[] ts)
-        {
-            var n = new Net { color = color };
-            n.terms.AddRange(ts);
-            ctrlNets.Add(n);
-        }
-
-        void AddSwitch(string a, string b, int n0, int n1)
-        {
-            switches.Add(new Sw { a = a, b = b, n0 = n0, n1 = n1 });
-        }
-
-        static string PairKey(string a, string b)
-        {
-            return string.CompareOrdinal(a, b) <= 0 ? a + "|" + b : b + "|" + a;
-        }
-
-        void BuildNets()
+        protected override void BuildNets()
         {
             nets.Clear();
             ctrlNets.Clear();
@@ -315,42 +190,6 @@ namespace K3103Wiring
             AddSwitch("KM_A1", "KM_A2", CN_B, CN_FU2OUT2);
 
             requiredCount = CountRequired(0);
-        }
-
-        // 某种触点朝向下，把全部网络接通所需的最少导线数（触点正接时为 28 根）
-        int CountRequired(int mask)
-        {
-            var nodeOf = new Dictionary<string, int>();
-            BuildNodeMap(mask, nodeOf);
-            var size = new int[nets.Count + ctrlNets.Count];
-            foreach (var kv in nodeOf) size[kv.Value]++;
-            int total = 0;
-            for (int i = 0; i < size.Length; i++) total += Mathf.Max(0, size[i] - 1);
-            return total;
-        }
-
-        // 逻辑端子 → 网络编号：0 .. nets.Count-1 是固定网络，之后依次是控制回路各节点
-        void BuildNodeMap(int mask, Dictionary<string, int> nodeOf)
-        {
-            nodeOf.Clear();
-            for (int i = 0; i < nets.Count; i++)
-            {
-                var ts = nets[i].terms;
-                for (int j = 0; j < ts.Count; j++) nodeOf[ts[j]] = i;
-            }
-            int offset = nets.Count;
-            for (int i = 0; i < ctrlNets.Count; i++)
-            {
-                var ts = ctrlNets[i].terms;
-                for (int j = 0; j < ts.Count; j++) nodeOf[ts[j]] = offset + i;
-            }
-            for (int i = 0; i < switches.Count; i++)
-            {
-                var s = switches[i];
-                bool flip = (mask & (1 << i)) != 0;
-                nodeOf[s.a] = offset + (flip ? s.n1 : s.n0);
-                nodeOf[s.b] = offset + (flip ? s.n0 : s.n1);
-            }
         }
     }
 }

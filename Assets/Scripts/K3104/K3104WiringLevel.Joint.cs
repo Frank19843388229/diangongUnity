@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using K31WiringShared;
 
 namespace K3104Wiring
 {
@@ -61,13 +62,14 @@ namespace K3104Wiring
         readonly Image[] tjChipBgs = new Image[5];
         readonly Text[] tjChipTexts = new Text[5];
 
-        bool TJAllDone { get { return tjJointADone && tjJointBDone; } }
+        protected override bool TJAllDone { get { return tjJointADone && tjJointBDone; } }
+        protected override bool TjOpen { get { return tjOpen; } }
         int TJTurns { get { return Mathf.Clamp(Mathf.FloorToInt((tjWindingTotal + 0.2f) / 360f), 0, TjTurnsMax); } }
 
         // =====================================================================
         //  入口 / 关闭 / 重置
         // =====================================================================
-        void OpenTJoint()
+        protected override void OpenTJoint()
         {
             if (success) return;
             bool firstBuild = tjOverlay == null;
@@ -119,7 +121,7 @@ namespace K3104Wiring
             UpdateTJEntryButtons();
         }
 
-        void ResetTJoint()
+        protected override void ResetTJoint()
         {
             tjJointADone = tjJointBDone = false;
             tjIndex = 0;
@@ -163,7 +165,7 @@ namespace K3104Wiring
                 tjTitleText.text = tjIndex == 0 ? "制作 T 形接头 · 节点 A" : "制作 T 形接头 · 节点 B";
         }
 
-        void UpdateTJEntryButtons()
+        protected override void UpdateTJEntryButtons()
         {
             string label = TJAllDone ? "T形接头已完成" : (tjJointADone ? "制作T形接头 (1/2)" : "制作T形接头");
             for (int i = 0; i < tjEntryBgs.Count; i++)
@@ -194,20 +196,24 @@ namespace K3104Wiring
             return t.id == "SB1_14" || t.id == "KM_14NO" || t.id == "KM_A2T" || t.id == "KM_A2B";
         }
 
-        bool TJWireBlocked(Term a, Term b, out string nodeName)
+        protected override string TJWireBlockedStatus(Term a, Term b)
         {
-            nodeName = "";
             if ((TJInNodeA(a) || TJInNodeA(b)) && !tjJointADone)
-            {
-                nodeName = "节点 A";
-                return true;
-            }
+                return "节点 A 的 T 形接头还没做：先点「制作T形接头」做好接头，再接这几根导线";
             if ((TJInNodeB(a) || TJInNodeB(b)) && !tjJointBDone)
-            {
-                nodeName = "节点 B";
-                return true;
-            }
-            return false;
+                return "节点 B 的 T 形接头还没做：先点「制作T形接头」做好接头，再接这几根导线";
+            return null;
+        }
+
+        protected override string TJIncompleteStatus
+        {
+            get { return "还没制作 T 形接头：先点「制作T形接头」完成剥线、十字相交、缠绕 6~8 圈、剪余线并钳平"; }
+        }
+
+        protected override void RegisterTJEntryButton(RectTransform btn)
+        {
+            tjEntryBgs.Add(btn.GetComponent<Image>());
+            tjEntryTexts.Add(btn.Find("文字").GetComponent<Text>());
         }
 
         // =====================================================================
@@ -333,7 +339,7 @@ namespace K3104Wiring
             return RectTransformUtility.ScreenPointToLocalPointInRectangle(tjStage, sp, null, out lp);
         }
 
-        void HandleTJointPointer(Vector2 sp)
+        protected override void HandleTJointPointer(Vector2 sp)
         {
             Vector2 lp;
             if (!TryTJStageLocal(sp, out lp)) return;
@@ -546,7 +552,7 @@ namespace K3104Wiring
         // =====================================================================
         //  动画与画面刷新
         // =====================================================================
-        void UpdateTJointAnim(float dt)
+        protected override void UpdateTJointAnim(float dt)
         {
             if (!tjOpen || tjOverlay == null) return;
             tjOpenAnim = Mathf.Min(1f, tjOpenAnim + dt * 6f);

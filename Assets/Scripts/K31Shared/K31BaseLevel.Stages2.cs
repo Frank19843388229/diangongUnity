@@ -3,16 +3,16 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace K3101
+namespace K31Shared
 {
-    public partial class K3101OutgoingLevel
+    public abstract partial class K31BaseLevel
     {
         // ------------------------------------------------------------ 通用：设备柜体与拖拽虚影
 
-        RectTransform dragGhostRt;
-        Image dragGhostImg;
+        protected RectTransform dragGhostRt;
+        protected Image dragGhostImg;
 
-        RectTransform BeginGhost(string spriteKey, Vector2 p, float w, float h)
+        protected RectTransform BeginGhost(string spriteKey, Vector2 p, float w, float h)
         {
             if (dragGhostRt != null) { dragGhostRt.gameObject.SetActive(false); Destroy(dragGhostRt.gameObject); }
             dragGhostRt = AtC(fxLayer, "拖拽虚影", p.x, p.y, w, h);
@@ -21,18 +21,18 @@ namespace K3101
             return dragGhostRt;
         }
 
-        void MoveGhost(Vector2 p)
+        protected void MoveGhost(Vector2 p)
         {
             if (dragGhostRt != null) dragGhostRt.anchoredPosition = new Vector2(p.x, -p.y);
         }
 
-        void EndGhost()
+        protected void EndGhost()
         {
             if (dragGhostRt != null) { dragGhostRt.gameObject.SetActive(false); Destroy(dragGhostRt.gameObject); dragGhostRt = null; dragGhostImg = null; }
         }
 
         /// <summary>浅灰色高压开关柜（KYN28-12 / GCS 柜面风格）。</summary>
-        RectTransform DrawCabinet(Transform p, string name, float x, float y, float w, float h, string title, string code, bool warnMark = false)
+        protected RectTransform DrawCabinet(Transform p, string name, float x, float y, float w, float h, string title, string code, bool warnMark = false)
         {
             var rt = At(p, "柜_" + name, x, y, w, h);
             RoundBox(rt, "柜体", 0f, 0f, w, h, Hex("#D4DDE6"), 6f);
@@ -52,7 +52,7 @@ namespace K3101
         }
 
         /// <summary>柜面上的一个可操作器件（开关 / 指示灯 / 把手等）。</summary>
-        Image DeviceBtn(Transform cabinet, string name, string text, float x, float y, float w, float h, Color bg, Color ink, Action onClick, int fontSize = 15)
+        protected Image DeviceBtn(Transform cabinet, string name, string text, float x, float y, float w, float h, Color bg, Color ink, Action onClick, int fontSize = 15)
         {
             var img = RoundBox(cabinet, name, x, y, w, h, bg, 8f);
             img.raycastTarget = true;
@@ -63,12 +63,12 @@ namespace K3101
 
         // ============================================================ 阶段 5：倒闸操作安全措施
 
-        RectTransform measureFenceZone, measureSignTarget, measureTableRect;
-        RectTransform measureGuideRt;
-        readonly RectTransform[] measureSpots = new RectTransform[5];
-        readonly RectTransform[] measureTrayRects = new RectTransform[7];
+        protected RectTransform measureFenceZone, measureSignTarget, measureTableRect;
+        protected RectTransform measureGuideRt;
+        protected readonly RectTransform[] measureSpots = new RectTransform[5];
+        protected readonly RectTransform[] measureTrayRects = new RectTransform[7];
 
-        void BuildMeasures()
+        protected void BuildMeasures()
         {
             measureFenceZone = null;
             measureSignTarget = null;
@@ -273,26 +273,26 @@ namespace K3101
             else GuideOff();
         }
 
-        Rect PageRect(RectTransform rt)
+        protected Rect PageRect(RectTransform rt)
         {
             if (rt == null) return new Rect(-1, -1, 0, 0);
             Vector2 c = PageOf(rt);
             return new Rect(c.x - rt.rect.width * 0.5f, c.y - rt.rect.height * 0.5f, rt.rect.width, rt.rect.height);
         }
 
-        void TickMeasures(float dt) { }
+        protected void TickMeasures(float dt) { }
 
         // ============================================================ 阶段 6：模拟倒闸操作（10/0.4kV 变配电模拟屏）
 
-        RectTransform simGuideRt;
+        protected RectTransform simGuideRt;
 
-        static readonly string[] SimStepNames =
+        protected static readonly string[] SimStepNames =
         {
             "退出 410 电容", "拉开 411", "确认 411 已拉开", "拉开 401",
             "确认 401 已拉开", "401 手车摇至试验", "确认 401 试验位", "看 211 带电显示灯亮"
         };
 
-        void BuildSimulate()
+        protected void BuildSimulate()
         {
             // 模拟屏外框（仿视频里的白色模拟屏）
             var board = PanelBox(stageLayer, "模拟屏", 60f, ContentY + 12f, 1800f, ContentH - 24f, Hex("#EEF3F8"));
@@ -363,7 +363,7 @@ namespace K3101
             if (simGuideRt != null) GuideTo(simGuideRt, 12f); else GuideOff();
         }
 
-        RectTransform SimTargetRect(int step)
+        protected RectTransform SimTargetRect(int step)
         {
             string key;
             switch (step)
@@ -383,7 +383,7 @@ namespace K3101
             return stageLayer.Find("模拟屏/" + key) as RectTransform;
         }
 
-        void OnClickSim(string key)
+        protected void OnClickSim(string key)
         {
             if (simStep >= SimStepNames.Length) return;
             string expect;
@@ -418,6 +418,6 @@ namespace K3101
             RefreshStage();
         }
 
-        void TickSimulate(float dt) { }
+        protected void TickSimulate(float dt) { }
     }
 }

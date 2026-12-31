@@ -7,115 +7,133 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
-namespace K3104Wiring
+namespace K31WiringShared
 {
     /// <summary>
-    /// K31-04 界面层：桌面说明卡 / 参考图卡 / 接线面板，手机四边抽屉，任务系统（步骤 / 用时 / 失误 / 评分），参考图放大层。
-    /// 样式与 K3103 关卡保持一致。
+    /// K31-03 / K31-04 / K31-05 接线关卡共用界面层：桌面说明卡 / 参考图卡 / 接线面板，
+    /// 手机四边抽屉，任务系统（步骤 / 用时 / 失误 / 评分），参考图放大层。样式与 SinglePhaseWiring 关卡保持一致。
     /// </summary>
-    public partial class K3104WiringLevel
+    public abstract partial class K31WiringBase
     {
-        static readonly Color DarkText = new Color(0.11f, 0.15f, 0.22f, 1f);
-        static readonly Color MutedText = new Color(0.25f, 0.31f, 0.39f, 1f);
-        static readonly Color AccentBlue = new Color(0.15f, 0.38f, 0.92f, 1f);
-        static readonly Color SuccessGreen = new Color(0.09f, 0.64f, 0.29f, 1f);
-        static readonly Color ErrorRed = new Color(0.82f, 0.16f, 0.16f, 1f);
-        static readonly Color InfoBg = new Color(0.14f, 0.33f, 0.72f, 1f);
-        static readonly Color TaskIdleSeg = new Color(0.86f, 0.89f, 0.93f, 1f);
+        protected static readonly Color DarkText = new Color(0.11f, 0.15f, 0.22f, 1f);
+        protected static readonly Color MutedText = new Color(0.25f, 0.31f, 0.39f, 1f);
+        protected static readonly Color AccentBlue = new Color(0.15f, 0.38f, 0.92f, 1f);
+        protected static readonly Color SuccessGreen = new Color(0.09f, 0.64f, 0.29f, 1f);
+        protected static readonly Color ErrorRed = new Color(0.82f, 0.16f, 0.16f, 1f);
+        protected static readonly Color InfoBg = new Color(0.14f, 0.33f, 0.72f, 1f);
+        protected static readonly Color TaskIdleSeg = new Color(0.86f, 0.89f, 0.93f, 1f);
 
-        const string LevelTitle = "K31-04 仪表 · 互感器";
-        const string HintText =
-            "节点 A/B 并线：先点「制作T形接头」做 T 形绞合连接\n" +
-            "主回路：黄 L1 · 绿 L2 · 红 L3（按相序）\n" +
-            "按钮控制回路与电流表测量线：全用黑色\n" +
-            "PE 接地（含 TA1 S2 → 地排右上）：黄绿双色\n" +
-            "按钮盒：中 SB2 停止（常闭）· 下绿 SB1 启动（常开）";
+        // ------------------------------------------------------------ 关卡差异（由子类实现）
 
-        const float MobileBarMaxW = 1420f;
-        const float MobileBarH = 260f;
+        protected abstract string LevelTitle { get; }
+        protected abstract string HintText { get; }
+        protected abstract string SuccessDescription { get; }
 
-        Canvas canvas;
-        CanvasScaler uiScaler;
-        Texture2D refTexture;
-        RawImage refZoomRaw;
-        RectTransform zoomRoot;
-        RectTransform zframe;
-        bool zoomOpen;
+        protected virtual int TaskStepCount { get { return 3; } }
+        protected virtual string[] TaskStepNums { get { return new[] { "①", "②", "③" }; } }
+        protected virtual string[] TaskStepTitles { get { return new[] { "选择颜色", "连接导线", "检查接线" }; } }
+        protected virtual float CameraHalfW { get { return 7.0f; } }
+        protected virtual float CameraHalfH { get { return 3.3f; } }
+        protected virtual float CameraCx { get { return -0.45f; } }
+        protected virtual float CameraCy { get { return 0.15f; } }
 
-        RectTransform leftCardRect;
-        RectTransform refCardRect;
-        RectTransform wiringPanelRect;
-        RectTransform resetBtnRect;
-        RectTransform toastRect;
-        CanvasGroup toastGroup;
-        Image toastImg;
-        Text toastText;
-        float toastTimer;
+        protected const float MobileBarMaxW = 1420f;
+        protected const float MobileBarH = 260f;
 
-        Text desktopProgressText;
-        Text mobileProgressText;
-        Text bottomBarCountText;
-        Text mobileTaskStepText;
-        Text mobileTaskTitleText;
-        RectTransform taskCardRect;
-        string lastTaskHint = "";
-        string lastTaskTitle = "";
+        protected Canvas canvas;
+        protected CanvasScaler uiScaler;
+        protected Texture2D refTexture;
+        protected RawImage refZoomRaw;
+        protected RectTransform zoomRoot;
+        protected RectTransform zframe;
+        protected bool zoomOpen;
+
+        protected RectTransform leftCardRect;
+        protected RectTransform refCardRect;
+        protected RectTransform wiringPanelRect;
+        protected RectTransform resetBtnRect;
+        protected RectTransform toastRect;
+        protected CanvasGroup toastGroup;
+        protected Image toastImg;
+        protected Text toastText;
+        protected float toastTimer;
+
+        protected Text desktopProgressText;
+        protected Text mobileProgressText;
+        protected Text bottomBarCountText;
+        protected Text mobileTaskStepText;
+        protected Text mobileTaskTitleText;
+        protected RectTransform taskCardRect;
+        protected string lastTaskHint = "";
+        protected string lastTaskTitle = "";
 
         // ---- 任务系统（对齐其他关卡：任务卡 + 步骤清单 + 用时/失误 + 结算评分）----
-        const int TaskStepCount = 4;
-        static readonly string[] TaskStepNums = { "①", "②", "③", "④" };
-        static readonly string[] TaskStepTitles = { "制作接头", "选择颜色", "连接导线", "检查接线" };
-        int taskMistakes;
-        float taskTimerStart, taskTimerStop;
-        bool taskTimerRunning;
-        float mistakeFlash;
-        int lastTaskSeconds = -1;
-        int lastTaskCompleted = -1;
-        int lastTaskMistakes = -1;
-        readonly int[] stepRowState = new int[TaskStepCount];
-        readonly int[] stepChipState = new int[TaskStepCount];
+        protected int taskMistakes;
+        protected float taskTimerStart, taskTimerStop;
+        protected bool taskTimerRunning;
+        protected float mistakeFlash;
+        protected int lastTaskSeconds = -1;
+        protected int lastTaskCompleted = -1;
+        protected int lastTaskMistakes = -1;
+        protected int[] stepRowState;
+        protected int[] stepChipState;
         // 桌面说明卡（手机端为左抽屉）里的步骤清单
-        readonly Image[] stepRowBgs = new Image[TaskStepCount];
-        readonly Image[] stepDots = new Image[TaskStepCount];
-        readonly Text[] stepDotTexts = new Text[TaskStepCount];
-        readonly Text[] stepLabels = new Text[TaskStepCount];
-        readonly Image[] stepBars = new Image[TaskStepCount];
-        Image taskProgressFill;
-        Text taskTimerText, taskMistakeText, taskDoneText;
+        protected Image[] stepRowBgs;
+        protected Image[] stepDots;
+        protected Text[] stepDotTexts;
+        protected Text[] stepLabels;
+        protected Image[] stepBars;
+        protected Image taskProgressFill;
+        protected Text taskTimerText, taskMistakeText, taskDoneText;
         // 手机任务卡
-        Text mobileTaskStatsText;
-        readonly Image[] mTaskSegs = new Image[TaskStepCount];
+        protected Text mobileTaskStatsText;
+        protected Image[] mTaskSegs;
         // 手机进度抽屉
-        Text mobileDrawerStatsText;
-        readonly Image[] mStepChips = new Image[TaskStepCount];
-        readonly Text[] mStepChipTexts = new Text[TaskStepCount];
-        // 结算弹窗
-        CanvasGroup successGroup;
-        RectTransform successCardRect;
-        Text resultStatsText;
+        protected Text mobileDrawerStatsText;
+        protected Image[] mStepChips;
+        protected Text[] mStepChipTexts;
 
-        readonly List<Image> colorBtnBgs = new List<Image>();
-        readonly List<Image> colorBtnBars = new List<Image>();
+        protected void InitTaskArrays()
+        {
+            int n = TaskStepCount;
+            stepRowState = new int[n];
+            stepChipState = new int[n];
+            stepRowBgs = new Image[n];
+            stepDots = new Image[n];
+            stepDotTexts = new Text[n];
+            stepLabels = new Text[n];
+            stepBars = new Image[n];
+            mTaskSegs = new Image[n];
+            mStepChips = new Image[n];
+            mStepChipTexts = new Text[n];
+        }
+        // 结算弹窗
+        protected CanvasGroup successGroup;
+        protected RectTransform successCardRect;
+        protected Text resultStatsText;
+
+        protected readonly List<Image> colorBtnBgs = new List<Image>();
+        protected readonly List<Image> colorBtnBars = new List<Image>();
 
         // 手机四边抽屉
-        bool mobileUi;
-        RectTransform uiRoot;
-        RectTransform topStatusRect;
-        RectTransform mobileWiringRect;
-        GameObject bottomTab;
-        Vector2 leftClosedPos, leftOpenPos, rightClosedPos, rightOpenPos, topClosedPos, topOpenPos, bottomClosedPos, bottomOpenPos;
-        float leftOff, rightOff, topOff, bottomOff;
-        float leftTarget, rightTarget, topTarget, bottomTarget;
-        int edgeGesture;
-        Vector2 edgeStart;
-        bool edgeMoved;
+        protected bool mobileUi;
+        protected RectTransform uiRoot;
+        protected RectTransform topStatusRect;
+        protected RectTransform mobileWiringRect;
+        protected GameObject bottomTab;
+        protected Vector2 leftClosedPos, leftOpenPos, rightClosedPos, rightOpenPos, topClosedPos, topOpenPos, bottomClosedPos, bottomOpenPos;
+        protected float leftOff, rightOff, topOff, bottomOff;
+        protected float leftTarget, rightTarget, topTarget, bottomTarget;
+        protected int edgeGesture;
+        protected Vector2 edgeStart;
+        protected bool edgeMoved;
 
-        GameObject successOverlay;
+        protected GameObject successOverlay;
 
         // =====================================================================
         //  UI 基础构件
         // =====================================================================
-        static Font LoadUiFont()
+        protected static Font LoadUiFont()
         {
             Font f = Resources.Load<Font>("ClimbPoleFont");
             if (f == null) f = Resources.Load<Font>("ClimbPole/Font");
@@ -129,7 +147,7 @@ namespace K3104Wiring
             return f;
         }
 
-        static RectTransform MakeNode(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
+        protected static RectTransform MakeNode(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
         {
             var go = new GameObject(name, typeof(RectTransform));
             var rt = (RectTransform)go.transform;
@@ -142,7 +160,7 @@ namespace K3104Wiring
             return rt;
         }
 
-        RectTransform MakeCard(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, Color fill)
+        protected RectTransform MakeCard(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, Color fill)
         {
             var rt = MakeNode(parent, name, anchor, pivot, pos, size);
             var img = rt.gameObject.AddComponent<Image>();
@@ -153,7 +171,7 @@ namespace K3104Wiring
             return rt;
         }
 
-        Text MakeLabel(Transform parent, string name, string text, int size, Color color, TextAnchor align, bool bold,
+        protected Text MakeLabel(Transform parent, string name, string text, int size, Color color, TextAnchor align, bool bold,
             Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 box)
         {
             var rt = MakeNode(parent, name, anchor, pivot, pos, box);
@@ -172,19 +190,19 @@ namespace K3104Wiring
             return t;
         }
 
-        static Color Hex(string hex)
+        protected static Color Hex(string hex)
         {
             Color c;
             if (!ColorUtility.TryParseHtmlString(hex, out c)) return Color.white;
             return c;
         }
 
-        static float CanvasScaleState()
+        protected static float CanvasScaleState()
         {
             return Mathf.Max(0.01f, Mathf.Sqrt((Screen.width / 1920f) * (Screen.height / 1080f)));
         }
 
-        Image MakeImage(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, Color color, bool rounded = false)
+        protected Image MakeImage(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, Color color, bool rounded = false)
         {
             var rt = MakeNode(parent, name, anchor, pivot, pos, size);
             var img = rt.gameObject.AddComponent<Image>();
@@ -198,7 +216,7 @@ namespace K3104Wiring
             return img;
         }
 
-        void StyleButtonColors(Button btn)
+        protected void StyleButtonColors(Button btn)
         {
             var cb = btn.colors;
             cb.normalColor = Color.white;
@@ -209,7 +227,7 @@ namespace K3104Wiring
             btn.colors = cb;
         }
 
-        RectTransform MakeButtonSized(Transform parent, string name, string text, Vector2 anchor, Vector2 pivot,
+        protected RectTransform MakeButtonSized(Transform parent, string name, string text, Vector2 anchor, Vector2 pivot,
             Vector2 pos, Vector2 size, Color bg, Color fg, UnityAction onClick, int fontSize)
         {
             var rt = MakeNode(parent, name, anchor, pivot, pos, size);
@@ -227,7 +245,7 @@ namespace K3104Wiring
             return rt;
         }
 
-        RectTransform MakeColorButton(Transform parent, int idx, Vector2 pos, Vector2 size, int fontSize, float swatch)
+        protected RectTransform MakeColorButton(Transform parent, int idx, Vector2 pos, Vector2 size, int fontSize, float swatch)
         {
             var rt = MakeNode(parent, "颜色" + idx, new Vector2(0f, 1f), new Vector2(0f, 1f), pos, size);
             var img = rt.gameObject.AddComponent<Image>();
@@ -255,7 +273,7 @@ namespace K3104Wiring
             return rt;
         }
 
-        bool IsMobileUi()
+        protected bool IsMobileUi()
         {
 #if UNITY_EDITOR
             if (ForceDesktopUi) return false;
@@ -269,15 +287,16 @@ namespace K3104Wiring
         // =====================================================================
         //  界面搭建
         // =====================================================================
-        void BuildUi()
+        protected void BuildUi()
         {
+            InitTaskArrays();
             if (FindAnyObjectByType<EventSystem>() == null)
             {
                 var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
                 es.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
             }
 
-            var go = new GameObject("K3104UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var go = new GameObject("K31WiringUI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             go.transform.SetParent(transform, false);
             canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -293,7 +312,7 @@ namespace K3104Wiring
             var tr = new Vector2(1f, 1f);
 
             // ---------- 左上说明卡（样式对齐 PowerBox） ----------
-            var left = MakeCard(root, "说明卡", tl, tl, new Vector2(32f, -32f), new Vector2(392f, 484f), new Color(1f, 1f, 1f, 0.96f));
+            var left = MakeCard(root, "说明卡", tl, tl, new Vector2(32f, -32f), new Vector2(392f, 444f + (TaskStepCount - 3) * 40f), new Color(1f, 1f, 1f, 0.96f));
             leftCardRect = left;
             MakeLabel(left, "标题", LevelTitle, 24, DarkText, TextAnchor.MiddleLeft, true,
                 tl, tl, new Vector2(22f, -14f), new Vector2(348f, 38f));
@@ -345,11 +364,12 @@ namespace K3104Wiring
             UpdateTJEntryButtons();
         }
 
-        void BuildDesktopWiringPanel(Transform root)
+        protected void BuildDesktopWiringPanel(Transform root)
         {
             var tr = new Vector2(1f, 1f);
             var tl = new Vector2(0f, 1f);
-            var card = MakeCard(root, "接线面板", tr, tr, new Vector2(-24f, -336f), new Vector2(300f, 400f), new Color(1f, 1f, 1f, 0.96f));
+            bool tjEntry = HasTJointEntry;
+            var card = MakeCard(root, "接线面板", tr, tr, new Vector2(-24f, -336f), new Vector2(300f, tjEntry ? 400f : 344f), new Color(1f, 1f, 1f, 0.96f));
             wiringPanelRect = card;
             MakeLabel(card, "标题", "接线", 24, DarkText, TextAnchor.MiddleLeft, true,
                 tl, tl, new Vector2(16f, -10f), new Vector2(90f, 32f));
@@ -363,20 +383,22 @@ namespace K3104Wiring
                 MakeColorButton(card, i, new Vector2(14f + col * 138f, -52f - row * 60f), new Vector2(130f, 54f), 15, 22f);
             }
 
-            var tjBtn = MakeButtonSized(card, "制作T形接头", "制作T形接头", tl, tl,
-                new Vector2(14f, -236f), new Vector2(272f, 54f), Hex("#E8F0FE"), Hex("#2563EB"), OpenTJoint, 21);
-            tjEntryBgs.Add(tjBtn.GetComponent<Image>());
-            tjEntryTexts.Add(tjBtn.Find("文字").GetComponent<Text>());
+            if (tjEntry)
+            {
+                var tjBtn = MakeButtonSized(card, "制作T形接头", "制作T形接头", tl, tl,
+                    new Vector2(14f, -236f), new Vector2(272f, 54f), Hex("#E8F0FE"), Hex("#2563EB"), OpenTJoint, 21);
+                RegisterTJEntryButton(tjBtn);
+            }
             MakeButtonSized(card, "检查接线", "检查接线", tl, tl,
-                new Vector2(14f, -298f), new Vector2(272f, 54f), SuccessGreen, Color.white, CheckWiring, 23);
+                new Vector2(14f, tjEntry ? -298f : -232f), new Vector2(272f, 54f), SuccessGreen, Color.white, CheckWiring, 23);
             MakeLabel(card, "提示", "点导线可移除 · 每端子最多接 2 根", 14, Hex("#98A2B3"), TextAnchor.MiddleLeft, false,
-                tl, tl, new Vector2(16f, -360f), new Vector2(268f, 20f));
+                tl, tl, new Vector2(16f, tjEntry ? -360f : -294f), new Vector2(268f, 20f));
         }
 
         // =====================================================================
         //  任务系统：步骤清单 / 用时 / 失误 / 任务卡（对齐其他关卡的模式）
         // =====================================================================
-        void StartTaskTimer()
+        protected void StartTaskTimer()
         {
             if (taskTimerRunning || success) return;
             taskTimerRunning = true;
@@ -384,25 +406,25 @@ namespace K3104Wiring
             taskTimerStop = 0f;
         }
 
-        int TaskElapsedSeconds()
+        protected int TaskElapsedSeconds()
         {
             if (!taskTimerRunning) return 0;
             float end = taskTimerStop > 0f ? taskTimerStop : Time.unscaledTime;
             return Mathf.Max(0, Mathf.FloorToInt(end - taskTimerStart));
         }
 
-        static string TaskClock(int s)
+        protected static string TaskClock(int s)
         {
             return (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
         }
 
-        void AddMistake()
+        protected void AddMistake()
         {
             taskMistakes++;
             mistakeFlash = 1f;
         }
 
-        void BuildDesktopTaskSteps(Transform card)
+        protected void BuildDesktopTaskSteps(Transform card)
         {
             var tl = new Vector2(0f, 1f);
             for (int i = 0; i < TaskStepCount; i++)
@@ -427,47 +449,53 @@ namespace K3104Wiring
                     new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(48f, 0f), new Vector2(292f, 36f));
             }
 
-            // 导线进度条 + 进度文字 + 重置
-            MakeImage(card, "进度底", tl, tl, new Vector2(22f, -244f), new Vector2(348f, 10f), Hex("#E3E8EF"), true);
-            taskProgressFill = MakeImage(card, "进度条", tl, tl, new Vector2(22f, -244f), new Vector2(0f, 10f), AccentBlue);
+            // 导线进度条 + 进度文字 + 重置（K31-04 多一步接头，整体下移 40）
+            float dy = (TaskStepCount - 3) * 40f;
+            MakeImage(card, "进度底", tl, tl, new Vector2(22f, -204f - dy), new Vector2(348f, 10f), Hex("#E3E8EF"), true);
+            taskProgressFill = MakeImage(card, "进度条", tl, tl, new Vector2(22f, -204f - dy), new Vector2(0f, 10f), AccentBlue);
             desktopProgressText = MakeLabel(card, "进度", "已接导线 0 / " + requiredCount, 20, AccentBlue, TextAnchor.MiddleLeft, true,
-                tl, tl, new Vector2(22f, -258f), new Vector2(200f, 34f));
+                tl, tl, new Vector2(22f, -218f - dy), new Vector2(200f, 34f));
             resetBtnRect = MakeButtonSized(card, "重置按钮", "重置", new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-24f, -260f), new Vector2(128f, 40f), Hex("#EEF2F7"), Hex("#334155"), ResetLevel, 19);
+                new Vector2(-24f, -220f - dy), new Vector2(128f, 40f), Hex("#EEF2F7"), Hex("#334155"), ResetLevel, 19);
 
             // 用时 / 失误 / 完成
             taskTimerText = MakeLabel(card, "用时", "用时 00:00", 17, MutedText, TextAnchor.MiddleLeft, false,
-                tl, tl, new Vector2(22f, -296f), new Vector2(130f, 28f));
+                tl, tl, new Vector2(22f, -256f - dy), new Vector2(130f, 28f));
             taskMistakeText = MakeLabel(card, "失误", "失误 0", 17, MutedText, TextAnchor.MiddleCenter, true,
-                tl, tl, new Vector2(150f, -296f), new Vector2(100f, 28f));
+                tl, tl, new Vector2(150f, -256f - dy), new Vector2(100f, 28f));
             taskDoneText = MakeLabel(card, "完成", "完成 0 / " + TaskStepCount, 17, MutedText, TextAnchor.MiddleRight, false,
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-22f, -296f), new Vector2(130f, 28f));
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-22f, -256f - dy), new Vector2(130f, 28f));
 
             // 接线要点
-            MakeImage(card, "分隔线2", tl, tl, new Vector2(22f, -326f), new Vector2(348f, 1.5f), Hex("#E3E8EF"));
+            MakeImage(card, "分隔线2", tl, tl, new Vector2(22f, -286f - dy), new Vector2(348f, 1.5f), Hex("#E3E8EF"));
             MakeLabel(card, "要点", "接线要点", 17, DarkText, TextAnchor.MiddleLeft, true,
-                tl, tl, new Vector2(22f, -334f), new Vector2(120f, 24f));
+                tl, tl, new Vector2(22f, -294f - dy), new Vector2(120f, 24f));
             MakeLabel(card, "要点说明", HintText, 15, Hex("#475467"), TextAnchor.UpperLeft, false,
-                tl, tl, new Vector2(22f, -358f), new Vector2(348f, 118f));
+                tl, tl, new Vector2(22f, -318f - dy), new Vector2(348f, 112f + (TaskStepCount - 3) * 6f));
         }
 
-        static string TaskCardBody(int step, int wiresDone, int wiresTotal)
+        protected virtual string TaskCardBody(int step, int wiresDone, int wiresTotal)
         {
             if (step < 0) return "接线正确\n全部校验通过！";
             switch (step)
             {
                 case 0:
-                    return "点「制作T形接头」\n剥线 → 十字相交\n缠 6~8 圈 → 剪余线";
+                    return "在接线面板\n选导线颜色\n主回路按相色 · 控制回路黑色";
                 case 1:
-                    return "在接线面板选颜色\n主回路按相色\n控制/测量用黑 · PE 黄绿";
-                case 2:
                     return "点两个端子接一根导线\n可点选，也可按住拖动\n已接 " + wiresDone + " / " + wiresTotal;
                 default:
                     return "点「检查接线」\n校验接线是否正确";
             }
         }
 
-        void ApplyStepRow(int i, int state)
+        protected virtual void FillTaskDone(bool[] done)
+        {
+            done[0] = everPickedColor || wires.Count > 0;
+            done[1] = requiredCount > 0 && wires.Count >= requiredCount;
+            done[2] = success;
+        }
+
+        protected void ApplyStepRow(int i, int state)
         {
             if (stepRowState[i] == state) return;
             stepRowState[i] = state;
@@ -488,7 +516,7 @@ namespace K3104Wiring
             }
         }
 
-        void ApplyMobileStepChip(int i, int state)
+        protected void ApplyMobileStepChip(int i, int state)
         {
             if (stepChipState[i] == state) return;
             stepChipState[i] = state;
@@ -503,15 +531,12 @@ namespace K3104Wiring
             }
         }
 
-        void UpdateTaskHint()
+        protected void UpdateTaskHint()
         {
             if (canvas == null) return;
 
             bool[] done = new bool[TaskStepCount];
-            done[0] = TJAllDone;
-            done[1] = everPickedColor || wires.Count > 0;
-            done[2] = requiredCount > 0 && wires.Count >= requiredCount;
-            done[3] = success;
+            FillTaskDone(done);
 
             int current = -1;
             int completed = 0;
@@ -601,7 +626,7 @@ namespace K3104Wiring
         // =====================================================================
         //  手机布局：四边抽屉（左说明 / 右参考 / 上进度 / 下接线）
         // =====================================================================
-        void SetupMobileLayout(Transform root)
+        protected void SetupMobileLayout(Transform root)
         {
             var mr = MakeNode(root, "手机抽屉层", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
             mr.anchorMin = Vector2.zero;
@@ -651,7 +676,7 @@ namespace K3104Wiring
             ApplyMobileDrawers();
         }
 
-        void BuildMobileTaskCard(Transform parent, float insL, float insT)
+        protected void BuildMobileTaskCard(Transform parent, float insL, float insT)
         {
             var tl = new Vector2(0f, 1f);
             var card = MakeCard(parent, "任务卡", tl, tl,
@@ -674,7 +699,7 @@ namespace K3104Wiring
             }
         }
 
-        void BuildMobileTopDrawer(Transform parent, float insT, float canvasW)
+        protected void BuildMobileTopDrawer(Transform parent, float insT, float canvasW)
         {
             float w = Mathf.Min(600f, Mathf.Max(360f, canvasW - 24f));
             var tl = new Vector2(0f, 1f);
@@ -719,7 +744,7 @@ namespace K3104Wiring
                 new Vector2(198f, -200f), new Vector2(160f, 50f), Hex("#E8F0FE"), Hex("#2563EB"), ToggleFullscreen, 24);
         }
 
-        void BuildMobileWiringBar(Transform parent, float insB, float canvasW)
+        protected void BuildMobileWiringBar(Transform parent, float insB, float canvasW)
         {
             float barW = Mathf.Min(MobileBarMaxW, Mathf.Max(860f, canvasW - 24f));
             float barH = MobileBarH;
@@ -751,23 +776,28 @@ namespace K3104Wiring
             }
 
             float rowY = -134f;
-            float countW = barW * 0.13f;
+            bool tjEntry = HasTJointEntry;
+            float countW = barW * (tjEntry ? 0.13f : 0.15f);
             bottomBarCountText = MakeLabel(card, "数量", "已接 0 / " + requiredCount, narrow ? 20 : 24, Hex("#667085"), TextAnchor.MiddleLeft, false,
                 tl, tl, new Vector2(pad, rowY - 14f), new Vector2(countW, 48f));
             float bx = pad + countW + 10f;
-            float bw = (barW - bx - pad - gap * 2f) / 3f;
+            float bw = (barW - bx - pad - gap * (tjEntry ? 2f : 1f)) / (tjEntry ? 3f : 2f);
             int bf = narrow ? 20 : 26;
-            var tjBtn = MakeButtonSized(card, "制作T形接头", "制作T形接头", tl, tl,
-                new Vector2(bx, rowY), new Vector2(bw, 76f), Hex("#E8F0FE"), Hex("#2563EB"), OpenTJoint, bf - 2);
-            tjEntryBgs.Add(tjBtn.GetComponent<Image>());
-            tjEntryTexts.Add(tjBtn.Find("文字").GetComponent<Text>());
+            float btnX = bx;
+            if (tjEntry)
+            {
+                var tjBtn = MakeButtonSized(card, "制作T形接头", "制作T形接头", tl, tl,
+                    new Vector2(btnX, rowY), new Vector2(bw, 76f), Hex("#E8F0FE"), Hex("#2563EB"), OpenTJoint, bf - 2);
+                RegisterTJEntryButton(tjBtn);
+                btnX += bw + gap;
+            }
             MakeButtonSized(card, "检查接线", "检查接线", tl, tl,
-                new Vector2(bx + bw + gap, rowY), new Vector2(bw, 76f), Hex("#16A34A"), Color.white, CheckWiring, bf);
+                new Vector2(btnX, rowY), new Vector2(bw, 76f), Hex("#16A34A"), Color.white, CheckWiring, bf);
             MakeButtonSized(card, "重置", "重置", tl, tl,
-                new Vector2(bx + (bw + gap) * 2f, rowY), new Vector2(bw, 76f), Hex("#EEF2F7"), Hex("#334155"), ResetLevel, bf);
+                new Vector2(btnX + bw + gap, rowY), new Vector2(bw, 76f), Hex("#EEF2F7"), Hex("#334155"), ResetLevel, bf);
         }
 
-        void BuildMobileTabs(Transform parent, float insL, float insR, float insT, float insB)
+        protected void BuildMobileTabs(Transform parent, float insL, float insR, float insT, float insB)
         {
             MakeMobileTab(parent, "左把手", "说明", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(4f + insL, 0f), new Vector2(64f, 92f), 1);
             MakeMobileTab(parent, "右把手", "参考", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-4f - insR, 0f), new Vector2(64f, 92f), 2);
@@ -775,7 +805,7 @@ namespace K3104Wiring
             bottomTab = MakeMobileTab(parent, "下把手", "接线", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f + insB), new Vector2(120f, 44f), 3);
         }
 
-        GameObject MakeMobileTab(Transform parent, string name, string text, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, int which)
+        protected GameObject MakeMobileTab(Transform parent, string name, string text, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, int which)
         {
             var rt = MakeNode(parent, name, anchor, pivot, pos, size);
             var img = rt.gameObject.AddComponent<Image>();
@@ -792,18 +822,18 @@ namespace K3104Wiring
             return rt.gameObject;
         }
 
-        void ToggleFullscreen()
+        protected void ToggleFullscreen()
         {
             Screen.fullScreen = !Screen.fullScreen;
             ShowStatus(Screen.fullScreen ? "已进入全屏" : "已退出全屏", InfoBg, 2f);
         }
 
-        bool AnyDrawerOpen()
+        protected bool AnyDrawerOpen()
         {
             return leftOff > 0.01f || rightOff > 0.01f || topOff > 0.01f || bottomOff > 0.01f;
         }
 
-        bool InsideAnyOpenDrawer(Vector2 screen)
+        protected bool InsideAnyOpenDrawer(Vector2 screen)
         {
             if (leftOff > 0.01f && RectTransformUtility.RectangleContainsScreenPoint(leftCardRect, screen, null)) return true;
             if (rightOff > 0.01f && RectTransformUtility.RectangleContainsScreenPoint(refCardRect, screen, null)) return true;
@@ -812,12 +842,12 @@ namespace K3104Wiring
             return false;
         }
 
-        void CloseAllDrawers()
+        protected void CloseAllDrawers()
         {
             leftTarget = rightTarget = topTarget = bottomTarget = 0f;
         }
 
-        bool TryBeginEdgeGesture(Vector2 screen)
+        protected bool TryBeginEdgeGesture(Vector2 screen)
         {
             float band = Mathf.Clamp(Screen.height * 0.055f, 42f, 96f);
             float best = band;
@@ -840,7 +870,7 @@ namespace K3104Wiring
             return true;
         }
 
-        void UpdateEdgeGesture(Vector2 screen)
+        protected void UpdateEdgeGesture(Vector2 screen)
         {
             Vector2 d = screen - edgeStart;
             if (d.sqrMagnitude > 100f) edgeMoved = true;
@@ -867,7 +897,7 @@ namespace K3104Wiring
             ApplyMobileDrawers();
         }
 
-        void EndEdgeGesture()
+        protected void EndEdgeGesture()
         {
             if (!edgeMoved)
             {
@@ -886,7 +916,7 @@ namespace K3104Wiring
             edgeGesture = 0;
         }
 
-        void CloseOtherDrawers(int keep)
+        protected void CloseOtherDrawers(int keep)
         {
             if (keep != 1) leftTarget = 0f;
             if (keep != 2) rightTarget = 0f;
@@ -894,7 +924,7 @@ namespace K3104Wiring
             if (keep != 4) topTarget = 0f;
         }
 
-        void OpenDrawer(int which)
+        protected void OpenDrawer(int which)
         {
             if (!mobileUi) return;
             CloseOtherDrawers(which);
@@ -919,7 +949,7 @@ namespace K3104Wiring
             }
         }
 
-        void UpdateMobileDrawers(float dt)
+        protected void UpdateMobileDrawers(float dt)
         {
             if (!mobileUi) return;
             float step = dt * 7f;
@@ -941,7 +971,7 @@ namespace K3104Wiring
             }
         }
 
-        void ApplyMobileDrawers()
+        protected void ApplyMobileDrawers()
         {
             ApplyMobileDrawer(leftCardRect, leftClosedPos, leftOpenPos, leftOff, leftTarget > 0.5f || edgeGesture == 1);
             ApplyMobileDrawer(refCardRect, rightClosedPos, rightOpenPos, rightOff, rightTarget > 0.5f || edgeGesture == 2);
@@ -949,7 +979,7 @@ namespace K3104Wiring
             ApplyMobileDrawer(mobileWiringRect, bottomClosedPos, bottomOpenPos, bottomOff, true);
         }
 
-        void ApplyMobileDrawer(RectTransform rt, Vector2 closed, Vector2 open, float t, bool keepActive)
+        protected void ApplyMobileDrawer(RectTransform rt, Vector2 closed, Vector2 open, float t, bool keepActive)
         {
             if (rt == null) return;
             bool want = keepActive || t > 0.001f;
@@ -960,7 +990,7 @@ namespace K3104Wiring
         // =====================================================================
         //  参考图显示 / 放大 / 提示条 / 相机适配
         // =====================================================================
-        RawImage MakeRefImage(RectTransform frame, string name, Vector2 maxSize)
+        protected RawImage MakeRefImage(RectTransform frame, string name, Vector2 maxSize)
         {
             var rt = MakeNode(frame, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, maxSize);
             var raw = rt.gameObject.AddComponent<RawImage>();
@@ -970,7 +1000,7 @@ namespace K3104Wiring
             return raw;
         }
 
-        void FitRawImage(RawImage raw, Vector2 maxSize)
+        protected void FitRawImage(RawImage raw, Vector2 maxSize)
         {
             if (raw == null) return;
             if (refTexture != null && refTexture.width > 0 && refTexture.height > 0)
@@ -984,7 +1014,7 @@ namespace K3104Wiring
             }
         }
 
-        void BuildZoomOverlay(Transform root)
+        protected void BuildZoomOverlay(Transform root)
         {
             zoomRoot = MakeNode(root, "参考图放大层", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f));
             zoomRoot.anchorMin = Vector2.zero;
@@ -1011,7 +1041,7 @@ namespace K3104Wiring
             zoomRoot.gameObject.SetActive(false);
         }
 
-        void OpenZoom()
+        protected void OpenZoom()
         {
             if (zoomRoot == null || success) return;
             float scale = Mathf.Max(0.01f, (canvas != null ? canvas.scaleFactor : CanvasScaleState()));
@@ -1024,13 +1054,13 @@ namespace K3104Wiring
             zoomOpen = true;
         }
 
-        void CloseZoom()
+        protected void CloseZoom()
         {
             zoomOpen = false;
             if (zoomRoot != null) zoomRoot.gameObject.SetActive(false);
         }
 
-        void UpdateToast(float dt)
+        protected void UpdateToast(float dt)
         {
             if (toastGroup == null) return;
             if (toastTimer > 0f)
@@ -1045,7 +1075,7 @@ namespace K3104Wiring
             }
         }
 
-        void ApplyCameraFit()
+        protected void ApplyCameraFit()
         {
             if (cam == null) return;
             if (!mobileUi)
@@ -1061,11 +1091,11 @@ namespace K3104Wiring
             float barFrac = Mathf.Clamp01(MobileBarH * Mathf.Clamp01(bottomOff) / Mathf.Max(1f, canvasH));
             const float topFrac = 0.09f;
             float usableH = Mathf.Max(0.35f, 1f - barFrac - topFrac);
-            // 手机排版里要保证不被接线条 / 顶部挡住的内容范围：x ≈ -4.75 .. 4.60，y ≈ -4.61 .. 4.20（含电源圆点与标签）
-            const float halfW = 4.70f;
-            const float halfH = 4.45f;
-            const float cx = -0.07f;
-            const float cy = -0.20f;
+            // 手机排版里要保证不被接线条 / 顶部挡住的内容范围（各关不同，由子类覆盖）
+            float halfW = CameraHalfW;
+            float halfH = CameraHalfH;
+            float cx = CameraCx;
+            float cy = CameraCy;
             float ortho = Mathf.Max(5f, Mathf.Max(halfW * 2f * 1.04f / (2f * aspect * 0.94f), halfH * 2f * 1.03f / (2f * usableH)));
             cam.orthographicSize = ortho;
             float camY = cy - (barFrac - topFrac) * ortho;
@@ -1075,7 +1105,7 @@ namespace K3104Wiring
         // =====================================================================
         //  结算弹窗 / 颜色选择 / 提示条
         // =====================================================================
-        GameObject BuildSuccessOverlay()
+        protected GameObject BuildSuccessOverlay()
         {
             var overlay = MakeNode(canvas.transform, "成功层", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920f, 1080f)).gameObject;
             var rt = overlay.GetComponent<RectTransform>();
@@ -1093,7 +1123,7 @@ namespace K3104Wiring
             MakeImage(card, "色条", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(64f, 6f), Hex("#16A34A"));
             MakeLabel(card, "标题", "接线正确！", 40, DarkText, TextAnchor.MiddleCenter, true,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(640f, 54f));
-            MakeLabel(card, "说明", "K31-04 带熔断器（断路器）、仪表、电流互感器的电动机运行控制电路接线已完成，全部导线颜色正确。", 21, Hex("#667085"), TextAnchor.MiddleCenter, false,
+            MakeLabel(card, "说明", SuccessDescription, 21, Hex("#667085"), TextAnchor.MiddleCenter, false,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -114f), new Vector2(640f, 64f));
             MakeImage(card, "分隔线", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(600f, 1.5f), Hex("#E3E8EF"));
             MakeLabel(card, "结果", "全部 " + requiredCount + " 根导线校验通过", 24, SuccessGreen, TextAnchor.MiddleCenter, true,
@@ -1110,7 +1140,7 @@ namespace K3104Wiring
             return overlay;
         }
 
-        void OnSelectColor(int idx)
+        protected void OnSelectColor(int idx)
         {
             selectedColor = idx;
             everPickedColor = true;
@@ -1119,11 +1149,11 @@ namespace K3104Wiring
             HidePreview();
             UpdateColorButtons();
             UpdateTaskHint();
-            ShowStatus("已选择 " + ColorName[idx] + " · 点两个端子接线（可点击或按住拖动）", InfoBg, 3f);
+            ShowStatus("已选择 " + ColorNames[idx] + " · 点两个端子接线（可点击或按住拖动）", InfoBg, 3f);
             if (mobileUi) CloseAllDrawers();
         }
 
-        void UpdateColorButtons()
+        protected void UpdateColorButtons()
         {
             for (int i = 0; i < colorBtnBgs.Count; i++)
             {
@@ -1134,7 +1164,7 @@ namespace K3104Wiring
             }
         }
 
-        void ShowStatus(string msg, Color bg, float seconds)
+        protected void ShowStatus(string msg, Color bg, float seconds)
         {
             if (toastText != null) toastText.text = msg;
             if (toastImg != null) toastImg.color = bg;
