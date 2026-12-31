@@ -88,7 +88,10 @@ Unity.exe -batchmode -quit -projectPath . \
 
 ## 素材说明
 
-项目中的图片素材均由 AI 生成。
+项目中的图片素材由 AI 生成，部分参考素材来自网络搜集，仅用于教学实训。如遇侵权请通过以下方式联系，我们会尽快删除处理：
+
+- GitHub Issues：<https://github.com/Frank19843388229/diangongUnity/issues>
+- 邮箱：3067625388@qq.com
 
 ## 许可证
 
