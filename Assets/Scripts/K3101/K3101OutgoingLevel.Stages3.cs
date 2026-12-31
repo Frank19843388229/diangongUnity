@@ -321,6 +321,8 @@ namespace K3101
             if (!aliasOk) aliasOk = key == "Fence" && expect == "Fence";
             if (!aliasOk)
             {
+                RectTransform badRt;
+                if (equipTargets.TryGetValue(key, out badRt) && badRt != null) Shake(badRt);
                 ScoreBad("点错了：第 " + (opStep + 1) + " 步「" + TicketStepText[opStep].Replace("。", "") + "」");
                 return;
             }
@@ -366,6 +368,7 @@ namespace K3101
 
         void ExecuteOperateStep()
         {
+            string popKey = TicketTarget[opStep];
             switch (opStep)
             {
                 case 0: cap410Closed = false; break;
@@ -397,6 +400,7 @@ namespace K3101
                 Toast("25 步全部完成 ✓", ToastKind.Good, 2f);
             }
             RefreshStage();
+            StartCoroutine(PopAfterRebuild(popKey));
         }
 
         void TickOperate(float dt) { }

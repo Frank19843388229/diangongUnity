@@ -716,6 +716,72 @@ namespace K3102
             if (rt != null) rt.anchoredPosition = basePos;
         }
 
+
+        /// <summary>点击正确设备时的反馈动画：图块放大回弹 + 白光 + 扩散圈 + 对勾。</summary>
+        void PopTile(RectTransform rt, Color col)
+        {
+            if (rt == null) return;
+            StartCoroutine(PopTileRoutine(rt));
+            Vector2 c = PageOf(rt);
+            float w = rt.rect.width, h = rt.rect.height;
+            BurstAt(c.x, c.y - 4f, 0);
+            StartCoroutine(ClickFxRoutine(c.x, c.y, w, h, col));
+        }
+
+        IEnumerator PopAfterRebuild(string key)
+        {
+            yield return null;
+            RectTransform rt;
+            if (equipTargets.TryGetValue(key, out rt) && rt != null) PopTile(rt, Good);
+        }
+
+        IEnumerator PopTileRoutine(RectTransform rt)
+        {
+            Vector2 basePos = rt.anchoredPosition;
+            float w = rt.rect.width, h = rt.rect.height;
+            float t = 0f;
+            const float dur = 0.30f;
+            while (t < dur && rt != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(t / dur);
+                float s = 1f + Mathf.Sin(k * Mathf.PI) * 0.18f;
+                rt.localScale = new Vector3(s, s, 1f);
+                rt.anchoredPosition = basePos + new Vector2(-w * (s - 1f) * 0.5f, h * (s - 1f) * 0.5f);
+                yield return null;
+            }
+            if (rt != null) { rt.localScale = Vector3.one; rt.anchoredPosition = basePos; }
+        }
+
+        IEnumerator ClickFxRoutine(float cx, float cy, float w, float h, Color col)
+        {
+            float ringSize = Mathf.Max(w, h);
+            var ring = AtC(fxLayer, "点击圈", cx, cy, ringSize, ringSize);
+            var rimg = ImageOf(ring, spRing, col);
+            var flash = AtC(fxLayer, "点击光", cx, cy, w, h);
+            var fimg = ImageOf(flash, spPanel, new Color(1f, 1f, 1f, 0.55f));
+            fimg.type = Image.Type.Sliced;
+            float fa = w * h > 30000f ? 0.28f : 0.55f;
+            float t = 0f;
+            const float dur = 0.38f;
+            while (t < dur && ring != null && flash != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(t / dur);
+                float e = 1f - Mathf.Pow(1f - k, 2.2f);
+                float rs = 0.72f + e * 0.72f;
+                ring.localScale = new Vector3(rs, rs, 1f);
+                var rc = col; rc.a = 0.95f * (1f - k);
+                rimg.color = rc;
+                float fs = 1f + e * 0.22f;
+                flash.localScale = new Vector3(fs, fs, 1f);
+                fimg.color = new Color(1f, 1f, 1f, fa * (1f - k));
+                yield return null;
+            }
+            if (ring != null) { ring.gameObject.SetActive(false); Destroy(ring.gameObject); }
+            if (flash != null) { flash.gameObject.SetActive(false); Destroy(flash.gameObject); }
+        }
+
         void Tween(float dur, Action<float> onUpdate, Action onDone = null, bool easeOut = true)
         {
             StartCoroutine(TweenRoutine(dur, onUpdate, onDone, easeOut));
