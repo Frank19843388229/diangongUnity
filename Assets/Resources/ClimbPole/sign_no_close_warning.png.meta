@@ -118,10 +118,10 @@ TextureImporter:
       name: sign_no_close_warning_0
       rect:
         serializedVersion: 2
-        x: 1
-        y: 0
-        width: 994
-        height: 445
+        x: 12
+        y: 6
+        width: 2271
+        height: 1009
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

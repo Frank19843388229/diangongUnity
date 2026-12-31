@@ -118,10 +118,10 @@ TextureImporter:
       name: foot_clasp_0
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 572
-        height: 568
+        x: 52
+        y: 143
+        width: 1432
+        height: 1234
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
