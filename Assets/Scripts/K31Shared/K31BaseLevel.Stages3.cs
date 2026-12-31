@@ -68,7 +68,10 @@ namespace K31Shared
             if (target == null) return;
             float ax = target.anchoredPosition.x, ay = -target.anchoredPosition.y;
             float w = target.sizeDelta.x;
-            SignPlate(target.parent, "已挂_" + kind + "_" + slot, kind, ax + w - 50f - slot * 48f, ay - 4f, 46f, 32f);
+            // 迷你牌挂到设备右上角：56×40 保证两行四字（如「禁止合闸/有人工作」）放得下
+            const float sw = 56f, sh = 40f;
+            SignPlate(target.parent, "已挂_" + kind + "_" + slot, kind,
+                ax + w - sw - 8f - slot * 60f, ay - 6f, sw, sh);
         }
 
         protected void BuildOperate()

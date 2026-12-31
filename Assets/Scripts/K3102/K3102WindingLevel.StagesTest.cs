@@ -51,6 +51,8 @@ namespace K3102
         const int WireSegs = 10;
         Vector2 testRedLocal, testBlackLocal;
         RectTransform testNeedleRt, testBodyRt, testCrankRt, testCrankGripRt, testCrankArmRt;
+        RectTransform testCrankHubRt, testCrankRingRt;
+        bool testCrankFront = true;
         RectTransform testRedClipRt, testBlackClipRt, testDoneBtnRt, testGuideRt;
         Image[] testWireRedSegs, testWireBlackSegs;
         Text testReadingText, testRpmText, testRecordText;
@@ -64,6 +66,8 @@ namespace K3102
         void BuildTest()
         {
             testNeedleRt = testBodyRt = testCrankRt = testCrankGripRt = testCrankArmRt = null;
+            testCrankHubRt = testCrankRingRt = null;
+            testCrankFront = true;
             testRedClipRt = testBlackClipRt = testDoneBtnRt = testGuideRt = null;
             testWireRedSegs = testWireBlackSegs = null;
             testReadingText = testRpmText = testRecordText = null;
@@ -146,10 +150,10 @@ namespace K3102
             Label(meterCard.transform, "L名", "L", TestTermL.x - 40f, TestTermL.y - 12f, 80f, 24f, 15, Hex("#B83227"), TextAnchor.MiddleCenter, true);
             Label(meterCard.transform, "E名", "E", TestTermE.x - 40f, TestTermE.y - 12f, 80f, 24f, 15, Hex("#1E2D3C"), TextAnchor.MiddleCenter, true);
 
-            // ---- 摇柄（表体下方，握把始终竖直，只随摇臂左右摆动/轻微上下，同 Scene2）
+            // ---- 摇柄（表体下方，绕竖轴 Y 转动：握把始终竖直，随摇臂左右摆动并按纵深轻微上下，同 Scene2）
             Vector2 hub = TestCrankC;
-            CircleBox(meterCard.transform, "摇柄座", hub.x, hub.y, 44f, Hex("#1C2422"));
-            RingBox(meterCard.transform, "摇柄圈", hub.x, hub.y, 54f, Hex("#8FA69E"));
+            testCrankHubRt = CircleBox(meterCard.transform, "摇柄座", hub.x, hub.y, 44f, Hex("#1C2422")).rectTransform;
+            testCrankRingRt = RingBox(meterCard.transform, "摇柄圈", hub.x, hub.y, 54f, Hex("#8FA69E")).rectTransform;
             var arm = AtC(meterCard.transform, "摇臂", hub.x, hub.y, 10f, 10f);
             ImageOf(arm, spRect, Hex("#B9C2CC"));
             testCrankArmRt = arm;
@@ -381,7 +385,8 @@ namespace K3102
             float span = Mathf.Max(0.05f, testCranking ? TestSpinUp : TestSpinDown);
             float rate = TestSpinMax / span;
             testCrankSpeed = Mathf.MoveTowards(testCrankSpeed, target, rate * dt);
-            testCrankAngle = Mathf.Repeat(testCrankAngle + testCrankSpeed * dt, 360f);
+            // 摇柄逆时针转动（屏幕 y 向下时 θ 递减：右 → 上 → 左 → 下）
+            testCrankAngle = Mathf.Repeat(testCrankAngle - testCrankSpeed * dt, 360f);
             UpdateTestCrankVisual();
 
             bool spinning = testCrankSpeed >= TestSpinMin;
@@ -474,13 +479,19 @@ namespace K3102
             UpdateTestNeedle(dt, false);
         }
 
-        /// <summary>摇柄绕轴心顺时针转圈（屏幕 y 向下时 +θ 即顺时针），握把始终竖直跟随摇臂末端。</summary>
+        /// <summary>
+        /// 摇柄绕竖直轴（Y）转动（同 Scene2）：握把在画面里随摇臂左右摆动，
+        /// 转到正对/背对镜头时摇臂按透视缩短，并略加纵深上下摆动显得立体；
+        /// 握把始终保持竖直，只平移+轻微缩放，不跟着旋转。
+        /// </summary>
         void UpdateTestCrankVisual()
         {
             Vector2 hub = TestCrankC;
             float th = testCrankAngle * Mathf.Deg2Rad;
-            const float crankR = 58f;
-            Vector2 end = hub + new Vector2(crankR * Mathf.Cos(th), crankR * Mathf.Sin(th));
+            float cs = Mathf.Cos(th), sn = Mathf.Sin(th);
+            const float armLen = 58f;      // 摇臂水平投影基准长度
+            const float depthAmp = 14f;    // 绕 Y 轴转动的纵深投影幅度（略俯视）
+            Vector2 end = hub + new Vector2(armLen * cs, depthAmp * sn);
             if (testCrankArmRt != null)
             {
                 SetTestLine(testCrankArmRt.GetComponent<Image>(), hub, end);
@@ -488,6 +499,26 @@ namespace K3102
             if (testCrankGripRt != null)
             {
                 testCrankGripRt.anchoredPosition = new Vector2(end.x, -end.y);
+                float gs = 1f + 0.06f * sn;
+                testCrankGripRt.localScale = new Vector3(gs, gs, 1f);
+            }
+
+            // 转到轴后（sn<0）时握把被轴座压住，转到轴前（sn>=0）时握把压住轴座
+            bool front = sn >= 0f;
+            if (front != testCrankFront && testCrankHubRt != null && testCrankRingRt != null
+                && testCrankArmRt != null && testCrankGripRt != null)
+            {
+                testCrankFront = front;
+                if (front)
+                {
+                    testCrankArmRt.SetAsLastSibling();
+                    testCrankGripRt.SetAsLastSibling();
+                }
+                else
+                {
+                    testCrankHubRt.SetAsLastSibling();
+                    testCrankRingRt.SetAsLastSibling();
+                }
             }
         }
 

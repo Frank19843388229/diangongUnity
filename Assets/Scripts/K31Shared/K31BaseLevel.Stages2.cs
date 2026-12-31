@@ -286,6 +286,37 @@ namespace K31Shared
 
         protected RectTransform simGuideRt;
 
+        // ---- 模拟屏开合 / 摇杆旋转动画 ----
+        const float SimBladeClosedDeg = 0f;
+        const float SimBladeOpenDeg = -35f;   // 刀闸绕下铰链向右摆开
+        const float SimLeverWorkDeg = -42f;   // 手车摇杆：工作位在右
+        const float SimLeverTestDeg = 42f;    // 手车摇杆：试验位在左
+        const float SimBladeAnimSpeed = 160f; // 度数/秒，35° 约 0.22 秒
+        const float SimLeverAnimSpeed = 240f; // 度数/秒，84° 约 0.35 秒
+        static readonly Color SimBladeClosedCol = Hex("#B83227");
+        static readonly Color SimBladeOpenCol = Hex("#2F8F5B");
+        static readonly Color SimKnobWorkCol = Hex("#2B6CB0");
+        static readonly Color SimKnobTestCol = Hex("#2F8F5B");
+
+        readonly RectTransform[] simBladeArms = new RectTransform[3];
+        readonly Image[] simBladeImgs = new Image[3];
+        readonly float[] simBladeAngles = new float[3];
+        RectTransform simLeverArm;
+        Image simLeverKnob;
+        float simLeverAngle;
+
+        static Color SimBladeCol(float angle)
+        {
+            float t = Mathf.Clamp01(Mathf.InverseLerp(SimBladeClosedDeg, SimBladeOpenDeg, angle));
+            return Color.Lerp(SimBladeClosedCol, SimBladeOpenCol, t);
+        }
+
+        static Color SimKnobCol(float angle)
+        {
+            float t = Mathf.Clamp01(Mathf.InverseLerp(SimLeverWorkDeg, SimLeverTestDeg, angle));
+            return Color.Lerp(SimKnobWorkCol, SimKnobTestCol, t);
+        }
+
         protected static readonly string[] SimStepNames =
         {
             "退出 410 电容", "拉开 411", "确认 411 已拉开", "拉开 401",
@@ -294,6 +325,13 @@ namespace K31Shared
 
         protected void BuildSimulate()
         {
+            // 首次进入 / 重玩到模拟屏：动画角度归位到初始（全合闸、摇杆在工作位），不播放入场旋转
+            if (simStep == 0 && !simCapOff && !simOut411Off && !simIn401Off && !simIn401Test)
+            {
+                for (int i = 0; i < simBladeAngles.Length; i++) simBladeAngles[i] = SimBladeClosedDeg;
+                simLeverAngle = SimLeverWorkDeg;
+            }
+
             // 模拟屏外框（仿视频里的白色模拟屏）
             var board = PanelBox(stageLayer, "模拟屏", 60f, ContentY + 12f, 1800f, ContentH - 24f, Hex("#EEF3F8"));
             ImageOf(At(board.transform, "屏头", 0f, 0f, 1800f, 62f), spRect, Hex("#2B4A6F"));
@@ -308,26 +346,26 @@ namespace K31Shared
 
             // ---- 410 电容器组
             Line(board.transform, "410竖线", 420f, 200f, 420f, 316f, 6f, Hex("#B83227"));
-            DeviceBtn(board.transform, "410开关", "QF\n410", 365f, 316f, 110f, 84f, simCapOff ? Hex("#2F8F5B") : Hex("#F2C230"), Hex("#1E2D3C"), () => OnClickSim("410"), 21);
+            DrawMimicSwitch(board.transform, "410开关", "QF 410", 420f, !simCapOff, 0, () => OnClickSim("410"));
             Label(board.transform, "410名", "410 电容器组", 340f, 406f, 160f, 30f, 18, Hex("#1E2D3C"), TextAnchor.MiddleCenter, true);
             Label(board.transform, "410态", simCapOff ? "已退出（分）" : "运行（合）", 340f, 438f, 160f, 28f, 15, simCapOff ? Hex("#1E6B3E") : Hex("#B45309"), TextAnchor.MiddleCenter, true);
             CircleBox(board.transform, "410灯", 420f, 482f, 22f, simCapOff ? Hex("#3FA66B") : Hex("#E04A3A"));
 
             // ---- 411 出线
             Line(board.transform, "411竖线", 780f, 200f, 780f, 316f, 6f, Hex("#B83227"));
-            DeviceBtn(board.transform, "411开关", "QF\n411", 725f, 316f, 110f, 84f, simOut411Off ? Hex("#2F8F5B") : Hex("#F2C230"), Hex("#1E2D3C"), () => OnClickSim("411Sw"), 21);
+            DrawMimicSwitch(board.transform, "411开关", "QF 411", 780f, !simOut411Off, 1, () => OnClickSim("411Sw"));
             Label(board.transform, "411名", "411 出线开关", 700f, 406f, 160f, 30f, 18, Hex("#1E2D3C"), TextAnchor.MiddleCenter, true);
             Label(board.transform, "411态", simOut411Off ? "已拉开（分）" : "合闸", 700f, 438f, 160f, 28f, 15, simOut411Off ? Hex("#1E6B3E") : Hex("#B45309"), TextAnchor.MiddleCenter, true);
             DeviceBtn(board.transform, "411检查", "检查\n确已拉开", 716f, 474f, 128f, 56f, Hex("#DCE8F3"), Hex("#1E2D3C"), () => OnClickSim("411Chk"), 15);
 
             // ---- 401 进线
             Line(board.transform, "401竖线", 1180f, 200f, 1180f, 316f, 6f, Hex("#B83227"));
-            DeviceBtn(board.transform, "401开关", "QF\n401", 1125f, 316f, 110f, 84f, simIn401Off ? Hex("#2F8F5B") : Hex("#F2C230"), Hex("#1E2D3C"), () => OnClickSim("401Sw"), 21);
+            DrawMimicSwitch(board.transform, "401开关", "QF 401", 1180f, !simIn401Off, 2, () => OnClickSim("401Sw"));
             Label(board.transform, "401名", "401 进线开关", 1095f, 406f, 170f, 30f, 18, Hex("#1E2D3C"), TextAnchor.MiddleCenter, true);
             Label(board.transform, "401态", simIn401Off ? "已拉开（分）" : "合闸", 1095f, 438f, 170f, 28f, 15, simIn401Off ? Hex("#1E6B3E") : Hex("#B45309"), TextAnchor.MiddleCenter, true);
             DeviceBtn(board.transform, "401检查", "检查\n确已拉开", 1096f, 474f, 120f, 54f, Hex("#DCE8F3"), Hex("#1E2D3C"), () => OnClickSim("401Chk"), 14);
-            DeviceBtn(board.transform, "401手车", simIn401Test ? "手车\n试验位置" : "手车\n工作位置", 1256f, 380f, 130f, 104f, simIn401Test ? Hex("#2F8F5B") : Hex("#7FB3E0"), simIn401Test ? Color.white : Hex("#12314F"), () => OnClickSim("401Cart"), 16);
-            DeviceBtn(board.transform, "401位置", "检查\n试验位置", 1256f, 496f, 130f, 54f, Hex("#DCE8F3"), Hex("#1E2D3C"), () => OnClickSim("401Pos"), 14);
+            DrawHandcartJoystick(board.transform, "401手车", simIn401Test, () => OnClickSim("401Cart"));
+            DeviceBtn(board.transform, "401位置", "检查\n试验位置", 1293f, 496f, 130f, 54f, Hex("#DCE8F3"), Hex("#1E2D3C"), () => OnClickSim("401Pos"), 14);
 
             // ---- 211 出线 / 带电显示器
             Line(board.transform, "211竖线", 1600f, 200f, 1600f, 316f, 6f, Hex("#B83227"));
@@ -361,6 +399,93 @@ namespace K31Shared
 
             SetTask(done ? "模拟完成 ✓" : "模拟屏：" + SimStepNames[Mathf.Min(simStep, SimStepNames.Length - 1)]);
             if (simGuideRt != null) GuideTo(simGuideRt, 12f); else GuideOff();
+        }
+
+        /// <summary>
+        /// 模拟屏上手绘的开关符号（替代原来的彩色方块「QF xxx」）：
+        /// 上下触头 + 可绕下铰链旋转的刀闸，合闸时竖直（0°）、分闸时向右摆开（-35°）。
+        /// index 对应 simBladeArms 数组下标，供 TickSimulate 播放开合旋转动画。
+        /// </summary>
+        protected void DrawMimicSwitch(Transform board, string name, string code, float cx, bool closed, int index, Action onClick)
+        {
+            const float W = 120f, H = 118f;
+            var rt = At(board, name, cx - W * 0.5f, 286f, W, H);
+            var hit = ImageOf(At(rt, "热区", 0f, 0f, W, H), spRect, new Color(1f, 1f, 1f, 0.001f));
+            hit.raycastTarget = true;
+            HookButton(hit, onClick);
+
+            const float lx = 60f, topY = 30f, botY = 86f, bladeLen = 56f;
+            float startAngle = simBladeAngles[index];
+
+            // 刀闸臂：以下铰链为轴，r 角从当前角度平滑摆到目标角度
+            var arm = At(rt, "刀闸臂", lx, botY, 10f, bladeLen);
+            arm.pivot = new Vector2(0.5f, 0f);
+            arm.anchoredPosition = new Vector2(lx, -botY);
+            arm.sizeDelta = new Vector2(10f, bladeLen);
+            var bladeImg = ImageOf(At(arm, "刀闸", 0f, 0f, 10f, bladeLen), spRect, SimBladeCol(startAngle));
+            bladeImg.raycastTarget = false;
+            arm.localEulerAngles = new Vector3(0f, 0f, startAngle);
+            simBladeArms[index] = arm;
+            simBladeImgs[index] = bladeImg;
+
+            // 上固定触头 / 下铰链
+            CircleBox(rt, "上触头", lx, topY, 18f, Hex("#1E2D3C"));
+            CircleBox(rt, "上触头芯", lx, topY, 8f, Hex("#D5E3F2"));
+            CircleBox(rt, "下铰链", lx, botY, 20f, Hex("#1E2D3C"));
+            CircleBox(rt, "下铰链芯", lx, botY, 9f, Hex("#D5E3F2"));
+            // 分/合状态小灯（合=红，分=绿）
+            CircleBox(rt, "状态灯", lx - 32f, 58f, 14f, closed ? Hex("#E04A3A") : Hex("#3FA66B"));
+            Label(rt, "状态字", closed ? "合" : "分", lx - 46f, 68f, 28f, 18f, 12, closed ? Hex("#B83227") : Hex("#1E6B3E"), TextAnchor.MiddleCenter, true);
+            // 开关编号
+            Label(rt, "编号", code, 0f, 100f, W, 18f, 15, Hex("#1E2D3C"), TextAnchor.MiddleCenter, true);
+        }
+
+        /// <summary>
+        /// 模拟屏上手绘的 401 手车摇杆（替代原来的「手车 工作/试验位置」方块）：
+        /// 弧形刻度 + 可绕轴座旋转的手柄，工作位在右（-42°）、试验位在左（+42°），当前挡位高亮。
+        /// </summary>
+        protected void DrawHandcartJoystick(Transform board, string name, bool testPos, Action onClick)
+        {
+            const float W = 180f, H = 152f;
+            var rt = At(board, name, 1268f, 336f, W, H);
+            var hit = ImageOf(At(rt, "热区", 0f, 0f, W, H), spRect, new Color(1f, 1f, 1f, 0.001f));
+            hit.raycastTarget = true;
+            HookButton(hit, onClick);
+
+            Label(rt, "标题", "401 手车摇杆", 0f, 2f, W, 22f, 14, Hex("#1E2D3C"), TextAnchor.MiddleCenter, true);
+            RoundBox(rt, "底座", 38f, 30f, 104f, 92f, Hex("#DCE8F3"), 12f);
+            RoundBox(rt, "底座内", 42f, 34f, 96f, 84f, Hex("#EEF3F8"), 10f);
+
+            const float px = 90f, py = 104f, armLen = 62f;
+            for (int i = 0; i <= 8; i++)
+            {
+                float th = Mathf.Lerp(SimLeverWorkDeg, SimLeverTestDeg, i / 8f) * Mathf.Deg2Rad;
+                float x = px + Mathf.Sin(th) * armLen;
+                float y = py - Mathf.Cos(th) * armLen;
+                CircleBox(rt, "刻度" + i, x, y, 6f, Hex("#9FB3C8"));
+            }
+
+            // 摇臂：绕轴座旋转，手柄挂在摇臂顶端随之摆动
+            float startAngle = simLeverAngle;
+            var arm = At(rt, "摇臂", 0f, 0f, 12f, armLen);
+            arm.pivot = new Vector2(0.5f, 0f);
+            arm.anchoredPosition = new Vector2(px, -py);
+            arm.sizeDelta = new Vector2(12f, armLen);
+            var shaft = ImageOf(At(arm, "杆", 1f, 0f, 10f, armLen), spRect, Hex("#1B3350"));
+            shaft.raycastTarget = false;
+            var knob = CircleBox(arm, "手柄", 6f, 0f, 34f, SimKnobCol(startAngle));
+            CircleBox(arm, "手柄芯", 6f, 0f, 13f, Hex("#EEF3F8"));
+            arm.localEulerAngles = new Vector3(0f, 0f, startAngle);
+            simLeverArm = arm;
+            simLeverKnob = knob;
+
+            CircleBox(rt, "轴座", px, py, 26f, Hex("#1E2D3C"));
+            CircleBox(rt, "轴芯", px, py, 12f, Hex("#5B7894"));
+
+            Color on = testPos ? Hex("#1E6B3E") : Hex("#1E4E8C");
+            Color off = Hex("#7A8C9E");
+            Label(rt, "试验位", testPos ? "试验 ✓" : "试验", 10f, 124f, 68f, 22f, 13, testPos ? on : off, TextAnchor.MiddleCenter, testPos);
+            Label(rt, "工作位", testPos ? "工作" : "工作 ✓", 102f, 124f, 68f, 22f, 13, testPos ? off : on, TextAnchor.MiddleCenter, !testPos);
         }
 
         protected RectTransform SimTargetRect(int step)
@@ -418,6 +543,31 @@ namespace K31Shared
             RefreshStage();
         }
 
-        protected void TickSimulate(float dt) { }
+        /// <summary>模拟屏开合 / 摇杆旋转动画：每帧把刀闸和摇杆摆向当前状态对应的目标角度。</summary>
+        protected void TickSimulate(float dt)
+        {
+            UpdateSimBlade(0, simCapOff, dt);
+            UpdateSimBlade(1, simOut411Off, dt);
+            UpdateSimBlade(2, simIn401Off, dt);
+
+            float leverTarget = simIn401Test ? SimLeverTestDeg : SimLeverWorkDeg;
+            if (!Mathf.Approximately(simLeverAngle, leverTarget))
+            {
+                simLeverAngle = Mathf.MoveTowards(simLeverAngle, leverTarget, SimLeverAnimSpeed * dt);
+                if (simLeverArm != null) simLeverArm.localEulerAngles = new Vector3(0f, 0f, simLeverAngle);
+                if (simLeverKnob != null) simLeverKnob.color = SimKnobCol(simLeverAngle);
+            }
+        }
+
+        void UpdateSimBlade(int index, bool open, float dt)
+        {
+            float target = open ? SimBladeOpenDeg : SimBladeClosedDeg;
+            if (Mathf.Approximately(simBladeAngles[index], target)) return;
+            simBladeAngles[index] = Mathf.MoveTowards(simBladeAngles[index], target, SimBladeAnimSpeed * dt);
+            if (simBladeArms[index] != null)
+                simBladeArms[index].localEulerAngles = new Vector3(0f, 0f, simBladeAngles[index]);
+            if (simBladeImgs[index] != null)
+                simBladeImgs[index].color = SimBladeCol(simBladeAngles[index]);
+        }
     }
 }

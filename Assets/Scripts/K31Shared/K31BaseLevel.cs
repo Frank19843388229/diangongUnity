@@ -194,6 +194,7 @@ namespace K31Shared
         {
             levelTime = 0f;
             finished = false;
+            ClearConfetti();
             StopAllCoroutines();
             toastSeq++;
             if (toastRt != null) toastRt.gameObject.SetActive(false);

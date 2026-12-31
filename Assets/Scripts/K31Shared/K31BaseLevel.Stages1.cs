@@ -19,8 +19,11 @@ namespace K31Shared
             Color ink = SignInk(kind);
             RoundBox(rt, "边框", 0f, 0f, w, h, ink, 6f);
             RoundBox(rt, "牌面", 4f, 4f, w - 8f, h - 8f, Color.white, 4f);
-            Label(rt, "牌字", SignLabel[(int)kind], 6f, 4f, w - 12f, h - 8f, Mathf.Max(13, Mathf.RoundToInt(h * 0.24f)), ink,
+            // 小号牌（如挂在把手上的迷你标示牌）按高度自适应字号，避免 4 字/行撑出牌面
+            int fs = Mathf.Clamp(Mathf.RoundToInt(h * 0.24f), 8, 26);
+            var plateText = Label(rt, "牌字", SignLabel[(int)kind], 6f, 4f, w - 12f, h - 8f, fs, ink,
                 TextAnchor.MiddleCenter, true, true);
+            plateText.verticalOverflow = VerticalWrapMode.Truncate;
             return rt;
         }
 

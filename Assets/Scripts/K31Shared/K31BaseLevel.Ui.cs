@@ -95,7 +95,8 @@ namespace K31Shared
         // ------------------------------------------------------------ 界面引用
 
         protected Canvas canvas;
-        protected RectTransform root, page, bgLayer, chromeLayer, stageLayer, fxLayer, modalLayer, toastLayer;
+        protected RectTransform root, page, bgLayer, chromeLayer, stageLayer, fxLayer, modalLayer, toastLayer, confettiLayer;
+        Coroutine confettiCo;
         protected Sprite spCircle, spRing, spRect, spGlow, spPanel, spBtn, spCheck, spCross, spHazard;
         protected Font uiFont;
         protected readonly Dictionary<string, Sprite> spriteCache = new Dictionary<string, Sprite>();
@@ -174,6 +175,8 @@ namespace K31Shared
             fxLayer = Stretch(page, "特效");
             modalLayer = Stretch(page, "弹窗");
             toastLayer = Stretch(page, "提示条");
+            // 庆祝碎纸屑单独一层：独立于 fxLayer，切阶段重建页面时不会被 ClearTransientFx 清掉
+            confettiLayer = Stretch(page, "彩纸屑");
 
             BuildChrome();
             BuildGuide();
@@ -919,52 +922,122 @@ namespace K31Shared
 
         protected void Confetti(bool big)
         {
-            StartCoroutine(ConfettiRoutine(big ? 46 : 18, big));
+            if (confettiLayer == null) confettiLayer = Stretch(page, "彩纸屑");
+            ClearConfetti();
+            confettiCo = StartCoroutine(ConfettiRoutine(big ? 90 : 44, big));
         }
 
+        /// <summary>清掉正在飘落 / 还没落完的碎纸屑（开始新一轮庆祝或重玩时调用）。</summary>
+        protected void ClearConfetti()
+        {
+            if (confettiCo != null) { StopCoroutine(confettiCo); confettiCo = null; }
+            if (confettiLayer == null) return;
+            for (int i = confettiLayer.childCount - 1; i >= 0; i--)
+            {
+                var c = confettiLayer.GetChild(i);
+                c.gameObject.SetActive(false);
+                Destroy(c.gameObject);
+            }
+        }
+
+        /// <summary>完成时的碎纸屑：彩色小纸片/长条从屏幕上方飘落，边下坠边左右摇摆、翻转（scaleX 翻面模拟纸片打转）。</summary>
         protected IEnumerator ConfettiRoutine(int count, bool big)
         {
-            var rng = new System.Random(big ? 7 : 3);
+            if (confettiLayer == null) yield break;
+            var rng = new System.Random(big ? 17 : 9);
+            Color[] cols =
+            {
+                Hex("#FF5A5F"), Hex("#FFC44E"), Hex("#4FC3F7"), Hex("#7ED957"),
+                Hex("#B388FF"), Hex("#F06292"), Hex("#FF8A65"), Hex("#4DD0E1"), Hex("#FFF1C9")
+            };
             var rts = new RectTransform[count];
             var imgs = new Image[count];
-            var vel = new Vector2[count];
-            var spin = new float[count];
-            string[] keys = { "K3201/ui_star", "K3201/ui_spark", "K3201/ui_check" };
-            Color[] cols = { Warn, Good, AccentLight, new Color(1f, 0.85f, 0.4f, 1f), new Color(0.95f, 0.45f, 0.55f, 1f) };
+            var bx = new float[count];
+            var x = new float[count];
+            var y = new float[count];
+            var vx = new float[count];
+            var vy = new float[count];
+            var rot = new float[count];
+            var rotSpd = new float[count];
+            var swayAmp = new float[count];
+            var swayFreq = new float[count];
+            var swayPhase = new float[count];
+            var flipPhase = new float[count];
+            var flipSpd = new float[count];
+            var alive = new bool[count];
+
             for (int i = 0; i < count; i++)
             {
-                var rt = AtC(fxLayer, "庆祝", PageW * 0.5f, PageH * (big ? 0.42f : 0.3f), 40f, 40f);
-                var img = Pic(rt, "图", keys[rng.Next(keys.Length)], 0f, 0f, 40f, 40f);
-                img.color = cols[rng.Next(cols.Length)];
-                rts[i] = rt;
-                imgs[i] = img;
-                float ang = (float)(rng.NextDouble() * Math.PI * 2.0);
-                float spd = 300f + (float)rng.NextDouble() * (big ? 620f : 420f);
-                vel[i] = new Vector2(Mathf.Cos(ang) * spd, Mathf.Sin(ang) * spd - 200f);
-                spin[i] = ((float)rng.NextDouble() - 0.5f) * 620f;
+                float w, h;
+                if (rng.NextDouble() < 0.25)
+                {
+                    w = 7f + (float)rng.NextDouble() * 5f;   // 细长彩带
+                    h = 20f + (float)rng.NextDouble() * 14f;
+                }
+                else
+                {
+                    w = 10f + (float)rng.NextDouble() * 8f;  // 小方纸片
+                    h = 9f + (float)rng.NextDouble() * 9f;
+                }
+                float px = big
+                    ? 30f + (float)rng.NextDouble() * (PageW - 60f)
+                    : PageW * 0.22f + (float)rng.NextDouble() * PageW * 0.56f;
+                float py = -30f - (float)rng.NextDouble() * (big ? 360f : 220f);
+                var rt = AtC(confettiLayer, "碎纸屑", px, py, w, h);
+                var img = ImageOf(rt, spRect, cols[rng.Next(cols.Length)]);
+                img.raycastTarget = false;
+                rt.localEulerAngles = new Vector3(0f, 0f, (float)rng.NextDouble() * 360f);
+
+                rts[i] = rt; imgs[i] = img; alive[i] = true;
+                bx[i] = px; x[i] = px; y[i] = py;
+                vx[i] = ((float)rng.NextDouble() - 0.5f) * 90f;
+                vy[i] = 70f + (float)rng.NextDouble() * (big ? 150f : 100f);
+                rot[i] = (float)rng.NextDouble() * 360f;
+                rotSpd[i] = ((float)rng.NextDouble() - 0.5f) * 420f;
+                swayAmp[i] = 18f + (float)rng.NextDouble() * 42f;
+                swayFreq[i] = 1.6f + (float)rng.NextDouble() * 2.2f;
+                swayPhase[i] = (float)rng.NextDouble() * Mathf.PI * 2f;
+                flipPhase[i] = (float)rng.NextDouble() * Mathf.PI * 2f;
+                flipSpd[i] = 3f + (float)rng.NextDouble() * 5f;
             }
+
+            const float maxDur = 4.2f;
             float t = 0f;
-            const float dur = 1.7f;
-            while (t < dur)
+            int remaining = count;
+            while (t < maxDur && remaining > 0)
             {
-                float dt = Time.unscaledDeltaTime;
+                float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
                 t += dt;
                 for (int i = 0; i < count; i++)
                 {
-                    if (rts[i] == null) continue;
-                    vel[i] += new Vector2(0f, 560f * dt);
-                    Vector2 pos = new Vector2(rts[i].anchoredPosition.x, -rts[i].anchoredPosition.y) + vel[i] * dt;
-                    rts[i].anchoredPosition = new Vector2(pos.x, -pos.y);
-                    rts[i].localEulerAngles = new Vector3(0f, 0f, rts[i].localEulerAngles.z + spin[i] * dt);
-                    float k = t / dur;
+                    if (!alive[i] || rts[i] == null) continue;
+                    vy[i] += 130f * dt;                 // 纸片很轻，慢慢加速下落
+                    vx[i] *= 1f - 0.25f * dt;
+                    bx[i] += vx[i] * dt;
+                    y[i] += vy[i] * dt;
+                    x[i] = bx[i] + Mathf.Sin(t * swayFreq[i] + swayPhase[i]) * swayAmp[i];
+                    rot[i] += rotSpd[i] * dt;
+                    rts[i].anchoredPosition = new Vector2(x[i], -y[i]);
+                    rts[i].localEulerAngles = new Vector3(0f, 0f, rot[i]);
+                    float flip = Mathf.Cos(flipPhase[i] + t * flipSpd[i]);
+                    float sx = (flip >= 0f ? 1f : -1f) * Mathf.Max(0.18f, Mathf.Abs(flip));
+                    rts[i].localScale = new Vector3(sx, 1f, 1f);
+
+                    float alpha = t > maxDur - 0.6f ? Mathf.Clamp01((maxDur - t) / 0.6f) : 1f;
                     var c = imgs[i].color;
-                    c.a = k > 0.7f ? Mathf.Clamp01(1f - (k - 0.7f) / 0.3f) : 1f;
-                    imgs[i].color = c;
+                    if (!Mathf.Approximately(c.a, alpha)) { c.a = alpha; imgs[i].color = c; }
+                    if (y[i] > PageH + 40f || alpha <= 0f)
+                    {
+                        alive[i] = false;
+                        remaining--;
+                        rts[i].gameObject.SetActive(false);
+                    }
                 }
                 yield return null;
             }
             for (int i = 0; i < count; i++)
-            if (rts[i] != null) { rts[i].gameObject.SetActive(false); Destroy(rts[i].gameObject); }
+                if (rts[i] != null) { rts[i].gameObject.SetActive(false); Destroy(rts[i].gameObject); }
+            confettiCo = null;
         }
 
         // ------------------------------------------------------------ 弹窗
