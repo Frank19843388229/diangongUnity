@@ -164,6 +164,12 @@ public class Sence6LevelSelect : MonoBehaviour
             },
             new LevelEntry
             {
+                title = "K31-06 高压开关柜送电倒闸", sceneName = "K3106", voltage = VoltageMask.High,
+                description = "完善操作票 / 工器具与互检 / 监护复诵 / 安全检查 / 模拟倒闸 / 22 步送电倒闸 / 整理场地",
+                icon = IconKind.Cabinet, accent = UITheme.Hex("#B91C1C"), tint = UITheme.Hex("#FEE2E2")
+            },
+            new LevelEntry
+            {
                 title = "K32-01 低压配电柜运行维护", sceneName = "K3201Maintenance", voltage = VoltageMask.Both,
                 description = "工器具准备 / 停送电顺序 / 验电 / 柜内维护 · 运行维护作业",
                 icon = IconKind.Cabinet, accent = UITheme.Hex("#1D4ED8"), tint = UITheme.Hex("#DCE6FB")

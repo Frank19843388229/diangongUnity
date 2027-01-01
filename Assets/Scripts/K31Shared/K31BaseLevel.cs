@@ -44,10 +44,13 @@ namespace K31Shared
         protected abstract string[] RequiredToolNames { get; }
         protected abstract string OperateDoneNextLabel { get; }
         protected abstract string FinishFlowSummary { get; }
-        protected abstract void BuildStage8();
-        protected abstract void TickStage8(float dt);
-        protected abstract void EnterStage8();
-        protected abstract string DebugStage8();
+        protected virtual string HeaderSubtitle { get { return "高压实操 · 10/0.4kV 变配电室"; } }
+        /// <summary>是否有第 8 个中间阶段（故障排除 / 绝缘测试等）；K31-06 送电倒闸只有 8 个阶段，没有该阶段。</summary>
+        protected virtual bool HasStage8 { get { return true; } }
+        protected virtual void BuildStage8() { }
+        protected virtual void TickStage8(float dt) { }
+        protected virtual void EnterStage8() { }
+        protected virtual string DebugStage8() { return ""; }
 
         // ------------------------------------------------------------ 生命周期
 
@@ -115,6 +118,7 @@ namespace K31Shared
 
         public void GoStage(K31Stage s, bool celebrate = true)
         {
+            if (s == K31Stage.Fault && !HasStage8) s = K31Stage.Finish;
             stage = s;
             stageEpoch++;
             taskText = "";
@@ -131,7 +135,27 @@ namespace K31Shared
 
         public void NextStage()
         {
-            if (stage + 1 < K31Stage.Count) GoStage(stage + 1);
+            if (stage + 1 >= K31Stage.Count) return;
+            var next = (K31Stage)((int)stage + 1);
+            if (next == K31Stage.Fault && !HasStage8) next = K31Stage.Finish;
+            GoStage(next);
+        }
+
+        /// <summary>顶部阶段条上的标签数（无第 8 阶段时少一个）。</summary>
+        protected int StageChipCount { get { return HasStage8 ? (int)K31Stage.Count : (int)K31Stage.Count - 1; } }
+
+        /// <summary>阶段 → 阶段条下标（无第 8 阶段时 Finish 落在最后一个标签上）。</summary>
+        protected int ChipIndexOf(K31Stage s)
+        {
+            if (!HasStage8 && s == K31Stage.Finish) return StageChipCount - 1;
+            int i = (int)s;
+            return Mathf.Clamp(i, 0, StageChipCount - 1);
+        }
+
+        protected K31Stage StageOfChip(int i)
+        {
+            if (!HasStage8 && i == StageChipCount - 1) return K31Stage.Finish;
+            return (K31Stage)i;
         }
 
         protected int stageEpoch;
@@ -172,7 +196,7 @@ namespace K31Shared
                 case K31Stage.Measures: BuildMeasures(); break;
                 case K31Stage.Simulate: BuildSimulate(); break;
                 case K31Stage.Operate: BuildOperate(); break;
-                case K31Stage.Fault: BuildStage8(); break;
+                case K31Stage.Fault: if (HasStage8) BuildStage8(); break;
                 case K31Stage.Finish: BuildFinish(); break;
             }
             RefreshChrome();
@@ -185,7 +209,7 @@ namespace K31Shared
                 case K31Stage.Measures: TickMeasures(dt); break;
                 case K31Stage.Simulate: TickSimulate(dt); break;
                 case K31Stage.Operate: TickOperate(dt); break;
-                case K31Stage.Fault: TickStage8(dt); break;
+                case K31Stage.Fault: if (HasStage8) TickStage8(dt); break;
                 case K31Stage.Finish: TickFinish(dt); break;
             }
         }

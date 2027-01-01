@@ -1,0 +1,14 @@
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="03 / 旋转动画" title="刀闸摆开，摇杆甩向试验位" desc="点击操作后角度逐帧插值；刷新页面重建时保留当前角度，从中间状态继续摆到目标。" />
+  <Box style={{ flexDirection: 'row', gap: 32, marginTop: 24, alignItems: 'flex-start' }}>
+    <Image src="assets/sim_open.png" style={{ width: 784, height: 441, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+    <Box style={{ width: 344, gap: 10 }}>
+      <Stat value="0° → -35°" label="刀闸 · 160°/s · 约 0.22s · 红变绿" />
+      <Stat value="-42° → +42°" label="手车摇杆 · 240°/s · 约 0.35s · 蓝变绿" />
+      <Point no="01"><span style={{ fontWeight: 700, color: '#F3F7FC' }}>跨重建保留：</span>角度记录在关卡状态里，重建后仍从当前角度继续摆到目标。</Point>
+      <Point no="02"><span style={{ fontWeight: 700, color: '#F3F7FC' }}>入场直接归位：</span>首次进入或重玩到模拟屏时角度直接到位，不播进入动画。</Point>
+      <Note>画面：三路刀闸已分闸，401 摇至试验位。</Note>
+    </Box>
+  </Box>
+  <Footer n="05" />
+</Slide>

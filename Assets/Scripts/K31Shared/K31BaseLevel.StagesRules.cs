@@ -58,10 +58,12 @@ namespace K31Shared
         protected void BuildRules()
         {
             ruleCardRects = new RectTransform[4];
-            bool done = ruleStep >= RuleStepText.Length * 4;
+            string[] ruleItems = RuleStepTexts;
+            int ruleTotal = ruleItems.Length * 4;
+            bool done = ruleStep >= ruleTotal;
             int phase = ruleStep % 4;
             int round = ruleStep / 4;
-            string item = RuleStepText[Mathf.Min(round, RuleStepText.Length - 1)];
+            string item = ruleItems[Mathf.Min(round, ruleItems.Length - 1)];
             string quote = "“" + item + "”";
             bool leftActive = !done && (phase == 0 || phase == 2);
             bool rightActive = !done && (phase == 1 || phase == 3);
@@ -73,9 +75,9 @@ namespace K31Shared
 
             var cur = PanelBox(stageLayer, "当前操作", 60f, ContentY + 106f, 1800f, 100f, PanelHi);
             Label(cur.transform, "当前标题",
-                done ? "监护复诵完成 ✓" : "第 " + (round + 1) + " 项 · " + (ruleStep + 1) + "/8 · 当前：" + RulePhaseNames[phase],
+                done ? "监护复诵完成 ✓" : "第 " + (round + 1) + " 项 · " + (ruleStep + 1) + "/" + ruleTotal + " · 当前：" + RulePhaseNames[phase],
                 20f, 8f, 1000f, 30f, 19, done ? Good : AccentLight, TextAnchor.MiddleLeft, true);
-            Label(cur.transform, "当前内容", done ? "下一阶段：现场 25 步倒闸操作" : item,
+            Label(cur.transform, "当前内容", done ? "下一阶段：现场 " + StepTexts.Length + " 步倒闸操作" : item,
                 20f, 40f, 1760f, 54f, 32, Ink, TextAnchor.MiddleLeft, true);
 
             // 两个工人（左：监护人，右：操作人）
@@ -144,7 +146,7 @@ namespace K31Shared
                     var pill = RoundBox(stageLayer, "环节" + i, x, ContentY + 676f, 142f, 52f, isCur ? Accent : passed ? Hex("#1E5A3C") : Hex("#1B3350"), 10f);
                     Label(pill.transform, "字", (i + 1) + " " + RulePhaseNames[i], 0f, 0f, 142f, 52f, 20, isCur ? Color.white : passed ? Ink : Muted, TextAnchor.MiddleCenter, isCur || passed, true);
                 }
-                Label(stageLayer, "进度", ruleStep + " / 8", 660f, ContentY + 738f, 600f, 28f, 19, Warn, TextAnchor.MiddleCenter, true);
+                Label(stageLayer, "进度", ruleStep + " / " + ruleTotal, 660f, ContentY + 738f, 600f, 28f, 19, Warn, TextAnchor.MiddleCenter, true);
                 SetTask("当前：" + RulePhaseNames[phase] + "（" + (leftActive ? "监护人 李工" : "操作人 张工") + "）— 点击对方气泡");
                 GuideTo(ruleCardRects[phase], 14f);
             }
@@ -152,7 +154,8 @@ namespace K31Shared
 
         protected void OnClickRuleCard(int idx)
         {
-            if (ruleStep >= RuleStepText.Length * 4) return;
+            int ruleTotal = RuleStepTexts.Length * 4;
+            if (ruleStep >= ruleTotal) return;
             int phase = ruleStep % 4;
             if (idx != phase)
             {
@@ -163,7 +166,7 @@ namespace K31Shared
             ruleStep++;
             ScoreGood();
             Sfx(SfxKind.Tick, 0.7f);
-            if (ruleStep >= RuleStepText.Length * 4)
+            if (ruleStep >= ruleTotal)
             {
                 Sfx(SfxKind.Win, 0.5f);
                 Toast("监护复诵完成 ✓", ToastKind.Good, 1.6f);

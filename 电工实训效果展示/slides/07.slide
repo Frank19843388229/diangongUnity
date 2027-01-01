@@ -1,0 +1,20 @@
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="05 / 现场倒闸细节" title="迷你标示牌不再溢出牌面" desc="原 46×32 小牌字号下限 13，一行四字放不下，「禁止合闸 / 有人工作」红字溢出到牌外。" />
+  <Box style={{ flexDirection: 'row', gap: 28, marginTop: 24, alignItems: 'flex-start' }}>
+    <Box style={{ width: 360, gap: 14 }}>
+      <Point no="01" title="字号自适应">按牌高取 8–26px 并截断溢出，不再把四字 / 行撑成四行。</Point>
+      <Point no="02" title="小牌放大">迷你牌改为 56×40，两行四字完整可读，仍挂在设备右上角。</Point>
+      <Point no="03" title="双牌不挤">401 开关同时挂两块牌时按 60px 间距排列，互不重叠。</Point>
+      <Note>同时兼容 411 / 401 等设备的小牌显示。</Note>
+    </Box>
+    <Box style={{ width: 340, gap: 8 }}>
+      <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 700, color: '#E05A5A' }}>修正前 · 文字溢出牌外</Text>
+      <Image src="assets/sign_before.png" style={{ width: 340, height: 186, objectFit: 'contain', borderRadius: 10, border: '1px solid #22364C' }} />
+    </Box>
+    <Box style={{ width: 300, gap: 8 }}>
+      <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 700, color: '#3FCF8E' }}>修正后 · 两行完整可读</Text>
+      <Image src="assets/sign211_top.png" style={{ width: 300, height: 225, objectFit: 'contain', borderRadius: 10, border: '1px solid #22364C' }} />
+    </Box>
+  </Box>
+  <Footer n="07" />
+</Slide>

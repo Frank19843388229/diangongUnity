@@ -495,7 +495,8 @@ namespace K3301
             stripe.type = Image.Type.Tiled;
 
             Label(chromeLayer, "标题", "K33-01  施工现场临时用电搭设", 24f, 10f, 470f, 46f, 27, Ink, TextAnchor.MiddleLeft, true);
-            Label(chromeLayer, "副标题", "低压电工作业实操 · 科目三 · 三级配电两级保护", 26f, 58f, 470f, 26f, 16, Muted);
+            string voltageLabel = Sence6LevelSelect.SelectedVoltage == Sence6LevelSelect.VoltageKind.High ? "高压电工作业实操" : "低压电工作业实操";
+            Label(chromeLayer, "副标题", voltageLabel + " · 科目三 · 三级配电两级保护", 26f, 58f, 470f, 26f, 16, Muted);
 
             chipBg.Clear();
             chipIcon.Clear();

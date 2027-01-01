@@ -1,0 +1,56 @@
+export const THEME = {
+  bg: '#0A1420',
+  card: '#112235',
+  line: '#22364C',
+  ink: '#F3F7FC',
+  muted: '#9CB1C8',
+  accent: '#FFB020',
+  accentSoft: '#FFD166',
+  blue: '#5BA8FF',
+  green: '#3FCF8E',
+  red: '#E05A5A',
+};
+
+const CN = 'Microsoft YaHei';
+
+export const Footer = ({ n }) => (
+  <Box style={{ position: 'absolute', left: 60, right: 60, top: 672, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 14, fontWeight: 400, color: THEME.muted }}>电工实训仿真 · 效果展示</Text>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 14, fontWeight: 400, color: THEME.muted }}>2026-12-31 · {n} / 08</Text>
+  </Box>
+);
+
+export const Header = ({ no, title, desc }) => (
+  <Box style={{ gap: 8 }}>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 14, fontWeight: 700, color: THEME.accent }}>{no}</Text>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 34, fontWeight: 700, color: THEME.ink, lineHeight: 1.22 }}>{title}</Text>
+    {desc ? (
+      <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 18, fontWeight: 400, color: THEME.muted, lineHeight: 1.5 }}>{desc}</Text>
+    ) : null}
+  </Box>
+);
+
+export const Point = ({ no, title, children }) => (
+  <Box style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 14, fontWeight: 700, color: THEME.accent, lineHeight: 1.75, width: 24 }}>{no}</Text>
+    <Box style={{ flex: 1, minWidth: 0, gap: 3 }}>
+      {title ? (
+        <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 18, fontWeight: 700, color: THEME.ink, lineHeight: 1.35 }}>{title}</Text>
+      ) : null}
+      <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 17, fontWeight: 400, color: THEME.muted, lineHeight: 1.55 }}>{children}</Text>
+    </Box>
+  </Box>
+);
+
+export const Note = ({ children }) => (
+  <Box style={{ padding: 12, background: THEME.card, border: '1px solid #22364C', borderRadius: 10 }}>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 15, fontWeight: 400, color: THEME.ink, lineHeight: 1.5 }}>{children}</Text>
+  </Box>
+);
+
+export const Stat = ({ value, label }) => (
+  <Box style={{ padding: 16, background: THEME.card, border: '1px solid #22364C', borderRadius: 10, gap: 4 }}>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 26, fontWeight: 700, color: THEME.accent, lineHeight: 1.2 }}>{value}</Text>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 14, fontWeight: 400, color: THEME.muted, lineHeight: 1.4 }}>{label}</Text>
+  </Box>
+);

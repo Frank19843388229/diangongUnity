@@ -1,0 +1,14 @@
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="01 / 启动加载" title="启动先预热本地模型，再进入选关" desc="设备配置够用时，启动页先加载模型并发一条「你好」预热消息，等完整输出后才离开加载页。" />
+  <Box style={{ flexDirection: 'row', gap: 32, marginTop: 26, alignItems: 'flex-start' }}>
+    <Box style={{ width: 424, gap: 14 }}>
+      <Point no="01"><span style={{ fontWeight: 700, color: '#F3F7FC' }}>硬件筛查：</span>内存、CPU 核心与 64 位环境满足要求后，才加载本地模型。</Point>
+      <Point no="02"><span style={{ fontWeight: 700, color: '#F3F7FC' }}>发送预热消息：</span>发送「你好」，限 24 token、不写对话历史，确认推理链路可用。</Point>
+      <Point no="03"><span style={{ fontWeight: 700, color: '#F3F7FC' }}>输出完成才放行：</span>模型完整输出回复后才标记「已就绪」，淡出进入选关。</Point>
+      <Point no="04"><span style={{ fontWeight: 700, color: '#F3F7FC' }}>不够用就降级：</span>手机配置不支持或预热失败，跳过模型加载，切本地知识库模式。</Point>
+      <Note>进入关卡后复用同一常驻模型实例，不重复加载 400MB 的 GGUF。</Note>
+    </Box>
+    <Image src="assets/ai_loading.png" style={{ width: 704, height: 396, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+  </Box>
+  <Footer n="02" />
+</Slide>

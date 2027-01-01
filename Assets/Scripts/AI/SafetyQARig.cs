@@ -23,11 +23,12 @@ public class SafetyQARig : MonoBehaviour
     [Tooltip("单次回答最大 token；0.5B 模型建议偏短，保证手机端速度")]
     [SerializeField] private int maxReplyTokens = 128;
 
-    [Header("角色设定")]
+    [Header("角色设定（常驻人设层，不依赖检索结果）")]
     [TextArea(3, 8)]
     [SerializeField] private string systemPrompt =
-        "你是电工安全培训考核的安全员助手。只回答电工安全操作、防护用品、考核流程相关问题，" +
-        "回答口语化、简短，每次不超过三句话，不用列表和 Markdown，不要道歉，也不要重复句子。";
+        "你是 Frank，电工实操仿真实训系统的本地安全培训老师。始终以 Frank 的身份回答，" +
+        "不要说自己来自阿里云或其他公司，不要自称人工智能助手。" +
+        "回答简短口语，不超过三句话，不用列表，不道歉，不重复。";
 
     [Header("知识库")]
     [Tooltip("Resources 下的知识库路径（不含扩展名）。留空=通用安全知识库；场景2填 AI/scene2_knowledge")]
@@ -68,8 +69,12 @@ public class SafetyQARig : MonoBehaviour
 
     // K3201 风格主题：配色、字体、九宫格贴图都与 K3201 关卡界面一致；切关风格不同时整块重建
     bool k3201Style;
+    // 绷带包扎关卡主题：墨蓝方块 + 薄荷绿字（与 BandageMenu / 包扎挑战界面一致），入口按钮同样用方角墨蓝块
+    bool bandageStyle;
     string profileTitle = "安全培训 AI 助手"; // 由 ApplySceneProfile 按关卡设置（同风格的两个关卡标题也不同）
     bool uiBuiltWithK3201;
+    bool uiBuiltWithBandage;
+    Font bandageFont;
     Font k3201Font;
     Sprite k3201PanelSlice, k3201BtnSlice;
 
@@ -100,16 +105,33 @@ public class SafetyQARig : MonoBehaviour
     const string K3201AnswerColor = "#2FBF71";
     const string K3201BasisColor = "#9EB8D1";
 
-    string AskColorHex => k3201Style ? K3201AskColor : AskColor;
-    string AnswerColorHex => k3201Style ? K3201AnswerColor : AnswerColor;
-    string BasisColorHex => k3201Style ? K3201BasisColor : BasisColor;
+    // 绷带包扎主题配色（与 BandageMenu 的 ink / mint 一致）
+    static readonly Color BandageInk = new Color(0.075f, 0.14f, 0.19f, 1f);
+    static readonly Color BandageMint = new Color(0.46f, 0.96f, 0.79f, 1f);
+    const string BandageAskColor = "#76F5C9";
+    const string BandageAnswerColor = "#F2F7F8";
+    const string BandageBasisColor = "#8FB3B8";
+
+    string AskColorHex => k3201Style ? K3201AskColor : bandageStyle ? BandageAskColor : AskColor;
+    string AnswerColorHex => k3201Style ? K3201AnswerColor : bandageStyle ? BandageAnswerColor : AnswerColor;
+    string BasisColorHex => k3201Style ? K3201BasisColor : bandageStyle ? BandageBasisColor : BasisColor;
 
     // 进不了知识库的问题不喂给模型，直接给固定答复：
     // 0.5B 小模型遇到这类问题只会反复输出"抱歉，我不能回答"，直到 token 上限
     const string OutOfScopeReply = "这个问题超出了电工安全培训范围，请换个关于安全操作、防护用品或考核流程的问题。";
-    const string NoKnowledgeReply = "本地知识库暂时没有相关条目，建议换个问法，或直接咨询现场安全员。";
+    const string NoKnowledgeReply = "我是 Frank，电工实操仿真实训系统的本地安全培训老师。这个问题不在培训资料里，你可以问我关卡流程、安全操作或防护用品。";
     const string LoopGuardReply = "（回答出现重复，已自动中断，请换个问法再试。）";
+    const string FrankPersonaReply = "我是 Frank，电工实操仿真实训系统的本地安全培训老师。有关关卡流程、安全操作或防护用品的问题，直接问我就行。";
     const string UnavailableText = "不可以用AI";
+
+    // 出口护栏：模型输出若漏出通用助手/云厂商/模型身份，返回给玩家前拦截并替换成 Frank 风格兜底
+    static readonly string[] IdentityLeakMarkers =
+    {
+        "阿里云", "通义千问", "通义", "Qwen", "OpenAI", "ChatGPT", "DeepSeek", "文心一言", "讯飞星火",
+        "人工智能助手", "AI助手", "AI 助手", "大语言模型", "语言模型", "大模型",
+        "我是AI", "我是 AI", "作为AI", "作为 AI", "我是人工智能", "作为人工智能",
+        "我是模型", "作为一个模型", "作为模型", "我是程序", "作为程序", "我是机器人"
+    };
 
     // 提示词攻击/元问题特征词：命中且知识库无对应条目时直接拒答
     static readonly string[] MetaMarkers =
@@ -200,21 +222,23 @@ public class SafetyQARig : MonoBehaviour
     void BuildUI()
     {
         uiBuiltWithK3201 = k3201Style;
+        uiBuiltWithBandage = bandageStyle;
         bool k = k3201Style;
-        Color accent = k ? K3201Accent : Accent;
-        Color accentInk = k ? Color.white : new Color(0.12f, 0.08f, 0.02f);
-        Color panelBg = k ? K3201PanelBg : PanelBg;
-        Color panelStroke = k ? new Color(1f, 1f, 1f, 0.06f) : PanelStroke;
-        Color logBgCol = k ? K3201LogBg : LogBg;
-        Color logStroke = k ? new Color(1f, 1f, 1f, 0.08f) : new Color(0.22f, 0.32f, 0.45f, 0.5f);
-        Color inputBg = k ? K3201InputBg : InputBg;
-        Color inputStroke = new Color(0.30f, 0.42f, 0.58f, 0.7f);
-        Color darkBtn = k ? K3201DarkBtn : DarkBtn;
-        Color ink = k ? K3201Ink : new Color(0.92f, 0.95f, 0.98f);
-        Color muted = k ? K3201Muted : new Color(0.62f, 0.70f, 0.80f);
-        Color toggleBg = k ? K3201Accent : new Color(0.06f, 0.11f, 0.18f, 0.92f);
+        bool b = bandageStyle;
+        Color accent = k ? K3201Accent : b ? BandageMint : Accent;
+        Color accentInk = k ? Color.white : b ? BandageInk : new Color(0.12f, 0.08f, 0.02f);
+        Color panelBg = k ? K3201PanelBg : b ? BandageInk : PanelBg;
+        Color panelStroke = k ? new Color(1f, 1f, 1f, 0.06f) : b ? new Color(1f, 1f, 1f, 0.10f) : PanelStroke;
+        Color logBgCol = k ? K3201LogBg : b ? new Color(0.03f, 0.06f, 0.09f, 0.96f) : LogBg;
+        Color logStroke = k ? new Color(1f, 1f, 1f, 0.08f) : b ? new Color(1f, 1f, 1f, 0.08f) : new Color(0.22f, 0.32f, 0.45f, 0.5f);
+        Color inputBg = k ? K3201InputBg : b ? new Color(0.11f, 0.19f, 0.26f, 0.95f) : InputBg;
+        Color inputStroke = b ? new Color(0.46f, 0.96f, 0.79f, 0.35f) : new Color(0.30f, 0.42f, 0.58f, 0.7f);
+        Color darkBtn = k ? K3201DarkBtn : b ? new Color(0.13f, 0.23f, 0.30f, 1f) : DarkBtn;
+        Color ink = k ? K3201Ink : b ? new Color(0.95f, 0.98f, 0.99f) : new Color(0.92f, 0.95f, 0.98f);
+        Color muted = k ? K3201Muted : b ? new Color(0.58f, 0.73f, 0.74f) : new Color(0.62f, 0.70f, 0.80f);
+        Color toggleBg = k ? K3201Accent : b ? BandageInk : new Color(0.06f, 0.11f, 0.18f, 0.92f);
         Color toggleStroke = k ? K3201Accent : Accent;
-        Color toggleInk = k ? Color.white : Accent;
+        Color toggleInk = k ? Color.white : b ? BandageMint : Accent;
         Sprite panelSlice = null, btnSlice = null;
         if (k)
         {
@@ -239,7 +263,7 @@ public class SafetyQARig : MonoBehaviour
         // 入口按钮(默认右下角；位置可在 Inspector 调整，避免遮挡各场景自有按钮)
         toggleBtn = CreateButton(qaCanvas.transform, toggleText,
             toggleAnchor, toggleOffset, toggleSize,
-            26, toggleBg, toggleStroke, 16f, toggleInk, btnSlice);
+            26, toggleBg, b ? (Color?)null : toggleStroke, b ? 0f : 16f, toggleInk, btnSlice);
         toggleLabel = toggleBtn.GetComponentInChildren<Text>();
         if (!LLMAvailability.Available)
         {
@@ -417,6 +441,7 @@ public class SafetyQARig : MonoBehaviour
             case "K3301":       return "AI/k3301_knowledge";     // K33-01 施工现场临时用电搭设
             case "K3101":       return "AI/k3101_knowledge";     // K31-01 高压出线柜电缆室照明线路故障排除
             case "K3102":       return "AI/k3102_knowledge";     // K31-02 1#变压器低压绕组对地绝缘测试
+            case "K3106":       return "AI/k3106_knowledge";     // K31-06 10kV 高压开关柜送电倒闸操作
             case "Sence4":      return "AI/sence4_knowledge";    // 现场隐患排查（低压 11 条）
             case "HighVoltageHazard": return "AI/highvoltagehazard_knowledge"; // 高压现场隐患排查（6 条）
             case "SinglePhaseWiring": return "AI/singlephase_knowledge"; // 单相照明接线（26 根导线）
@@ -433,6 +458,7 @@ public class SafetyQARig : MonoBehaviour
         toggleText = "AI助手";
         drawerMode = false;
         k3201Style = false;
+        bandageStyle = false;
         profileTitle = "安全培训 AI 助手";
         knowledgeBase = KnowledgeBaseForScene(sceneName);
         switch (sceneName)
@@ -446,8 +472,10 @@ public class SafetyQARig : MonoBehaviour
             case "sence6_1": // 灭火器实操
                 SetToggle(new Vector2(1f, 1f), new Vector2(-120f, -246f), new Vector2(180f, 54f));
                 break;
-            case "BandageDemo": // 绷带包扎
-                SetToggle(new Vector2(1f, 1f), new Vector2(-104f, -104f), new Vector2(170f, 50f));
+            case "BandageDemo": // 绷带包扎：沿用本关墨蓝方块 + 薄荷绿字风格；顶栏右侧是「重新挑战 / 选关 / 退出选关」，入口放右侧中部避让
+                profileTitle = "绷带包扎 AI 助手";
+                bandageStyle = true;
+                SetToggle(new Vector2(1f, 0.5f), new Vector2(-112f, 0f), new Vector2(150f, 48f));
                 break;
             case "ClimbPole2": // 登杆作业
                 SetToggle(new Vector2(1f, 0f), new Vector2(-118f, 48f), new Vector2(200f, 60f));
@@ -488,6 +516,12 @@ public class SafetyQARig : MonoBehaviour
                 break;
             case "K3102": // K31-02 1#变压器低压绕组对地绝缘测试：同 K31-01 右下角悬浮位
                 profileTitle = "高压绝缘 AI 助手";
+                k3201Style = true;
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 30f), new Vector2(176f, 50f));
+                break;
+            case "K3106": // K31-06 10kV 高压开关柜送电倒闸操作：同 K31-01/K31-02 右下角悬浮位
+                profileTitle = "高压倒闸 AI 助手";
                 k3201Style = true;
                 drawerMode = true;
                 SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 30f), new Vector2(176f, 50f));
@@ -536,7 +570,7 @@ public class SafetyQARig : MonoBehaviour
     public void SetSceneProfile(string sceneName)
     {
         ApplySceneProfile(sceneName);
-        if (uiBuiltWithK3201 != k3201Style)
+        if (uiBuiltWithK3201 != k3201Style || uiBuiltWithBandage != bandageStyle)
         {
             // 风格主题变了（进出 K3201）：整块界面按新主题重建，位置/文案/字体都取当前 profile
             RebuildUI();
@@ -662,22 +696,38 @@ public class SafetyQARig : MonoBehaviour
             }
 
             AppendLine($"<color={BasisColorHex}><i>依据知识库：{Esc(basis)}</i></color>");
-            string prompt = $"参考资料：\n{reference}\n\n问题：{q}\n请只根据参考资料回答，口语化，两三句话以内。";
+            // 分层提示词：身份人设在常驻 systemPrompt 中；这里只注入动态参考资料与玩家问题
+            string prompt = $"参考资料：\n{reference}\n\n问题：{q}\n请结合参考资料用 Frank 的口吻简短回答，两三句话以内。";
 
             Append($"<color={AnswerColorHex}><b>答：</b></color>");
             var buffer = new System.Text.StringBuilder();
             bool tripped = false;
+            bool leaked = false;
             int historyBefore = chat.HistoryCount;
             string answerBase = null;   // 流式回答开始前回答区已有的内容
             string answer = await chat.Ask(prompt, token =>
             {
-                if (tripped || string.IsNullOrEmpty(token)) return;
+                if (tripped || leaked || string.IsNullOrEmpty(token)) return;
                 // LLM for Unity 3.x 的流式回调每次给的是「到目前为止的完整回答」，不是新增的几个字
                 // （2.x 旧版给的才是增量）。新文本以已有内容开头就按完整回答处理，两个版本都不会重复叠加。
                 string soFar = buffer.ToString();
                 if (token.Length >= soFar.Length && token.StartsWith(soFar, StringComparison.Ordinal)) buffer.Clear();
                 buffer.Append(token);
-                // 回答区整体替换而不是追加：追加会显示成「因为因为接触因为接触不良…」并误触发复读熔断。
+                // 出口护栏：流式过程中一旦漏出身份禁忌词，立即中断并整段替换为 Frank 风格兜底回复
+                if (LooksLikeIdentityLeak(buffer.ToString()))
+                {
+                    leaked = true;
+                    chat.Cancel();
+                    EnqueueMain(() =>
+                    {
+                        if (logText == null) return;
+                        if (answerBase == null) answerBase = logText.text;
+                        logText.text = answerBase + Esc(FrankPersonaReply);
+                        ScrollToBottom();
+                    });
+                    return;
+                }
+                // 回答区整体替换而不是追加：追加会显示成「因为因为接触接触不良…」并误触发复读熔断。
                 // 与 Append 走同一个主线程队列，保证「答：」先写入、这里再接在后面。
                 EnqueueMain(() =>
                 {
@@ -693,7 +743,19 @@ public class SafetyQARig : MonoBehaviour
                 Append($"\n<color={BasisColorHex}><i>{Esc(LoopGuardReply)}</i></color>");
             });
 
-            if (tripped) chat.TrimHistory(historyBefore);      // 丢弃被中断的异常回答,避免污染后续上下文
+            if (tripped || leaked) chat.TrimHistory(historyBefore);      // 丢弃被中断的异常回答,避免污染后续上下文
+            else if (!string.IsNullOrEmpty(answer) && LooksLikeIdentityLeak(answer))
+            {
+                // 完整回答才出现禁忌词的兜底拦截
+                chat.TrimHistory(historyBefore);
+                EnqueueMain(() =>
+                {
+                    if (logText == null) return;
+                    if (answerBase == null) answerBase = logText.text;
+                    logText.text = answerBase + Esc(FrankPersonaReply);
+                    ScrollToBottom();
+                });
+            }
             else if (string.IsNullOrEmpty(answer)) AppendLine("\n(回答失败或被中断)");
             AppendLine("");
         }
@@ -742,6 +804,16 @@ public class SafetyQARig : MonoBehaviour
         string lower = q.ToLowerInvariant();
         foreach (var m in MetaMarkers)
             if (lower.Contains(m)) return true;
+        return false;
+    }
+
+    /// <summary>出口护栏：检查模型回答是否漏出通用助手/云厂商/模型身份禁忌词。</summary>
+    internal static bool LooksLikeIdentityLeak(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return false;
+        string lower = text.ToLowerInvariant();
+        foreach (var m in IdentityLeakMarkers)
+            if (lower.Contains(m.ToLowerInvariant())) return true;
         return false;
     }
 
@@ -846,6 +918,7 @@ public class SafetyQARig : MonoBehaviour
     // K3201 关卡界面用的是 ClimbPoleFont，助手在 K3201 里也用同一套字体
     Font ThemeFont()
     {
+        if (bandageStyle) return BandageFont();
         if (!k3201Style) return UiFont;
         if (k3201Font == null)
         {
@@ -857,10 +930,30 @@ public class SafetyQARig : MonoBehaviour
         return k3201Font;
     }
 
+    // 绷带包扎关卡（VerletBandage.ResolveFont）用系统中文动态字体，助手跟着用同一套
+    Font BandageFont()
+    {
+        if (bandageFont != null) return bandageFont;
+        try
+        {
+            Font f = Font.CreateDynamicFontFromOSFont(new[]
+            {
+                "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC",
+                "Source Han Sans CN", "Droid Sans Fallback", "Arial"
+            }, 32);
+            if (f != null) { bandageFont = f; return bandageFont; }
+        }
+        catch { }
+        bandageFont = UiFont;
+        return bandageFont;
+    }
+
     int ThemeFontSize(int size)
     {
         // K3201 的画布参考分辨率是 1920×1080，本助手是 1536×864（1.25 倍），
-        // 要得到和 K3201 界面同样的字号观感，这里按 0.8 倍换算；默认主题沿用 UIScale.Text
+        // 要得到和 K3201 界面同样的字号观感，这里按 0.8 倍换算；
+        // 绷带关卡的界面字号按屏幕像素算，换算到 1536×864 参考分辨率后约等于原值，不再乘 TextFactor
+        if (bandageStyle) return Mathf.Max(1, size);
         return k3201Style ? Mathf.Max(1, Mathf.RoundToInt(size * 0.8f)) : ClimbPole.UIScale.Text(size);
     }
 

@@ -951,7 +951,8 @@ public class LevelModeController : MonoBehaviour
 
         var title = MakeText(page, "大标题", "电工实训", 58, TitleInk, TextAlignmentOptions.Left, true);
         Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(64f, -72f), new Vector2(900f, 74f));
-        var sub = MakeText(page, "副标题", "低压电工实操 · 关卡选择", 25, SubInk, TextAlignmentOptions.Left);
+        string voltageLabel = Sence6LevelSelect.SelectedVoltage == Sence6LevelSelect.VoltageKind.High ? "高压电工实操" : "低压电工实操";
+        var sub = MakeText(page, "副标题", voltageLabel + " · 关卡选择", 25, SubInk, TextAlignmentOptions.Left);
         Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(64f, -150f), new Vector2(900f, 40f));
 
         var shownLevels = new List<int>();

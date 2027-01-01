@@ -1,0 +1,22 @@
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="04 / K3102 绝缘测试" title="兆欧表摇柄改绕竖轴 Y 转动" desc="摇臂左右摆动并按透视缩短，握把始终竖直，转到轴后或轴前自动切换前后遮挡。" />
+  <Box style={{ flexDirection: 'row', gap: 28, marginTop: 22, alignItems: 'flex-start' }}>
+    <Box style={{ width: 480, gap: 14 }}>
+      <Point no="01" title="Y 轴投影公式">摇臂末端 x = 58·cosθ，纵深位移 y = 14·sinθ，摇臂长度随 cosθ 缩短。</Point>
+      <Point no="02" title="握把不旋转">握把保持竖直，只跟末端平移，并按 sinθ 轻微缩放（±6%）表现前后距离。</Point>
+      <Point no="03" title="前后遮挡">转到轴后（sinθ &lt; 0）轴座压住握把；转到轴前（sinθ ≥ 0）握把压住轴座。</Point>
+      <Point no="04" title="方向与转速">角度递减，与 Scene2 兆欧表一致；约 120 r/min 时转速达标才出读数。</Point>
+    </Box>
+    <Box style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
+      <Box style={{ width: 300, gap: 8 }}>
+        <Image src="assets/megger_idle_crop.png" style={{ width: 300, height: 346, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+        <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 400, color: '#9CB1C8' }}>0° 起始：摇臂全长水平</Text>
+      </Box>
+      <Box style={{ width: 300, gap: 8 }}>
+        <Image src="assets/megger_turn_crop.png" style={{ width: 300, height: 346, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+        <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 400, color: '#9CB1C8' }}>55° 转动中：摇臂透视缩短</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Footer n="06" />
+</Slide>

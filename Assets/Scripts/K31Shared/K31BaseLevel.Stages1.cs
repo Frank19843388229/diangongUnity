@@ -34,7 +34,7 @@ namespace K31Shared
 
         // ============================================================ 阶段 1：完善操作票
 
-        protected readonly RectTransform[] ticketBlankRects = new RectTransform[6];
+        protected readonly RectTransform[] ticketBlankRects = new RectTransform[8];
         protected RectTransform ticketGuideRt;
         protected Text ticketTipText;
 
@@ -52,15 +52,16 @@ namespace K31Shared
             Label(paper.transform, "表头2", "操 作 项 目", 86f, 70f, 900f, 38f, 18, Hex("#334A60"), TextAnchor.MiddleLeft, true);
             Label(paper.transform, "表头3", "执行", 1080f, 70f, 70f, 38f, 18, Hex("#334A60"), TextAnchor.MiddleCenter, true);
 
-            for (int i = 0; i < TicketBlanks.Length; i++) ticketBlankRects[i] = null;
+            for (int i = 0; i < StepBlanks.Length && i < ticketBlankRects.Length; i++) ticketBlankRects[i] = null;
             ticketGuideRt = null;
 
             Color rowA = Hex("#FBFDFF"), rowB = Hex("#EDF3F9"), ink = Hex("#1C2C3B");
             float rowH = 50f;
-            for (int r = 0; r < TicketRows.Length; r++)
+            int[] rowsShown = TicketRowsShown;
+            for (int r = 0; r < rowsShown.Length; r++)
             {
-                int step = TicketRows[r];
-                int blankIdx = Array.IndexOf(TicketBlanks, step);
+                int step = rowsShown[r];
+                int blankIdx = Array.IndexOf(StepBlanks, step);
                 bool isBlank = blankIdx >= 0;
                 float y = 112f + r * rowH;
                 var row = At(paper.transform, "行" + (r + 1), 6f, y, 1158f, rowH - 2f);
@@ -68,7 +69,7 @@ namespace K31Shared
                 Label(row, "序号", (r + 1).ToString(), 4f, 0f, 52f, rowH - 2f, 19, Hex("#4B6075"), TextAnchor.MiddleCenter, true);
                 if (!isBlank)
                 {
-                    Label(row, "内容", TicketStepText[step], 72f, 0f, 950f, rowH - 2f, 20, ink, TextAnchor.MiddleLeft);
+                    Label(row, "内容", StepTexts[step], 72f, 0f, 950f, rowH - 2f, 20, ink, TextAnchor.MiddleLeft);
                 }
                 else
                 {
@@ -137,15 +138,16 @@ namespace K31Shared
             // 底部按钮：填满后只点一下「签字确认并提交」就完成
             string btnLabel;
             Action btnAction;
-            if (FilledBlankCount() < TicketBlanks.Length) { btnLabel = "还差 " + (TicketBlanks.Length - FilledBlankCount()) + " 个空"; btnAction = () => Toast("点右侧备选操作直接填入", ToastKind.Warn, 2f); }
+            int blankTotal = StepBlanks.Length;
+            if (FilledBlankCount() < blankTotal) { btnLabel = "还差 " + (blankTotal - FilledBlankCount()) + " 个空"; btnAction = () => Toast("点右侧备选操作直接填入", ToastKind.Warn, 2f); }
             else { btnLabel = "签字确认并提交 →"; btnAction = SubmitTicketAll; }
-            var btn = TextButton(stageLayer, "提交按钮", "K3201/ui_next", btnLabel, 1246f, ContentY + 592f, 644f, 74f, FilledBlankCount() < TicketBlanks.Length ? Hex("#3B4E63") : Good, btnAction);
-            if (FilledBlankCount() == TicketBlanks.Length) ticketGuideRt = btn.rectTransform;
+            var btn = TextButton(stageLayer, "提交按钮", "K3201/ui_next", btnLabel, 1246f, ContentY + 592f, 644f, 74f, FilledBlankCount() < blankTotal ? Hex("#3B4E63") : Good, btnAction);
+            if (FilledBlankCount() == blankTotal) ticketGuideRt = btn.rectTransform;
 
             ticketTipText = Label(stageLayer, "提示", "", 1246f, ContentY + 674f, 644f, 44f, 19, Muted, TextAnchor.MiddleCenter);
 
             SetTask("完善操作票：点右侧备选操作直接填入（也可拖进空位）");
-            if (FilledBlankCount() < TicketBlanks.Length)
+            if (FilledBlankCount() < blankTotal)
             {
                 int b = ticketActiveBlank >= 0 ? ticketActiveBlank : FirstUnfilledBlank();
                 if (b >= 0 && ticketBlankRects[b] != null) { Vector2 gp = PageOf(ticketBlankRects[b]); GuideAt(gp.x, gp.y - 4f, 40f); }
@@ -157,7 +159,7 @@ namespace K31Shared
 
         protected int FirstUnfilledBlank()
         {
-            for (int i = 0; i < ticketFilled.Length; i++) if (ticketFilled[i] < 0) return i;
+            for (int i = 0; i < StepBlanks.Length; i++) if (ticketFilled[i] < 0) return i;
             return -1;
         }
 
@@ -217,7 +219,7 @@ namespace K31Shared
 
         protected void SubmitTicketAll()
         {
-            if (FilledBlankCount() < TicketBlanks.Length) return;
+            if (FilledBlankCount() < StepBlanks.Length) return;
             if (ticketSigned && ticketChecked) return;
             ticketSigned = true;
             ticketChecked = true;

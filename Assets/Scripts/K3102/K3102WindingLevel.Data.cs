@@ -9,8 +9,7 @@ namespace K3102
         static readonly ToolDef[] ToolCardDefs =
         {
             new ToolDef("工频信号发生器", "K3201/equip_voltmeter", 0),
-            new ToolDef("高压验电器", "K3201/tool_pen", 0),
-            new ToolDef("低压验电器", "K3201/tool_pen", 0),
+            new ToolDef("低压验电器", "K3101/tool_lv_detector", 0),
             new ToolDef("接地线", "K3201/tool_groundwire", 0),
             new ToolDef("标示牌", "K3201/sign_noclose", 0),
             new ToolDef("兆欧表", "K3201/tool_megger", 0),
@@ -25,11 +24,11 @@ namespace K3102
 
         static readonly string[] RequiredToolNameList =
         {
-            "工频信号发生器", "高压验电器", "低压验电器", "接地线", "标示牌", "兆欧表", "绝缘手套", "绝缘靴", "安全帽"
+            "工频信号发生器", "低压验电器", "接地线", "标示牌", "兆欧表", "绝缘手套", "绝缘靴", "安全帽"
         };
 
         protected override ToolDef[] ToolCards { get { return ToolCardDefs; } }
-        protected override int ToolNeedCount { get { return 9; } }
+        protected override int ToolNeedCount { get { return 8; } }
         protected override string[] RequiredToolNames { get { return RequiredToolNameList; } }
 
         // ------------------------------------------------------------ 阶段 8 绝缘测试（兆欧表交互参考 Scene2：开路 ∞ → 短路 0 → 绝缘测量；第 1 步直接点摇柄）

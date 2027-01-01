@@ -1,0 +1,241 @@
+// === DECK: 电工实训效果展示.pptx ===
+// === EXPECTED_PAGES: 9 ===
+
+// === FILE: slides/_components.slidex ===
+export const THEME = {
+  bg: '#0A1420',
+  card: '#112235',
+  line: '#22364C',
+  ink: '#F3F7FC',
+  muted: '#9CB1C8',
+  accent: '#FFB020',
+  accentSoft: '#FFD166',
+  blue: '#5BA8FF',
+  green: '#3FCF8E',
+  red: '#E05A5A',
+};
+
+const CN = 'Microsoft YaHei';
+
+export const Footer = ({ n }) => (
+  <Box style={{ position: 'absolute', left: 60, right: 60, top: 672, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 14, fontWeight: 400, color: THEME.muted }}>电工实训仿真 · 效果展示</Text>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 14, fontWeight: 400, color: THEME.muted }}>2026-12-31 · {n} / 08</Text>
+  </Box>
+);
+
+export const Header = ({ no, title, desc }) => (
+  <Box style={{ gap: 8 }}>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 14, fontWeight: 700, color: THEME.accent }}>{no}</Text>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 34, fontWeight: 700, color: THEME.ink, lineHeight: 1.22 }}>{title}</Text>
+    {desc ? (
+      <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 18, fontWeight: 400, color: THEME.muted, lineHeight: 1.5 }}>{desc}</Text>
+    ) : null}
+  </Box>
+);
+
+export const Point = ({ no, title, children }) => (
+  <Box style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 14, fontWeight: 700, color: THEME.accent, lineHeight: 1.75, width: 24 }}>{no}</Text>
+    <Box style={{ flex: 1, minWidth: 0, gap: 3 }}>
+      {title ? (
+        <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 18, fontWeight: 700, color: THEME.ink, lineHeight: 1.35 }}>{title}</Text>
+      ) : null}
+      <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 17, fontWeight: 400, color: THEME.muted, lineHeight: 1.55 }}>{children}</Text>
+    </Box>
+  </Box>
+);
+
+export const Note = ({ children }) => (
+  <Box style={{ padding: 16, background: THEME.card, border: '1px solid #22364C', borderRadius: 10 }}>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 15, fontWeight: 400, color: THEME.ink, lineHeight: 1.5 }}>{children}</Text>
+  </Box>
+);
+
+export const Stat = ({ value, label }) => (
+  <Box style={{ padding: 16, background: THEME.card, border: '1px solid #22364C', borderRadius: 10, gap: 4 }}>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 26, fontWeight: 700, color: THEME.accent, lineHeight: 1.2 }}>{value}</Text>
+    <Text style={{ fontFamily: CN, eaFontFamily: CN, fontSize: 14, fontWeight: 400, color: THEME.muted, lineHeight: 1.4 }}>{label}</Text>
+  </Box>
+);
+
+// === FILE: slides/01.slide ===
+const TAGS = ['AI 预热', '手绘开关', '绕 Y 摇柄', '碎纸屑'];
+
+<Slide visual={false} style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box bleed style={{ position: 'absolute', top: -180, right: -120, width: 560, height: 560, borderRadius: 280, background: 'radial-gradient(circle, rgba(255,176,32,0.16) 0%, rgba(255,176,32,0) 70%)' }} />
+  <Box bleed style={{ position: 'absolute', bottom: -220, left: -160, width: 600, height: 600, borderRadius: 300, background: 'radial-gradient(circle, rgba(91,168,255,0.14) 0%, rgba(91,168,255,0) 70%)' }} />
+
+  <Box style={{ position: 'absolute', left: 72, top: 84, width: 470, gap: 22 }}>
+    <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 15, fontWeight: 700, color: '#FFB020' }}>电工实训仿真实训系统 · 2026-12-31</Text>
+    <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 68, fontWeight: 700, color: '#F3F7FC', lineHeight: 1.2 }}>效果展示<br />与细节优化</Text>
+    <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 20, fontWeight: 400, color: '#9CB1C8', lineHeight: 1.6 }}>从启动预热、选关抽屉，到 K31 模拟屏、兆欧表摇柄与完成碎纸屑的 5 项体验更新。</Text>
+    <Box style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
+      {TAGS.map((t) => (
+        <Box key={t} style={{ padding: '6px 12px', borderRadius: 6, border: '1px solid #22364C', background: 'rgba(17,34,53,0.85)' }}>
+          <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 400, color: '#F3F7FC' }}>{t}</Text>
+        </Box>
+      ))}
+    </Box>
+  </Box>
+
+  <Text style={{ position: 'absolute', left: 72, top: 648, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 400, color: '#9CB1C8' }}>Unity 6 · commit 4997f69</Text>
+
+  <Image src="assets/sim_open.png" style={{ position: 'absolute', left: 560, top: 110, width: 720, height: 405, objectFit: 'contain', borderRadius: 14, border: '1px solid #2A4058' }} />
+  <Image src="assets/confetti.png" style={{ position: 'absolute', left: 660, top: 468, width: 320, height: 180, objectFit: 'contain', borderRadius: 12, border: '2px solid #0A1420' }} />
+</Slide>
+
+// === FILE: slides/02.slide ===
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="01 / 启动加载" title="启动先预热本地模型，再进入选关" desc="设备配置够用时，启动页先加载模型并发一条「你好」预热消息，等完整输出后才离开加载页。" />
+  <Box style={{ flexDirection: 'row', gap: 32, marginTop: 26, alignItems: 'flex-start' }}>
+    <Box style={{ width: 424, gap: 18 }}>
+      <Point no="01" title="先做硬件筛查">内存、CPU 核心与 64 位环境满足要求后，才开始加载本地模型。</Point>
+      <Point no="02" title="发送预热消息">发送「你好」，限 24 token 且不写入对话历史，确认推理链路可用。</Point>
+      <Point no="03" title="输出完成才放行">模型把回复完整输出后才标记「已就绪」，随后淡出进入选关。</Point>
+      <Point no="04" title="不够用就降级">手机配置不支持或预热失败，跳过模型加载，切换本地知识库模式。</Point>
+      <Note>进入关卡后 AI 助手复用同一个常驻模型实例，不会重复加载 400MB 的 GGUF。</Note>
+    </Box>
+    <Image src="assets/ai_loading.png" style={{ width: 704, height: 396, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+  </Box>
+  <Footer n="02" />
+</Slide>
+
+// === FILE: slides/03.slide ===
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="02 / 选关界面" title="素材说明收进右下角抽屉" desc="默认只留一行低对比度小字，点击后从右侧滑出说明卡片，不再直接铺在选关页上。" />
+  <Box style={{ flexDirection: 'row', gap: 32, marginTop: 26, alignItems: 'flex-start' }}>
+    <Image src="assets/material_drawer.png" style={{ width: 704, height: 396, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+    <Box style={{ width: 424, gap: 18 }}>
+      <Point no="01" title="收起态">右下角 10px 淡字「素材说明」，不抢选关卡片的视觉。</Point>
+      <Point no="02" title="展开态">点击后从右侧滑出 440×126 抽屉：素材仅供教学、侵权联系删除，以及 QQ 号。</Point>
+      <Point no="03" title="一键复制">点击正文把 QQ 3067625388 写入剪贴板，2 秒后提示自动还原。</Point>
+      <Note>抽屉随页面重建一起销毁，切换作业类别或关卡列表时不会残留。</Note>
+    </Box>
+  </Box>
+  <Footer n="03" />
+</Slide>
+
+// === FILE: slides/04.slide ===
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="03 / K31 模拟倒闸" title="模拟屏：手绘刀闸与手车摇杆" desc="K3101 / K3102 共用的模拟屏，把原来的彩色方块按钮换成可操作的电气图示。" />
+  <Box style={{ flexDirection: 'row', gap: 32, marginTop: 24, alignItems: 'flex-start' }}>
+    <Box style={{ width: 344, gap: 16 }}>
+      <Point no="01" title="刀闸开关">上固定触头 + 下铰链；合闸红色竖直接通，分闸绿色斜开留出断口，左侧带合 / 分状态灯。</Point>
+      <Point no="02" title="手车摇杆">弧形刻度 + 底座 + 可摆动手柄；工作位在右、试验位在左，当前挡位高亮。</Point>
+      <Point no="03" title="原交互不变">热区与控件命名保持不变，8 步模拟倒闸流程和自动回归脚本照常运行。</Point>
+      <Note>画面状态：QF410 / QF411 / QF401 全部合闸，401 手车摇杆停在工作位。</Note>
+    </Box>
+    <Image src="assets/sim_closed.png" style={{ width: 784, height: 441, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+  </Box>
+  <Footer n="04" />
+</Slide>
+
+// === FILE: slides/05.slide ===
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="03 / 旋转动画" title="刀闸摆开，摇杆甩向试验位" desc="点击操作后角度逐帧插值；刷新页面重建时保留当前角度，从中间状态继续摆到目标。" />
+  <Box style={{ flexDirection: 'row', gap: 32, marginTop: 24, alignItems: 'flex-start' }}>
+    <Image src="assets/sim_open.png" style={{ width: 784, height: 441, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+    <Box style={{ width: 344, gap: 14 }}>
+      <Stat value="0° → -35°" label="刀闸 · 160°/s · 约 0.22s · 红色变绿色" />
+      <Stat value="-42° → +42°" label="手车摇杆 · 240°/s · 约 0.35s · 蓝色变绿色" />
+      <Point no="01" title="跨重建保留">角度记录在关卡状态里，RefreshStage 重建后仍从当前角度继续。</Point>
+      <Point no="02" title="入场直接归位">首次进入或重玩到模拟屏时角度直接到位，不播进入动画。</Point>
+      <Note>画面中 410 / 411 / 401 已分闸，401 手车摇至试验位。</Note>
+    </Box>
+  </Box>
+  <Footer n="05" />
+</Slide>
+
+// === FILE: slides/06.slide ===
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="04 / K3102 绝缘测试" title="兆欧表摇柄改绕竖轴 Y 转动" desc="摇臂左右摆动并按透视缩短，握把始终竖直，转到轴后或轴前自动切换前后遮挡。" />
+  <Box style={{ flexDirection: 'row', gap: 28, marginTop: 22, alignItems: 'flex-start' }}>
+    <Box style={{ width: 480, gap: 14 }}>
+      <Point no="01" title="Y 轴投影公式">摇臂末端 x = 58·cosθ，纵深位移 y = 14·sinθ，摇臂长度随 cosθ 缩短。</Point>
+      <Point no="02" title="握把不旋转">握把保持竖直，只跟末端平移，并按 sinθ 轻微缩放（±6%）表现前后距离。</Point>
+      <Point no="03" title="前后遮挡">转到轴后（sinθ &lt; 0）轴座压住握把；转到轴前（sinθ ≥ 0）握把压住轴座。</Point>
+      <Point no="04" title="方向与转速">角度递减，与 Scene2 兆欧表一致；约 120 r/min 时转速达标才出读数。</Point>
+    </Box>
+    <Box style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
+      <Box style={{ width: 300, gap: 8 }}>
+        <Image src="assets/megger_idle_crop.png" style={{ width: 300, height: 346, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+        <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 400, color: '#9CB1C8' }}>0° 起始：摇臂全长水平</Text>
+      </Box>
+      <Box style={{ width: 300, gap: 8 }}>
+        <Image src="assets/megger_turn_crop.png" style={{ width: 300, height: 346, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+        <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 400, color: '#9CB1C8' }}>55° 转动中：摇臂透视缩短</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Footer n="06" />
+</Slide>
+
+// === FILE: slides/07.slide ===
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="05 / 现场倒闸细节" title="迷你标示牌不再溢出牌面" desc="原 46×32 小牌字号下限 13，一行四字放不下，「禁止合闸 / 有人工作」红字溢出到牌外。" />
+  <Box style={{ flexDirection: 'row', gap: 28, marginTop: 24, alignItems: 'flex-start' }}>
+    <Box style={{ width: 360, gap: 14 }}>
+      <Point no="01" title="字号自适应">按牌高取 8–26px 并截断溢出，不再把四字 / 行撑成四行。</Point>
+      <Point no="02" title="小牌放大">迷你牌改为 56×40，两行四字完整可读，仍挂在设备右上角。</Point>
+      <Point no="03" title="双牌不挤">401 开关同时挂两块牌时按 60px 间距排列，互不重叠。</Point>
+      <Note>同时兼容 411 / 401 等设备的小牌显示。</Note>
+    </Box>
+    <Box style={{ width: 340, gap: 8 }}>
+      <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 700, color: '#E05A5A' }}>修正前 · 文字溢出牌外</Text>
+      <Image src="assets/sign_before.png" style={{ width: 340, height: 186, objectFit: 'contain', borderRadius: 10, border: '1px solid #22364C' }} />
+    </Box>
+    <Box style={{ width: 300, gap: 8 }}>
+      <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 700, color: '#3FCF8E' }}>修正后 · 两行完整可读</Text>
+      <Image src="assets/sign211_top.png" style={{ width: 300, height: 225, objectFit: 'contain', borderRadius: 10, border: '1px solid #22364C' }} />
+    </Box>
+  </Box>
+  <Footer n="07" />
+</Slide>
+
+// === FILE: slides/08.slide ===
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="06 / 完成反馈" title="完成时撒下彩色碎纸屑" desc="把原本的星星图标换成纸片与彩带，并放到独立图层，阶段页面重建时也不会被清掉。" />
+  <Box style={{ flexDirection: 'row', gap: 32, marginTop: 26, alignItems: 'flex-start' }}>
+    <Image src="assets/confetti.png" style={{ width: 704, height: 396, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+    <Box style={{ width: 424, gap: 16 }}>
+      <Point no="01" title="数量分级">最终完成撒 90 片，普通阶段完成撒 44 片，彩色方纸片与细长彩带混排。</Point>
+      <Point no="02" title="飘落动作">每片独立重力下坠、左右摇摆、旋转，并用 scaleX 翻面模拟纸片打转。</Point>
+      <Point no="03" title="独立图层">彩纸放在单独一层，不随阶段页面重建清空；重播或重玩时自动清理。</Point>
+      <Point no="04" title="不挡操作">约 4 秒落完并淡出，不阻塞下一步操作。</Point>
+    </Box>
+  </Box>
+  <Footer n="08" />
+</Slide>
+
+// === FILE: slides/09.slide ===
+const ITEMS = [
+  { no: '01', name: '启动预热', desc: '模型加载并发送「你好」，输出完成才进入选关' },
+  { no: '02', name: '选关抽屉', desc: '「素材说明」收进右下角，点击滑出并可复制 QQ' },
+  { no: '03', name: '模拟屏', desc: '手绘刀闸与手车摇杆，带开合与摆动旋转动画' },
+  { no: '04', name: '兆欧表', desc: '摇柄绕竖轴 Y 转动，握把竖直与前后遮挡' },
+  { no: '05', name: '细节与庆祝', desc: '迷你标示牌字号自适应，完成撒彩色碎纸屑' },
+];
+
+<Slide visual={false} style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Box bleed style={{ position: 'absolute', right: -180, bottom: -240, width: 640, height: 640, borderRadius: 320, background: 'radial-gradient(circle, rgba(255,176,32,0.14) 0%, rgba(255,176,32,0) 70%)' }} />
+  <Box style={{ flexDirection: 'row', gap: 56, alignItems: 'center', height: 600 }}>
+    <Box style={{ flex: 1, minWidth: 0, gap: 22 }}>
+      <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 700, color: '#FFB020' }}>2026-12-31 · commit 4997f69</Text>
+      <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 54, fontWeight: 700, color: '#F3F7FC', lineHeight: 1.2 }}>五项体验更新<br />一条完整动线</Text>
+      <Box style={{ gap: 12, marginTop: 6 }}>
+        {ITEMS.map((it) => (
+          <Box key={it.no} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+            <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 14, fontWeight: 700, color: '#FFB020', width: 24, lineHeight: 1.6 }}>{it.no}</Text>
+            <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 20, fontWeight: 700, color: '#F3F7FC', width: 112, lineHeight: 1.35 }}>{it.name}</Text>
+            <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 17, fontWeight: 400, color: '#9CB1C8', flex: 1, lineHeight: 1.45 }}>{it.desc}</Text>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+    <Box style={{ width: 240, alignItems: 'flex-end', gap: 4 }}>
+      <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 200, fontWeight: 700, color: '#FFB020', lineHeight: 1 }}>05</Text>
+      <Text style={{ fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', fontSize: 20, fontWeight: 400, color: '#9CB1C8' }}>项体验更新</Text>
+    </Box>
+  </Box>
+</Slide>

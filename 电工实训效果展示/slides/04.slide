@@ -1,0 +1,13 @@
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="03 / K31 模拟倒闸" title="模拟屏：手绘刀闸与手车摇杆" desc="K3101 / K3102 共用的模拟屏，把原来的彩色方块按钮换成可操作的电气图示。" />
+  <Box style={{ flexDirection: 'row', gap: 32, marginTop: 24, alignItems: 'flex-start' }}>
+    <Box style={{ width: 344, gap: 16 }}>
+      <Point no="01" title="刀闸开关">上固定触头 + 下铰链；合闸红色竖直接通，分闸绿色斜开留出断口，左侧带合 / 分状态灯。</Point>
+      <Point no="02" title="手车摇杆">弧形刻度 + 底座 + 可摆动手柄；工作位在右、试验位在左，当前挡位高亮。</Point>
+      <Point no="03" title="原交互不变">热区与控件命名保持不变，8 步模拟倒闸流程和自动回归脚本照常运行。</Point>
+      <Note>画面状态：QF410 / QF411 / QF401 全部合闸，401 手车摇杆停在工作位。</Note>
+    </Box>
+    <Image src="assets/sim_closed.png" style={{ width: 784, height: 441, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+  </Box>
+  <Footer n="04" />
+</Slide>

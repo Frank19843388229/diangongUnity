@@ -1,0 +1,13 @@
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="02 / 选关界面" title="素材说明收进右下角抽屉" desc="默认只留一行低对比度小字，点击后从右侧滑出说明卡片，不再直接铺在选关页上。" />
+  <Box style={{ flexDirection: 'row', gap: 32, marginTop: 26, alignItems: 'flex-start' }}>
+    <Image src="assets/material_drawer.png" style={{ width: 704, height: 396, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+    <Box style={{ width: 424, gap: 18 }}>
+      <Point no="01" title="收起态">右下角 10px 淡字「素材说明」，不抢选关卡片的视觉。</Point>
+      <Point no="02" title="展开态">点击后从右侧滑出 440×126 抽屉：素材仅供教学、侵权联系删除，以及 QQ 号。</Point>
+      <Point no="03" title="一键复制">点击正文把 QQ 3067625388 写入剪贴板，2 秒后提示自动还原。</Point>
+      <Note>抽屉随页面重建一起销毁，切换作业类别或关卡列表时不会残留。</Note>
+    </Box>
+  </Box>
+  <Footer n="03" />
+</Slide>

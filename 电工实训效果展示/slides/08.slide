@@ -1,0 +1,13 @@
+<Slide style={{ width: 1280, height: 720, background: '#0A1420', padding: 60, fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei' }}>
+  <Header no="06 / 完成反馈" title="完成时撒下彩色碎纸屑" desc="把原本的星星图标换成纸片与彩带，并放到独立图层，阶段页面重建时也不会被清掉。" />
+  <Box style={{ flexDirection: 'row', gap: 32, marginTop: 26, alignItems: 'flex-start' }}>
+    <Image src="assets/confetti.png" style={{ width: 704, height: 396, objectFit: 'contain', borderRadius: 12, border: '1px solid #22364C' }} />
+    <Box style={{ width: 424, gap: 16 }}>
+      <Point no="01" title="数量分级">最终完成撒 90 片，普通阶段完成撒 44 片，彩色方纸片与细长彩带混排。</Point>
+      <Point no="02" title="飘落动作">每片独立重力下坠、左右摇摆、旋转，并用 scaleX 翻面模拟纸片打转。</Point>
+      <Point no="03" title="独立图层">彩纸放在单独一层，不随阶段页面重建清空；重播或重玩时自动清理。</Point>
+      <Point no="04" title="不挡操作">约 4 秒落完并淡出，不阻塞下一步操作。</Point>
+    </Box>
+  </Box>
+  <Footer n="08" />
+</Slide>

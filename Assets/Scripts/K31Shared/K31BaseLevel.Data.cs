@@ -93,6 +93,18 @@ namespace K31Shared
             "合上 201 进线开关。", "拉开 410 接地刀闸。", "在 401 进线开关操作把手上悬挂“在此工作”标示牌。"
         };
 
+        // ------------------------------------------------------------ 可被子类覆盖的操作票数据（默认 K31-01/K31-02 停电 25 步）
+
+        protected virtual string[] StepTexts { get { return TicketStepText; } }
+        protected virtual string[] StepTargets { get { return TicketTarget; } }
+        protected virtual int[] StepSignNeeded { get { return TicketSignNeeded; } }
+        protected virtual string[] StepDoneHints { get { return TicketDoneHint; } }
+        protected virtual int[] StepBlanks { get { return TicketBlanks; } }
+        protected virtual string[] StepPoolCorrect { get { return TicketPoolCorrect; } }
+        protected virtual string[] StepPoolWrong { get { return TicketPoolWrong; } }
+        protected virtual int[] TicketRowsShown { get { return TicketRows; } }
+        protected virtual string[] RuleStepTexts { get { return RuleStepText; } }
+
         // ------------------------------------------------------------ 工器具与防护用品（视频清单）
 
         protected struct ToolDef
@@ -111,7 +123,10 @@ namespace K31Shared
         protected bool transVerified, transGrounded;
         protected bool cableDoorOpen, lampFaultFound, lampReplaced, lampOn;
 
-        protected void ResetBoardState()
+        /// <summary>第 5 阶段（安全措施）是否给第 7 阶段现场保留围栏/标示牌（停电类关卡为 true）。</summary>
+        protected virtual bool MeasureSetsFence { get { return true; } }
+
+        protected virtual void ResetBoardState()
         {
             cap410Closed = true;
             out411Closed = true;
@@ -189,9 +204,9 @@ namespace K31Shared
 
         // 阶段 5 安全措施
         protected bool measureFencePlaced, measureSignPlaced;
-        protected readonly bool[] measureToolsPlaced = new bool[5];
-        protected static readonly string[] MeasureToolNames = { "工频信号发生器", "高压验电器", "低压验电器", "接地线", "标示牌" };
-        protected static readonly string[] MeasureToolSprites = { "K3201/equip_voltmeter", "K3201/tool_pen", "K3201/tool_pen", "K3201/tool_groundwire", "K3201/sign_noclose" };
+        protected readonly bool[] measureToolsPlaced = new bool[4];
+        protected static readonly string[] MeasureToolNames = { "工频信号发生器", "低压验电器", "接地线", "标示牌" };
+        protected static readonly string[] MeasureToolSprites = { "K3201/equip_voltmeter", "K3101/tool_lv_detector", "K3201/tool_groundwire", "K3201/sign_noclose" };
         protected float measureHintTimer;
 
         // 阶段 6 模拟屏
@@ -206,11 +221,13 @@ namespace K31Shared
 
         // 阶段 9 整理场地
         protected readonly bool[] finishPacked = new bool[4];
-        protected static readonly string[] FinishItems = { "工频信号发生器", "高压验电器 / 低压验电器", "接地线", "标示牌" };
-        protected static readonly string[] FinishSprites = { "K3201/equip_voltmeter", "K3201/tool_pen", "K3201/tool_groundwire", "K3201/sign_noclose" };
+        protected static readonly string[] FinishItems = { "工频信号发生器", "低压验电器", "接地线", "标示牌" };
+        protected static readonly string[] FinishSprites = { "K3201/equip_voltmeter", "K3101/tool_lv_detector", "K3201/tool_groundwire", "K3201/sign_noclose" };
         protected int finishPackedCount;
 
         // ------------------------------------------------------------ 进入阶段时的状态初始化
+
+        protected virtual void OnStageEntered(K31Stage s) { }
 
         protected void EnterStageData(K31Stage s)
         {
@@ -244,8 +261,7 @@ namespace K31Shared
                     measureHintTimer = 0f;
                     break;
                 case K31Stage.Simulate:
-                    simStep = 0;
-                    simCapOff = simOut411Off = simIn401Off = simIn401Test = false;
+                    ResetSimState();
                     break;
                 case K31Stage.Operate:
                     opStep = 0;
@@ -253,12 +269,15 @@ namespace K31Shared
                     opAdvancing = false;
                     opBubble = "请监护人唱票，操作人复诵";
                     ResetBoardState();
-                    // 第 5 步安全措施里的围栏与标示牌保留到现场（未做也能在第 20 步补装）
-                    fenceSet = measureFencePlaced;
-                    signFenceHung = measureSignPlaced;
+                    if (MeasureSetsFence)
+                    {
+                        // 第 5 步安全措施里的围栏与标示牌保留到现场（未做也能在第 20 步补装）
+                        fenceSet = measureFencePlaced;
+                        signFenceHung = measureSignPlaced;
+                    }
                     break;
                 case K31Stage.Fault:
-                    EnterStage8();
+                    if (HasStage8) EnterStage8();
                     break;
                 case K31Stage.Finish:
                     Array.Clear(finishPacked, 0, finishPacked.Length);
@@ -266,12 +285,13 @@ namespace K31Shared
                     finishResultShown = false;
                     break;
             }
+            OnStageEntered(s);
         }
 
         protected void BuildTicketPool()
         {
             ticketPoolOrder.Clear();
-            int total = TicketPoolCorrect.Length + TicketPoolWrong.Length;
+            int total = StepPoolCorrect.Length + StepPoolWrong.Length;
             for (int i = 0; i < total; i++) ticketPoolOrder.Add(i);
             // 每次进入/重玩随机打乱备选操作顺序
             for (int i = ticketPoolOrder.Count - 1; i > 0; i--)
@@ -285,21 +305,21 @@ namespace K31Shared
 
         protected string TicketPoolText(int id)
         {
-            if (id < TicketPoolCorrect.Length) return TicketPoolCorrect[id];
-            return TicketPoolWrong[id - TicketPoolCorrect.Length];
+            if (id < StepPoolCorrect.Length) return StepPoolCorrect[id];
+            return StepPoolWrong[id - StepPoolCorrect.Length];
         }
 
         protected bool TicketPoolIsCorrect(int id)
         {
-            return id >= 0 && id < TicketPoolCorrect.Length;
+            return id >= 0 && id < StepPoolCorrect.Length;
         }
 
-        /// <summary>空位对应的正确备选项 id（与 TicketBlanks 顺序一致）。</summary>
-        protected static int BlankCorrectId(int blank)
+        /// <summary>空位对应的正确备选项 id（与 StepBlanks 顺序一致）。</summary>
+        protected int BlankCorrectId(int blank)
         {
-            int step = TicketBlanks[blank];
-            for (int i = 0; i < TicketBlanks.Length; i++)
-                if (TicketBlanks[i] == step) return i;
+            int step = StepBlanks[blank];
+            for (int i = 0; i < StepBlanks.Length; i++)
+                if (StepBlanks[i] == step) return i;
             return -1;
         }
 
@@ -308,7 +328,7 @@ namespace K31Shared
             switch (stage)
             {
                 case K31Stage.Ticket:
-                    return " blanks=" + FilledBlankCount() + "/6 signed=" + ticketSigned;
+                    return " blanks=" + FilledBlankCount() + "/" + StepBlanks.Length + " signed=" + ticketSigned;
                 case K31Stage.Tools:
                     return " picked=" + toolPickedCount;
                 case K31Stage.Ppe:

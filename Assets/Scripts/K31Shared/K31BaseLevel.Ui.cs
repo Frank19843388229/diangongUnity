@@ -492,13 +492,13 @@ namespace K31Shared
             stripe.type = Image.Type.Tiled;
 
             Label(chromeLayer, "标题", LevelTitle, 24f, 10f, 470f, 46f, TitleFontSize, Ink, TextAnchor.MiddleLeft, true);
-            Label(chromeLayer, "副标题", "高压实操 · 10/0.4kV 变配电室", 26f, 58f, 470f, 26f, 15, Muted);
+            Label(chromeLayer, "副标题", HeaderSubtitle, 26f, 58f, 470f, 26f, 15, Muted);
 
             chipBg.Clear();
             chipIcon.Clear();
             chipCheck.Clear();
             const float chipX0 = 496f, chipW = 136f, chipGap = 4f;
-            for (int i = 0; i < (int)K31Stage.Count; i++)
+            for (int i = 0; i < StageChipCount; i++)
             {
                 float x = chipX0 + i * (chipW + chipGap);
                 var bg = ImageOf(At(chromeLayer, "阶段" + (i + 1), x, 18f, chipW, 64f), spBtn, PanelHi);
@@ -529,10 +529,11 @@ namespace K31Shared
 
         protected void RefreshChrome()
         {
+            int curChip = ChipIndexOf(stage);
             for (int i = 0; i < chipBg.Count; i++)
             {
-                bool done = i < (int)stage;
-                bool cur = i == (int)stage;
+                bool done = i < curChip;
+                bool cur = i == curChip;
                 chipBg[i].color = cur ? Accent : done ? Hex("#1E5A3C") : PanelHi;
                 chipIcon[i].color = cur ? Color.white : done ? Good : new Color(1f, 1f, 1f, 0.42f);
                 chipCheck[i].gameObject.SetActive(done);
@@ -546,8 +547,9 @@ namespace K31Shared
         {
             if (bannerTitle == null) return;
             bannerRt.gameObject.SetActive(true);
-            bannerTitle.text = "第 " + ((int)stage + 1) + " 步 · " + StageShortNames[(int)stage];
-            bannerNum.text = ((int)stage + 1).ToString();
+            int chip = ChipIndexOf(stage);
+            bannerTitle.text = "第 " + (chip + 1) + " 步 · " + StageShortNames[chip];
+            bannerNum.text = (chip + 1).ToString();
             bannerTask.text = taskText ?? "";
         }
 

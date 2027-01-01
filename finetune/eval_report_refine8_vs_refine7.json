@@ -1,0 +1,519 @@
+{
+  "refine7": {
+    "hazard_exact": 10,
+    "hazard_total": 14,
+    "hazard_parsed": 14,
+    "evidence_sub_rate": 0.97,
+    "evidence_rule_rate": 0.909,
+    "qa_recall_avg": 0.995,
+    "hazard_examples": [
+      {
+        "expected": [],
+        "got": [],
+        "parsed": true,
+        "ok": true,
+        "reply": "0",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [],
+        "got": [],
+        "parsed": true,
+        "ok": true,
+        "reply": "0",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "got": [
+          2,
+          4,
+          5,
+          6
+        ],
+        "parsed": true,
+        "ok": false,
+        "reply": "2|工人没戴安全帽\n4|停送电先后顺序反了\n5|作业人员未穿绝缘靴\n6|未摆放警戒带",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          1,
+          2,
+          3,
+          5
+        ],
+        "got": [
+          1,
+          2,
+          4,
+          5
+        ],
+        "parsed": true,
+        "ok": false,
+        "reply": "1|接地开关合闸时操作手车\n2|未戴安全帽\n4|倒闸操作没有监护人\n5|没戴绝缘手套",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 0.75
+      },
+      {
+        "expected": [],
+        "got": [],
+        "parsed": true,
+        "ok": true,
+        "reply": "0",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "got": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "2|作业人员未正确穿工作服、戴安全帽\n3|操作无监护人员\n4|停电送电顺序错误\n6|未正确搭设围栏",
+        "evidence_sub_rate": 0.75,
+        "evidence_rule_rate": 0.75
+      },
+      {
+        "expected": [],
+        "got": [],
+        "parsed": true,
+        "ok": true,
+        "reply": "0",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          2,
+          3,
+          5,
+          11
+        ],
+        "got": [
+          2,
+          3,
+          5,
+          11
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "2|没有安装漏电保护器\n3|切割机电缆绝缘层开裂\n5|工人没戴安全帽\n11|配电箱内东西杂乱",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          3
+        ],
+        "got": [
+          4
+        ],
+        "parsed": true,
+        "ok": false,
+        "reply": "4|电动工具导线老化露铜",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 0.0
+      },
+      {
+        "expected": [
+          1,
+          3
+        ],
+        "got": [
+          1
+        ],
+        "parsed": true,
+        "ok": false,
+        "reply": "1|带接地刀闸合闸操作手车",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          6
+        ],
+        "got": [
+          6
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "6|作业区域缺少安全围栏",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          3,
+          4,
+          11
+        ],
+        "got": [
+          3,
+          4,
+          11
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "4|接线板用普通电线，未使用橡皮护套线\n3|手电钻电源线破皮\n11|配电箱内有杂物",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          1,
+          2,
+          3,
+          6,
+          7,
+          8,
+          9
+        ],
+        "got": [
+          1,
+          2,
+          3,
+          6,
+          7,
+          8,
+          9
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "1|使用二类电动工具站在金属平台上作业\n2|没装漏保\n3|切割机电缆绝缘层开裂\n6|登杆作业人员未按规范携带器材\n7|电杆作业区未设护栏\n8|电箱接地断开\n9|电缆未从箱底出线孔走线",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "got": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "2|操作人员未穿工作服、未戴安全帽\n3|一人操作，无监护人员\n4|停电顺序错误\n6|没有围栏",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      }
+    ],
+    "qa_examples": [
+      {
+        "recall": 1.0,
+        "reply": "松开启动按钮电机还继续转，是因为接触器KM的辅助常开触点13NO、14NO闭合了。这对接点和启动按钮SB1常开13、14并联：按下SB1接触器吸合，13NO、14NO跟着闭合；松开按钮后电流经13NO、14NO继续给线圈供电，电机连续运行，这叫自锁。本电路没有点动，是连续运转。"
+      },
+      {
+        "recall": 1.0,
+        "reply": "右上角「参考图」卡片点击图片可放大查看，方便对照正确接线。手机横屏时：左边缘滑出说明/步骤，右边缘滑出参考图，上边缘滑出进度抽屉，下边缘滑出接线工具条；点边缘把手也能打开。左下角「返回选关」随时可返回选关大厅。"
+      },
+      {
+        "recall": 1.0,
+        "reply": "每条隐患要写清“对象+违规状态”，例如“移动电动工具导线绝缘破损、铜线露出”“箱体接地松脱”“灯杆作业区域未设置封闭护栏”，一条一行。只写部件名称（如“电动工具”）可能不算命中；不要写“不知道/不确定/有没有/是否”这类不确定的话，会被当作没发现；不要把合规状态写成隐患（例如“箱内整洁、没有杂物”不算第 11 条）。判分结果里没命中的就是漏项，照着补写后再点「开始判分」"
+      },
+      {
+        "recall": 1.0,
+        "reply": "安全绳要正确缠绕电杆并扣紧,做到高挂低用:挂点必须高于腰部,挂在横担等牢固支撑点上。悬挂完毕后确认卡扣锁死,方可继续作业。"
+      },
+      {
+        "recall": 1.0,
+        "reply": "作业前要用红白伸缩围栏围住电杆作业区,悬挂'禁止合闸,有人工作'警示牌,并确认监护人到位。作业区准备完毕后才能解锁前往作业区。"
+      },
+      {
+        "recall": 1.0,
+        "reply": "插座验电检查:手握验电笔,用笔尖依次插入插座面板上的每个插孔进行检查,插孔全部检查完才算完成。操作前要确认手部干燥、验电笔完好。"
+      },
+      {
+        "recall": 1.0,
+        "reply": "交流电压测量:旋钮选交流电压V~档,红黑表笔分别接交流电路两端,本项目读数应为220.0V。读数稳定后记录,测量时注意保持表笔接触可靠。"
+      },
+      {
+        "recall": 0.962,
+        "reply": "接触器吸合但电机不转，说明控制回路基本通了，问题在主回路：检查FR出线T1、T2、T3到电机接线排U、V、W以及电机接线排下端到电机U、V、W是否三根都接好、颜色是否对应，缺一相电机会嗡嗡响不转；检查KM1/KM2输出换相并接线和FR进线是否三相都通；检查QF、FU1三相熔体是否完好。电机接线排同一列上下两端是连通的"
+      }
+    ]
+  },
+  "refine8": {
+    "hazard_exact": 11,
+    "hazard_total": 14,
+    "hazard_parsed": 14,
+    "evidence_sub_rate": 0.971,
+    "evidence_rule_rate": 0.912,
+    "qa_recall_avg": 0.995,
+    "hazard_examples": [
+      {
+        "expected": [],
+        "got": [],
+        "parsed": true,
+        "ok": true,
+        "reply": "0",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [],
+        "got": [],
+        "parsed": true,
+        "ok": true,
+        "reply": "0",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "got": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "2|工人没戴安全帽\n3|未安排监护人进行倒闸操作\n4|停送电先后顺序反了\n5|作业人员未穿绝缘靴\n6|未摆放警戒带",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          1,
+          2,
+          3,
+          5
+        ],
+        "got": [
+          1,
+          2,
+          4,
+          5
+        ],
+        "parsed": true,
+        "ok": false,
+        "reply": "1|接地开关合闸时操作手车\n2|未戴安全帽\n4|倒闸操作没有监护人\n5|没戴绝缘手套",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 0.75
+      },
+      {
+        "expected": [],
+        "got": [],
+        "parsed": true,
+        "ok": true,
+        "reply": "0",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "got": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "2|作业人员未正确穿工作服、戴安全帽\n3|操作无监护人员\n4|停电送电顺序错误\n6|未正确搭设围栏",
+        "evidence_sub_rate": 0.75,
+        "evidence_rule_rate": 0.75
+      },
+      {
+        "expected": [],
+        "got": [],
+        "parsed": true,
+        "ok": true,
+        "reply": "0",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          2,
+          3,
+          5,
+          11
+        ],
+        "got": [
+          2,
+          3,
+          5,
+          11
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "2|没有安装漏电保护器\n3|切割机电缆绝缘层开裂\n5|工人没戴安全帽\n11|配电箱内东西杂乱",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          3
+        ],
+        "got": [
+          4
+        ],
+        "parsed": true,
+        "ok": false,
+        "reply": "4|电动工具导线老化露铜",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 0.0
+      },
+      {
+        "expected": [
+          1,
+          3
+        ],
+        "got": [
+          1
+        ],
+        "parsed": true,
+        "ok": false,
+        "reply": "1|带接地刀闸合闸操作手车",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          6
+        ],
+        "got": [
+          6
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "6|作业区域缺少安全围栏",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          3,
+          4,
+          11
+        ],
+        "got": [
+          3,
+          4,
+          11
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "4|接线板用普通电线，未使用橡皮护套线\n3|手电钻电源线破皮\n11|配电箱内有杂物",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          1,
+          2,
+          3,
+          6,
+          7,
+          8,
+          9
+        ],
+        "got": [
+          1,
+          2,
+          3,
+          6,
+          7,
+          8,
+          9
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "1|使用二类电动工具站在金属平台上作业\n2|没装漏保\n3|切割机电缆绝缘层开裂\n6|登杆作业人员未按规范携带器材\n7|电杆作业区未设护栏\n8|电箱接地断开\n9|电缆未从箱底出线孔走线",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      },
+      {
+        "expected": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "got": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "parsed": true,
+        "ok": true,
+        "reply": "2|操作人员未穿工作服、未戴安全帽\n3|一人操作，无监护人员\n4|停电顺序错误\n6|没有围栏",
+        "evidence_sub_rate": 1.0,
+        "evidence_rule_rate": 1.0
+      }
+    ],
+    "qa_examples": [
+      {
+        "recall": 1.0,
+        "reply": "松开启动按钮电机还继续转，是因为接触器KM的辅助常开触点13NO、14NO闭合了。这对接点和启动按钮SB1常开13、14并联：按下SB1接触器吸合，13NO、14NO跟着闭合；松开按钮后电流经13NO、14NO继续给线圈供电，电机连续运行，这叫自锁。本电路没有点动，是连续运转。"
+      },
+      {
+        "recall": 1.0,
+        "reply": "右上角「参考图」卡片点击图片可放大查看，方便对照正确接线。手机横屏时：左边缘滑出说明/步骤，右边缘滑出参考图，上边缘滑出进度抽屉，下边缘滑出接线工具条；点边缘把手也能打开。左下角「返回选关」随时可返回选关大厅。"
+      },
+      {
+        "recall": 1.0,
+        "reply": "每条隐患要写清“对象+违规状态”，例如“移动电动工具导线绝缘破损、铜线露出”“箱体接地松脱”“灯杆作业区域未设置封闭护栏”，一条一行。只写部件名称（如“电动工具”）可能不算命中；不要写“不知道/不确定/有没有/是否”这类不确定的话，会被当作没发现；不要把合规状态写成隐患（例如“箱内整洁、没有杂物”不算第 11 条）。判分结果里没命中的就是漏项，照着补写后再点「开始判分」"
+      },
+      {
+        "recall": 1.0,
+        "reply": "安全绳要正确缠绕电杆并扣紧,做到高挂低用:挂点必须高于腰部,挂在横担等牢固支撑点上。悬挂完毕后确认卡扣锁死,方可继续作业。"
+      },
+      {
+        "recall": 1.0,
+        "reply": "作业前要用红白伸缩围栏围住电杆作业区,悬挂'禁止合闸,有人工作'警示牌,并确认监护人到位。作业区准备完毕后才能解锁前往作业区。"
+      },
+      {
+        "recall": 1.0,
+        "reply": "插座验电检查:手握验电笔,用笔尖依次插入插座面板上的每个插孔进行检查,插孔全部检查完才算完成。操作前要确认手部干燥、验电笔完好。"
+      },
+      {
+        "recall": 1.0,
+        "reply": "交流电压测量:旋钮选交流电压V~档,红黑表笔分别接交流电路两端,本项目读数应为220.0V。读数稳定后记录,测量时注意保持表笔接触可靠。"
+      },
+      {
+        "recall": 0.962,
+        "reply": "接触器吸合但电机不转，说明控制回路基本通了，问题在主回路：检查FR出线T1、T2、T3到电机接线排U、V、W以及电机接线排下端到电机U、V、W是否三根都接好、颜色是否对应，缺一相电机会嗡嗡响不转；检查KM1/KM2输出换相并接线和FR进线是否三相都通；检查QF、FU1三相熔体是否完好。电机接线排同一列上下两端是连通的"
+      }
+    ]
+  }
+}

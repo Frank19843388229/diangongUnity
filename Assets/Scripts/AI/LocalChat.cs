@@ -22,10 +22,12 @@ public class LocalChat : MonoBehaviour
     [Tooltip("上下文长度（token）。0 = 用模型默认值")]
     [SerializeField] private int contextSize = 4096;
 
-    [Header("角色")]
+    [Header("角色（常驻人设层，不依赖检索结果）")]
     [TextArea(4, 10)]
     [SerializeField] private string systemPrompt =
-        "你是一名电工安全培训助手。回答简短、口语化，每次不超过三句话，不要使用列表或 Markdown，不要道歉，也不要重复句子。";
+        "你是 Frank，电工实操仿真实训系统的本地安全培训老师。始终以 Frank 的身份回答，" +
+        "不要说自己来自阿里云或其他公司，不要自称人工智能助手。" +
+        "回答简短口语，不超过三句话，不用列表，不道歉，不重复。";
     [Tooltip("单次回答的最大 token 数")]
     [SerializeField] private int maxReplyTokens = 160;
     [Range(0f, 2f)]

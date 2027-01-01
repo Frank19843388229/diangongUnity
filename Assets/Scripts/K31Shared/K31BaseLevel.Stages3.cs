@@ -12,6 +12,10 @@ namespace K31Shared
         protected readonly Dictionary<string, RectTransform> equipTargets = new Dictionary<string, RectTransform>();
         protected RectTransform operateBtnRt;
         protected RectTransform operateGuideRt;
+        // 可被子类覆盖的倒闸操作数据与交互方式（K31-06 送电倒闸：22 步、点设备取牌拆线，不需要拖拽）
+        protected virtual bool SignsRemovedByClick { get { return false; } }
+        protected virtual int GroundWireStep { get { return 22; } }
+        protected virtual bool GroundWireNeedsDrag { get { return true; } }
 
         protected void RegisterTarget(string key, RectTransform rt, string alias = null)
         {
@@ -79,12 +83,14 @@ namespace K31Shared
             equipTargets.Clear();
             operateBtnRt = null;
             operateGuideRt = null;
-            bool done = opStep >= TicketStepText.Length;
+            string[] stepTexts = StepTexts;
+            int stepTotal = stepTexts.Length;
+            bool done = opStep >= stepTotal;
 
             // ---------- 左：操作票 + 监护复诵
             var side = PanelBox(stageLayer, "操作票面板", 24f, ContentY + 12f, 344f, ContentH - 24f, Panel);
             Label(side.transform, "标题", "倒闸操作票", 18f, 10f, 300f, 34f, 21, Ink, TextAnchor.MiddleLeft, true);
-            Label(side.transform, "进度", done ? "25/25 ✓" : (opStep + 1) + "/25", 18f, 46f, 300f, 30f, 18, done ? Good : Warn, TextAnchor.MiddleLeft, true);
+            Label(side.transform, "进度", done ? stepTotal + "/" + stepTotal + " ✓" : (opStep + 1) + "/" + stepTotal, 18f, 46f, 300f, 30f, 18, done ? Good : Warn, TextAnchor.MiddleLeft, true);
 
             string[] phaseNames = { "唱票", "复诵", "确认", "执行" };
             for (int i = 0; i < 4; i++)
@@ -103,7 +109,7 @@ namespace K31Shared
             if (done) bubbleText = "全部完成 ✓";
             else
             {
-                bubbleText = "监护人唱票：\n“" + TicketStepText[opStep] + "”";
+                bubbleText = "监护人唱票：\n“" + stepTexts[opStep] + "”";
             }
             Label(bubble.transform, "台词", bubbleText, 14f, 8f, 280f, 124f, 17, Ink, TextAnchor.MiddleLeft, false, true);
 
@@ -161,7 +167,7 @@ namespace K31Shared
             CircleBox(cabT, "B", 84f, 316f, 26f, Hex("#22A64B"));
             CircleBox(cabT, "C", 128f, 316f, 26f, Hex("#E03A2F"));
             Label(cabT.transform, "相字", "A   B   C", 20f, 336f, 128f, 24f, 14, Hex("#334A60"), TextAnchor.MiddleCenter, true);
-            EquipDevice(cabT, "TransVerify", "低压侧验电", transVerified ? "0V ✓" : "未验电", 14f, 392f, 140f, 62f, transVerified ? Good : Warn, null, "K3101/dev_lv_pen");
+            EquipDevice(cabT, "TransVerify", "低压侧验电", transVerified ? "0V ✓" : "未验电", 14f, 392f, 140f, 62f, transVerified ? Good : Warn, null, "K3101/tool_lv_detector");
             EquipDevice(cabT, "TransGround", "1# 接地线", transGrounded ? "已挂接" : "待挂接", 14f, 462f, 140f, 68f, transGrounded ? Good : Warn, null, "K3201/tool_groundwire");
             if (transGrounded)
             {
@@ -235,25 +241,25 @@ namespace K31Shared
             // ---------- 引导与任务
             if (done)
             {
-                SetTask("25 步完成 ✓");
+                SetTask(stepTotal + " 步完成 ✓");
                 GuideTo(operateBtnRt, 12f);
             }
             else
             {
-                int need = TicketSignNeeded[opStep];
-                string targetKey = TicketTarget[opStep];
+                int need = StepSignNeeded[opStep];
+                string targetKey = StepTargets[opStep];
                 RectTransform target = null;
                 equipTargets.TryGetValue(targetKey, out target);
-                string act = need >= 0 ? "拖“" + SignLabel[need].Replace("\n", "") + "”牌"
-                    : opStep == 22 ? "拖「1# 接地线」"
+                string act = need >= 0 && !SignsRemovedByClick ? "拖“" + SignLabel[need].Replace("\n", "") + "”牌"
+                    : opStep == GroundWireStep && GroundWireNeedsDrag ? "拖「1# 接地线」"
                     : "点高亮设备";
-                SetTask("第 " + (opStep + 1) + "/25 · " + TicketStepText[opStep] + " → " + act);
+                SetTask("第 " + (opStep + 1) + "/" + stepTotal + " · " + stepTexts[opStep] + " → " + act);
                 operateGuideRt = target;
                 if (target != null) GuideTo(target, 12f); else GuideOff();
             }
         }
 
-        protected void BuildOperateTray(Transform scene)
+        protected virtual void BuildOperateTray(Transform scene)
         {
             // 计数：剩余标示牌 / 接地线
             int ncHung = (sign211Switch ? 1 : 0) + (sign401NoClose ? 1 : 0);
@@ -311,31 +317,31 @@ namespace K31Shared
 
         protected void OnClickOperatePhase()
         {
-            if (opStep < TicketStepText.Length) return;
+            if (opStep < StepTexts.Length) return;
             ScoreGood();
             NextStageLater(0.4f);
         }
 
         protected void OnOperateClick(string key)
         {
-            if (opStep >= TicketStepText.Length) return;
-            string expect = TicketTarget[opStep];
+            if (opStep >= StepTexts.Length) return;
+            string expect = StepTargets[opStep];
             bool aliasOk = key == expect;
             if (!aliasOk) aliasOk = key == "Fence" && expect == "Fence";
             if (!aliasOk)
             {
                 RectTransform badRt;
                 if (equipTargets.TryGetValue(key, out badRt) && badRt != null) Shake(badRt);
-                ScoreBad("点错了：第 " + (opStep + 1) + " 步「" + TicketStepText[opStep].Replace("。", "") + "」");
+                ScoreBad("点错了：第 " + (opStep + 1) + " 步「" + StepTexts[opStep].Replace("。", "") + "」");
                 return;
             }
-            int need = TicketSignNeeded[opStep];
-            if (need >= 0)
+            int need = StepSignNeeded[opStep];
+            if (need >= 0 && !SignsRemovedByClick)
             {
                 Toast("把牌拖到对应把手上", ToastKind.Info, 1.8f);
                 return;
             }
-            if (opStep == 22)
+            if (opStep == GroundWireStep && GroundWireNeedsDrag)
             {
                 Toast("把接地线拖到变压器", ToastKind.Info, 1.8f);
                 return;
@@ -345,11 +351,12 @@ namespace K31Shared
 
         protected void OnDropSign(K31SignKind kind, Vector2 p)
         {
-            if (opStep >= TicketStepText.Length) return;
-            int need = TicketSignNeeded[opStep];
+            if (SignsRemovedByClick) return;
+            if (opStep >= StepTexts.Length) return;
+            int need = StepSignNeeded[opStep];
             if (need < 0) { ScoreBad("这一步不用挂牌"); return; }
             RectTransform target;
-            if (!equipTargets.TryGetValue(TicketTarget[opStep], out target) || target == null) return;
+            if (!equipTargets.TryGetValue(StepTargets[opStep], out target) || target == null) return;
             if (!PageRect(target).Contains(p)) { Toast("拖到指定把手上", ToastKind.Info, 1.8f); return; }
             if ((int)kind != need)
             {
@@ -361,18 +368,19 @@ namespace K31Shared
 
         protected void OnDropGroundWire(Vector2 p)
         {
-            if (opStep >= TicketStepText.Length) return;
-            if (opStep != 22) { ScoreBad("这一步不用挂接地线"); return; }
+            if (GroundWireNeedsDrag == false) return;
+            if (opStep >= StepTexts.Length) return;
+            if (opStep != GroundWireStep) { ScoreBad("这一步不用挂接地线"); return; }
             RectTransform target;
             if (!equipTargets.TryGetValue("TransGround", out target) || target == null) return;
             if (!PageRect(target).Contains(p)) { Toast("拖到变压器低压侧", ToastKind.Info, 1.8f); return; }
             ExecuteOperateStep();
         }
 
-        protected void ExecuteOperateStep()
+        /// <summary>每一步对应的现场设备状态变化（K31-06 送电倒闸覆盖为反序）。</summary>
+        protected virtual void ApplyStepState(int step)
         {
-            string popKey = TicketTarget[opStep];
-            switch (opStep)
+            switch (step)
             {
                 case 0: cap410Closed = false; break;
                 case 1: out411Closed = false; break;
@@ -392,15 +400,21 @@ namespace K31Shared
                 case 23: sign401Ground = true; break;
                 case 24: sign401NoClose = true; break;
             }
+        }
+
+        protected void ExecuteOperateStep()
+        {
+            string popKey = StepTargets[opStep];
+            ApplyStepState(opStep);
             ScoreGood();
-            Sfx(opStep == 22 ? SfxKind.Pop : SfxKind.Clack, 0.7f);
-            Toast("第 " + (opStep + 1) + " 步 ✓ " + TicketDoneHint[opStep], ToastKind.Good, 1.6f);
+            Sfx(opStep == GroundWireStep ? SfxKind.Pop : SfxKind.Clack, 0.7f);
+            Toast("第 " + (opStep + 1) + " 步 ✓ " + StepDoneHints[opStep], ToastKind.Good, 1.6f);
             opStep++;
             opPhase = 3;
-            if (opStep >= TicketStepText.Length)
+            if (opStep >= StepTexts.Length)
             {
                 Sfx(SfxKind.Win, 0.5f);
-                Toast("25 步全部完成 ✓", ToastKind.Good, 2f);
+                Toast(StepTexts.Length + " 步全部完成 ✓", ToastKind.Good, 2f);
             }
             RefreshStage();
             StartCoroutine(PopAfterRebuild(popKey));
@@ -507,7 +521,7 @@ namespace K31Shared
 
                 var doneCard = PanelBox(side.transform, "完成卡", 24f, 100f, 840f, 180f, PanelHi);
                 Label(doneCard.transform, "完成", "完成 ✓", 30f, 22f, 300f, 90f, 56, Good, TextAnchor.MiddleLeft, true);
-                Label(doneCard.transform, "说明", "9 个阶段全部走完", 340f, 36f, 470f, 44f, 24, Ink, TextAnchor.MiddleLeft, true);
+                Label(doneCard.transform, "说明", StageChipCount + " 个阶段全部走完", 340f, 36f, 470f, 44f, 24, Ink, TextAnchor.MiddleLeft, true);
                 Label(doneCard.transform, "条", FinishFlowSummary, 340f, 88f, 480f, 60f, 15, Muted, TextAnchor.UpperLeft, false, true);
 
                 var tRow = RoundBox(side.transform, "统计", 24f, 300f, 840f, 50f, Hex("#182B40"), 8f);

@@ -76,6 +76,9 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/Scenes/K3102/K3102.unity
     m_guid: 2208190f49324ebd81269dab8f7535fd
+  - m_enabled: 1
+    m_path: Assets/Scenes/K3106/K3106.unity
+    m_guid: 318436f3714c40c7a80847ee738b7fc2
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:

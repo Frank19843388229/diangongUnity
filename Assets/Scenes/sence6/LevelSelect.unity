@@ -268,6 +268,13 @@ MonoBehaviour:
     voltage: 2
     accent: {r: 0.7254902, g: 0.10980392, b: 0.10980392, a: 1}
     tint: {r: 0.99607843, g: 0.8862745, b: 0.8862745, a: 1}
+  - title: "K31-06 \u9AD8\u538B\u5F00\u5173\u67DC\u9001\u7535\u5012\u95F8"
+    sceneName: K3106
+    description: "\u5B8C\u5584\u64CD\u4F5C\u7968 / \u5DE5\u5668\u5177\u4E0E\u4E92\u68C0 / \u76D1\u62A4\u590D\u8BF5 / \u5B89\u5168\u68C0\u67E5 / \u6A21\u62DF\u5012\u95F8 / 22 \u6B65\u9001\u7535\u5012\u95F8 / \u6574\u7406\u573A\u5730"
+    icon: 8
+    voltage: 2
+    accent: {r: 0.7254902, g: 0.10980392, b: 0.10980392, a: 1}
+    tint: {r: 0.99607843, g: 0.8862745, b: 0.8862745, a: 1}
 
   heading: "\u7535\u5DE5\u5B9E\u64CD\u4EFF\u771F\u5B9E\u8BAD"
   subHeading: "\u9009\u62E9\u5173\u5361\u5F00\u59CB\u7EC3\u4E60"

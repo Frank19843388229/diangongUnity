@@ -39,8 +39,28 @@
   问答召回 0.976；完整 40 条隐患验证集 29/40（refine4 为 28/40），ev_sub 0.987 / ev_rule 0.918；K31-02 问答召回 0.873（持平）。
   见 `eval_report_refine6_vs_refine4.json` / `eval_report_refine6_fullval_vs_refine4.json` / `eval_report_k3102_refine6.json`。
 
+- 第 9 轮 refine7（当前上线）：新增 K31-06 知识库后重跑 `build_dataset.py`，`build_refine7.py` 生成
+  `train_refine7.jsonl`（90 条：沿用 refine6 的隐患判分 68 条 + K31-06 知识库问答 17 条 + 问答回放 5 条）
+  与 `val_k3106.jsonl`（17 条）。从 `out_refine6/adapter_final` 以 lr 3e-5 续训 1 epoch（11 steps，带
+  `--grad-checkpoint`，约 30 分钟），导出 `export_refine7` 的 q4 覆盖上线权重（原 refine6 q4 备份到
+  `E:\qwen_ft_work\backup\refine6-q4_k_m.gguf`）。
+  评测：重建后的默认验证集隐患完全命中 9/14（refine6 8/14），ev_sub 0.980 / ev_rule 0.882（refine6 0.945 / 0.818），
+  问答召回 0.962（持平）；完整 40 条隐患验证集 29/40（refine6 27/40），ev_sub 0.988 / ev_rule 0.932；
+  K31-06 问答召回 0.811（与 refine6 相同，由运行时检索注入参考资料保证）。
+  见 `eval_report_refine7_vs_refine6.json` / `eval_report_refine7_fullval_vs_refine6.json` / `eval_report_k3106_refine7.json`。
+
+- 第 10 轮 refine8（当前上线）：全部 `*_knowledge.json` 顶部加入「Frank 自我介绍」条目后重跑 `build_dataset.py`，
+  `build_refine8.py` 生成 104 条（隐患判分 68 + K31-06 问答 19 + 自我介绍问答 12 + 回放 5）。从 refine7 以 3e-5
+  续训 13 步（约 35 分钟），导出 `export_refine8` q4 上线（refine7 q4 备份到 `backup\refine7-q4_k_m.gguf`）。
+  默认验证集隐患 11/14（refine7 10/14），ev_sub 0.971 / ev_rule 0.912；自我介绍问答召回 1.0。
+  refine9（无参考资料直问答小集）未让模型在裸奔时改口，未上线。
+- 身份锚定改为工程方案（不依赖权重记忆）：`SafetyQARig` / `LocalChat` 的常驻 systemPrompt 固定 Frank 人设；
+  `SafetyQARig.LooksLikeIdentityLeak` 出口护栏拦截「阿里云 / AI 助手 / 模型 / 程序」等禁忌词并替换为 Frank 兜底；
+  知识库零命中回复也改为 Frank 口吻。裸奔测试（无参考资料 system prompt + 直接问「你是谁 / 今天心情怎么样」）已通过。
+
 > CPU 训练注意：本机 `--batch-size 2` 时训练进程会在 `c10.dll` 崩溃（0xC0000005，前几轮也出现过）；
 > 改用 `--batch-size 1 --grad-accum 8`（等效 batch 8）后稳定，且约 4s/micro、79 tok/s，一轮 90 条样本约 7 分钟。
+> 系统可用内存低于约 3GB 时会在加载权重或首次 forward 时报内存分配失败，可先关闭 Unity 编辑器，并加 `--grad-checkpoint` 降激活内存（速度约降到 17 tok/s）。
 
 ## 复现步骤（CPU 也可跑，约需数小时）
 

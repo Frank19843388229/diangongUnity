@@ -43,7 +43,7 @@ namespace K3102
         protected override string OperateDoneNextLabel { get { return "完成 · 绝缘测试 →"; } }
         protected override string FinishFlowSummary { get { return "操作票 · 工器具 · 互检 · 复诵 · 安全措施 · 模拟屏 · 倒闸 · 绝缘测试 · 整理场地"; } }
 
-        // 工器具多一样兆欧表（9 样），卡片压矮一些
+        // 工器具多一样兆欧表（8 样），卡片压矮一些
         protected override float ToolGridTop { get { return 96f; } }
         protected override float ToolRowPitch { get { return 180f; } }
         protected override float ToolCardH { get { return 168f; } }

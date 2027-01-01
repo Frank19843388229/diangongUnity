@@ -110,6 +110,7 @@ def main():
     ap.add_argument("--threads", type=int, default=12)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--resume-adapter", default="")
+    ap.add_argument("--grad-checkpoint", action="store_true", help="梯度检查点，显著降低 CPU 激活内存（速度略慢）")
     args = ap.parse_args()
 
     random.seed(args.seed)
@@ -162,6 +163,10 @@ def main():
             target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
         )
         model = get_peft_model(model, lora_cfg)
+    if args.grad_checkpoint:
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        if hasattr(model, "enable_input_require_grads"):
+            model.enable_input_require_grads()
     model.train()
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total_params = sum(p.numel() for p in model.parameters())

@@ -68,7 +68,7 @@ namespace K31Shared
         protected readonly RectTransform[] measureSpots = new RectTransform[5];
         protected readonly RectTransform[] measureTrayRects = new RectTransform[7];
 
-        protected void BuildMeasures()
+        protected virtual void BuildMeasures()
         {
             measureFenceZone = null;
             measureSignTarget = null;
@@ -113,11 +113,11 @@ namespace K31Shared
                 }
             }
 
-            // 下方：工器具摆放台（5 个指定位置）
+            // 下方：工器具摆放台（每样工器具一个指定位置）
             measureTableRect = At(stageLayer, "摆放台", 40f, ContentY + 590f, 1230f, 190f);
             RoundBox(measureTableRect, "台面", 0f, 0f, 1230f, 190f, Hex("#E3EBF2"), 12f);
-            Label(measureTableRect, "台标题", "5 样工器具 · 拖到对应位置", 14f, 6f, 700f, 28f, 17, Hex("#334A60"), TextAnchor.MiddleLeft, true);
-            for (int i = 0; i < 5; i++)
+            Label(measureTableRect, "台标题", MeasureToolNames.Length + " 样工器具 · 拖到对应位置", 14f, 6f, 700f, 28f, 17, Hex("#334A60"), TextAnchor.MiddleLeft, true);
+            for (int i = 0; i < MeasureToolNames.Length; i++)
             {
                 float x = 14f + i * 240f;
                 var spot = At(measureTableRect, "位置" + i, x, 42f, 232f, 136f);
@@ -140,8 +140,8 @@ namespace K31Shared
             // 右侧：安全措施清单 + 待装设物品
             var side = PanelBox(stageLayer, "措施侧栏", 1292f, ContentY + 12f, 594f, ContentH - 24f, Panel);
             Label(side.transform, "侧标题", "安全措施", 18f, 10f, 400f, 34f, 21, Ink, TextAnchor.MiddleLeft, true);
-            string[] items = { "装设围栏", "挂“止步，高压危险”", "摆放 5 样工器具" };
-            bool[] doneFlags = { measureFencePlaced, signFenceHung, MeasureToolPlacedCount() == 5 };
+            string[] items = { "装设围栏", "挂“止步，高压危险”", "摆放 " + MeasureToolNames.Length + " 样工器具" };
+            bool[] doneFlags = { measureFencePlaced, signFenceHung, MeasureToolPlacedCount() == MeasureToolNames.Length };
             for (int i = 0; i < 3; i++)
             {
                 float y = 48f + i * 48f;
@@ -213,8 +213,8 @@ namespace K31Shared
                     });
             }
 
-            // 5 样工器具
-            for (int i = 0; i < 5; i++)
+            // 待摆放的工器具
+            for (int i = 0; i < MeasureToolNames.Length; i++)
             {
                 if (measureToolsPlaced[i]) continue;
                 int row = i / 3, col = i % 3;
@@ -232,7 +232,7 @@ namespace K31Shared
                     {
                         EndGhost();
                         chip.transform.localScale = Vector3.one;
-                        for (int s = 0; s < 5; s++)
+                        for (int s = 0; s < MeasureToolNames.Length; s++)
                         {
                             if (measureToolsPlaced[s]) continue;
                             if (!PageRect(measureSpots[s]).Contains(p)) continue;
@@ -255,8 +255,8 @@ namespace K31Shared
             }
 
             // 下一步按钮
-            bool allDone = measureFencePlaced && signFenceHung && MeasureToolPlacedCount() == 5;
-            var btn = TextButton(side.transform, "下一步", "K3201/ui_next", allDone ? "完成 · 下一步 →" : "还差 " + (3 - ((doneFlags[0] ? 1 : 0) + (doneFlags[1] ? 1 : 0) + (MeasureToolPlacedCount() == 5 ? 1 : 0))) + " 项",
+            bool allDone = measureFencePlaced && signFenceHung && MeasureToolPlacedCount() == MeasureToolNames.Length;
+            var btn = TextButton(side.transform, "下一步", "K3201/ui_next", allDone ? "完成 · 下一步 →" : "还差 " + (3 - ((doneFlags[0] ? 1 : 0) + (doneFlags[1] ? 1 : 0) + (MeasureToolPlacedCount() == MeasureToolNames.Length ? 1 : 0))) + " 项",
                 12f, 660f, 570f, 72f, allDone ? Good : Hex("#3B4E63"), () =>
                 {
                     if (allDone) { ScoreGood(); NextStageLater(0.6f); }
@@ -268,7 +268,7 @@ namespace K31Shared
             SetTask("装围栏 → 挂牌 → 摆工器具");
             if (!measureFencePlaced && measureTrayRects[0] != null) GuideTo(measureTrayRects[0], 12f);
             else if (!signFenceHung && measureTrayRects[1] != null) GuideTo(measureTrayRects[1], 12f);
-            else if (MeasureToolPlacedCount() < 5) { for (int i = 0; i < 5; i++) if (!measureToolsPlaced[i] && measureTrayRects[2 + i] != null) { GuideTo(measureTrayRects[2 + i], 12f); break; } }
+            else if (MeasureToolPlacedCount() < MeasureToolNames.Length) { for (int i = 0; i < MeasureToolNames.Length; i++) if (!measureToolsPlaced[i] && measureTrayRects[2 + i] != null) { GuideTo(measureTrayRects[2 + i], 12f); break; } }
             else if (measureGuideRt != null) GuideTo(measureGuideRt, 12f);
             else GuideOff();
         }
@@ -280,17 +280,17 @@ namespace K31Shared
             return new Rect(c.x - rt.rect.width * 0.5f, c.y - rt.rect.height * 0.5f, rt.rect.width, rt.rect.height);
         }
 
-        protected void TickMeasures(float dt) { }
+        protected virtual void TickMeasures(float dt) { }
 
         // ============================================================ 阶段 6：模拟倒闸操作（10/0.4kV 变配电模拟屏）
 
         protected RectTransform simGuideRt;
 
         // ---- 模拟屏开合 / 摇杆旋转动画 ----
-        const float SimBladeClosedDeg = 0f;
-        const float SimBladeOpenDeg = -35f;   // 刀闸绕下铰链向右摆开
-        const float SimLeverWorkDeg = -42f;   // 手车摇杆：工作位在右
-        const float SimLeverTestDeg = 42f;    // 手车摇杆：试验位在左
+        protected const float SimBladeClosedDeg = 0f;
+        protected const float SimBladeOpenDeg = -35f;   // 刀闸绕下铰链向右摆开
+        protected const float SimLeverWorkDeg = -42f;   // 手车摇杆：工作位在右
+        protected const float SimLeverTestDeg = 42f;    // 手车摇杆：试验位在左
         const float SimBladeAnimSpeed = 160f; // 度数/秒，35° 约 0.22 秒
         const float SimLeverAnimSpeed = 240f; // 度数/秒，84° 约 0.35 秒
         static readonly Color SimBladeClosedCol = Hex("#B83227");
@@ -300,10 +300,10 @@ namespace K31Shared
 
         readonly RectTransform[] simBladeArms = new RectTransform[3];
         readonly Image[] simBladeImgs = new Image[3];
-        readonly float[] simBladeAngles = new float[3];
+        protected readonly float[] simBladeAngles = new float[3];
         RectTransform simLeverArm;
         Image simLeverKnob;
-        float simLeverAngle;
+        protected float simLeverAngle;
 
         static Color SimBladeCol(float angle)
         {
@@ -323,14 +323,63 @@ namespace K31Shared
             "确认 401 已拉开", "401 手车摇至试验", "确认 401 试验位", "看 211 带电显示灯亮"
         };
 
+        // ---- 模拟屏可被子类覆盖的数据与状态（K31-06 送电倒闸为反序） ----
+        protected virtual string[] SimNames { get { return SimStepNames; } }
+        protected virtual void ResetSimState()
+        {
+            simStep = 0;
+            simCapOff = simOut411Off = simIn401Off = simIn401Test = false;
+        }
+        protected virtual void InitSimAngles()
+        {
+            for (int i = 0; i < simBladeAngles.Length; i++) simBladeAngles[i] = SimBladeClosedDeg;
+            simLeverAngle = SimLeverWorkDeg;
+        }
+        protected virtual string SimExpectKey(int step)
+        {
+            switch (step)
+            {
+                case 0: return "410";
+                case 1: return "411Sw";
+                case 2: return "411Chk";
+                case 3: return "401Sw";
+                case 4: return "401Chk";
+                case 5: return "401Cart";
+                case 6: return "401Pos";
+                case 7: return "211Disp";
+                default: return "";
+            }
+        }
+        protected virtual string SimTargetName(int step)
+        {
+            switch (step)
+            {
+                case 0: return "410开关";
+                case 1: return "411开关";
+                case 2: return "411检查";
+                case 3: return "401开关";
+                case 4: return "401检查";
+                case 5: return "401手车";
+                case 6: return "401位置";
+                case 7: return "211显示器";
+                default: return null;
+            }
+        }
+        protected virtual void ApplySimStep(int step)
+        {
+            switch (step)
+            {
+                case 0: simCapOff = true; break;
+                case 1: simOut411Off = true; break;
+                case 3: simIn401Off = true; break;
+                case 5: simIn401Test = true; break;
+            }
+        }
+
         protected void BuildSimulate()
         {
-            // 首次进入 / 重玩到模拟屏：动画角度归位到初始（全合闸、摇杆在工作位），不播放入场旋转
-            if (simStep == 0 && !simCapOff && !simOut411Off && !simIn401Off && !simIn401Test)
-            {
-                for (int i = 0; i < simBladeAngles.Length; i++) simBladeAngles[i] = SimBladeClosedDeg;
-                simLeverAngle = SimLeverWorkDeg;
-            }
+            // 首次进入 / 重玩到模拟屏：动画角度归位到初始状态，不播放入场旋转
+            if (simStep == 0) InitSimAngles();
 
             // 模拟屏外框（仿视频里的白色模拟屏）
             var board = PanelBox(stageLayer, "模拟屏", 60f, ContentY + 12f, 1800f, ContentH - 24f, Hex("#EEF3F8"));
@@ -356,16 +405,16 @@ namespace K31Shared
             DrawMimicSwitch(board.transform, "411开关", "QF 411", 780f, !simOut411Off, 1, () => OnClickSim("411Sw"));
             Label(board.transform, "411名", "411 出线开关", 700f, 406f, 160f, 30f, 18, Hex("#1E2D3C"), TextAnchor.MiddleCenter, true);
             Label(board.transform, "411态", simOut411Off ? "已拉开（分）" : "合闸", 700f, 438f, 160f, 28f, 15, simOut411Off ? Hex("#1E6B3E") : Hex("#B45309"), TextAnchor.MiddleCenter, true);
-            DeviceBtn(board.transform, "411检查", "检查\n确已拉开", 716f, 474f, 128f, 56f, Hex("#DCE8F3"), Hex("#1E2D3C"), () => OnClickSim("411Chk"), 15);
+            DeviceBtn(board.transform, "411检查", simOut411Off ? "检查\n确已拉开" : "检查\n确已合上", 716f, 474f, 128f, 56f, Hex("#DCE8F3"), Hex("#1E2D3C"), () => OnClickSim("411Chk"), 15);
 
             // ---- 401 进线
             Line(board.transform, "401竖线", 1180f, 200f, 1180f, 316f, 6f, Hex("#B83227"));
             DrawMimicSwitch(board.transform, "401开关", "QF 401", 1180f, !simIn401Off, 2, () => OnClickSim("401Sw"));
             Label(board.transform, "401名", "401 进线开关", 1095f, 406f, 170f, 30f, 18, Hex("#1E2D3C"), TextAnchor.MiddleCenter, true);
             Label(board.transform, "401态", simIn401Off ? "已拉开（分）" : "合闸", 1095f, 438f, 170f, 28f, 15, simIn401Off ? Hex("#1E6B3E") : Hex("#B45309"), TextAnchor.MiddleCenter, true);
-            DeviceBtn(board.transform, "401检查", "检查\n确已拉开", 1096f, 474f, 120f, 54f, Hex("#DCE8F3"), Hex("#1E2D3C"), () => OnClickSim("401Chk"), 14);
+            DeviceBtn(board.transform, "401检查", simIn401Off ? "检查\n确已拉开" : "检查\n确已合上", 1096f, 474f, 120f, 54f, Hex("#DCE8F3"), Hex("#1E2D3C"), () => OnClickSim("401Chk"), 14);
             DrawHandcartJoystick(board.transform, "401手车", simIn401Test, () => OnClickSim("401Cart"));
-            DeviceBtn(board.transform, "401位置", "检查\n试验位置", 1293f, 496f, 130f, 54f, Hex("#DCE8F3"), Hex("#1E2D3C"), () => OnClickSim("401Pos"), 14);
+            DeviceBtn(board.transform, "401位置", simIn401Test ? "检查\n试验位置" : "检查\n工作位置", 1293f, 496f, 130f, 54f, Hex("#DCE8F3"), Hex("#1E2D3C"), () => OnClickSim("401Pos"), 14);
 
             // ---- 211 出线 / 带电显示器
             Line(board.transform, "211竖线", 1600f, 200f, 1600f, 316f, 6f, Hex("#B83227"));
@@ -383,9 +432,10 @@ namespace K31Shared
 
             // 底部操作提示条
             var strip = PanelBox(board.transform, "操作条", 20f, 584f, 1760f, 140f, Hex("#1B3350"));
-            bool done = simStep >= SimStepNames.Length;
-            Label(strip.transform, "步数", done ? "模拟倒闸操作完成 ✓" : (simStep + 1) + " / " + SimStepNames.Length, 20f, 8f, 700f, 34f, 20, done ? Hex("#6FD39B") : Hex("#FFC44E"), TextAnchor.MiddleLeft, true);
-            Label(strip.transform, "当前", done ? "模拟完成 ✓" : SimStepNames[simStep], 20f, 44f, 1720f, 46f, 26, Color.white, TextAnchor.MiddleLeft, true);
+            string[] simNames = SimNames;
+            bool done = simStep >= simNames.Length;
+            Label(strip.transform, "步数", done ? "模拟倒闸操作完成 ✓" : (simStep + 1) + " / " + simNames.Length, 20f, 8f, 700f, 34f, 20, done ? Hex("#6FD39B") : Hex("#FFC44E"), TextAnchor.MiddleLeft, true);
+            Label(strip.transform, "当前", done ? "模拟完成 ✓" : simNames[simStep], 20f, 44f, 1720f, 46f, 26, Color.white, TextAnchor.MiddleLeft, true);
             if (done)
             {
                 var go = TextButton(strip.transform, "下一步", "K3201/ui_next", "下一步 →", 1380f, 66f, 340f, 62f, Good, () => { ScoreGood(); NextStageLater(0.5f); });
@@ -397,7 +447,7 @@ namespace K31Shared
                 simGuideRt = SimTargetRect(simStep);
             }
 
-            SetTask(done ? "模拟完成 ✓" : "模拟屏：" + SimStepNames[Mathf.Min(simStep, SimStepNames.Length - 1)]);
+            SetTask(done ? "模拟完成 ✓" : "模拟屏：" + simNames[Mathf.Min(simStep, simNames.Length - 1)]);
             if (simGuideRt != null) GuideTo(simGuideRt, 12f); else GuideOff();
         }
 
@@ -490,19 +540,8 @@ namespace K31Shared
 
         protected RectTransform SimTargetRect(int step)
         {
-            string key;
-            switch (step)
-            {
-                case 0: key = "410开关"; break;
-                case 1: key = "411开关"; break;
-                case 2: key = "411检查"; break;
-                case 3: key = "401开关"; break;
-                case 4: key = "401检查"; break;
-                case 5: key = "401手车"; break;
-                case 6: key = "401位置"; break;
-                case 7: key = "211显示器"; break;
-                default: return null;
-            }
+            string key = SimTargetName(step);
+            if (string.IsNullOrEmpty(key)) return null;
             var t = stageLayer.Find(key);
             if (t != null) return t as RectTransform;
             return stageLayer.Find("模拟屏/" + key) as RectTransform;
@@ -510,36 +549,19 @@ namespace K31Shared
 
         protected void OnClickSim(string key)
         {
-            if (simStep >= SimStepNames.Length) return;
-            string expect;
-            switch (simStep)
-            {
-                case 0: expect = "410"; break;
-                case 1: expect = "411Sw"; break;
-                case 2: expect = "411Chk"; break;
-                case 3: expect = "401Sw"; break;
-                case 4: expect = "401Chk"; break;
-                case 5: expect = "401Cart"; break;
-                case 6: expect = "401Pos"; break;
-                case 7: expect = "211Disp"; break;
-                default: expect = ""; break;
-            }
+            string[] simNames = SimNames;
+            if (simStep >= simNames.Length) return;
+            string expect = SimExpectKey(simStep);
             if (key != expect)
             {
-                ScoreBad("点错了：应" + SimStepNames[simStep]);
+                ScoreBad("点错了：应" + simNames[simStep]);
                 return;
             }
-            switch (simStep)
-            {
-                case 0: simCapOff = true; break;
-                case 1: simOut411Off = true; break;
-                case 3: simIn401Off = true; break;
-                case 5: simIn401Test = true; break;
-            }
+            ApplySimStep(simStep);
             simStep++;
             ScoreGood();
             Sfx(SfxKind.Clack, 0.65f);
-            if (simStep >= SimStepNames.Length) { Sfx(SfxKind.Win, 0.5f); Toast("模拟完成 ✓", ToastKind.Good, 1.6f); }
+            if (simStep >= simNames.Length) { Sfx(SfxKind.Win, 0.5f); Toast("模拟完成 ✓", ToastKind.Good, 1.6f); }
             RefreshStage();
         }
 
