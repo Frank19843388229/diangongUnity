@@ -78,7 +78,7 @@ namespace K31Shared
                 ax + w - sw - 8f - slot * 60f, ay - 6f, sw, sh);
         }
 
-        protected void BuildOperate()
+        protected virtual void BuildOperate()
         {
             equipTargets.Clear();
             operateBtnRt = null;
@@ -420,7 +420,7 @@ namespace K31Shared
             StartCoroutine(PopAfterRebuild(popKey));
         }
 
-        protected void TickOperate(float dt) { }
+        protected virtual void TickOperate(float dt) { }
 
         // ============================================================ 阶段 9：整理场地 + 结算
 
@@ -428,7 +428,7 @@ namespace K31Shared
         protected readonly RectTransform[] finishChipRects = new RectTransform[4];
         protected bool finishResultShown;
 
-        protected void BuildFinish()
+        protected virtual void BuildFinish()
         {
             finishBoxRt = finishGuideRt = null;
             Array.Clear(finishChipRects, 0, finishChipRects.Length);

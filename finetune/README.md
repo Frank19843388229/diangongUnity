@@ -54,6 +54,15 @@
   续训 13 步（约 35 分钟），导出 `export_refine8` q4 上线（refine7 q4 备份到 `backup\refine7-q4_k_m.gguf`）。
   默认验证集隐患 11/14（refine7 10/14），ev_sub 0.971 / ev_rule 0.912；自我介绍问答召回 1.0。
   refine9（无参考资料直问答小集）未让模型在裸奔时改口，未上线。
+- 第 12 轮 refine10（当前上线）：新增 K32-02 / K32-03 知识库后重跑 `build_dataset.py`，`build_refine10.py` 生成
+  124 条（隐患判分 68 + K32-02/K32-03 知识问答 39（两库合并去重，排除「Frank 自我介绍」条目）+ 自我介绍问答 12 + 回放 5）。
+  从 `out_refine8/adapter_final` 以 lr 3e-5 续训 1 epoch（15 steps，`--batch-size 1 --grad-accum 8`，未加 `--grad-checkpoint`，
+  约 24 分钟），导出 `export_refine10` 的 q4 覆盖上线权重（refine8 q4 备份到 `backup\refine8-q4_k_m.gguf`）。
+  评测（同一重建验证集）：默认验证集隐患 10/14（refine8 9/14），ev_sub 0.966 / ev_rule 0.931（refine8 0.965 / 0.930），
+  问答召回 0.936（持平）；完整 40 条隐患验证集 31/40（与 refine8 持平），ev_sub 0.988 / ev_rule 0.964（refine8 0.982 / 0.958）；
+  K32-02 问答召回 0.828、K32-03 0.883（与 refine8 相同——运行时检索注入参考资料，模型照抄，分数由参考资料保证）；
+  自我介绍问答召回 1.0。见 `eval_report_refine10_vs_refine8.json` / `eval_report_refine10_fullval_vs_refine8.json` /
+  `eval_report_k3202_refine10.json` / `eval_report_k3203_refine10.json` / `eval_report_intro_refine10.json`。
 - 身份锚定改为工程方案（不依赖权重记忆）：`SafetyQARig` / `LocalChat` 的常驻 systemPrompt 固定 Frank 人设；
   `SafetyQARig.LooksLikeIdentityLeak` 出口护栏拦截「阿里云 / AI 助手 / 模型 / 程序」等禁忌词并替换为 Frank 兜底；
   知识库零命中回复也改为 Frank 口吻。裸奔测试（无参考资料 system prompt + 直接问「你是谁 / 今天心情怎么样」）已通过。

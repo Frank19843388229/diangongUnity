@@ -15,22 +15,12 @@ using UnityEngine.UI;
 /// 本实训不模拟穿戴绝缘手套/绝缘靴，重点考核断电、隔离、单手操作、呼救和胸外按压。
 /// </summary>
 [DisallowMultipleComponent]
-public partial class LowVoltageShockRescue : MonoBehaviour
+public partial class LowVoltageShockRescue : ShockRescueBase
 {
     enum Phase { Intro, Judge, CutPower, Separate, Call120, Cpr, Completed }
     enum CallKind { None, Power, Emergency, Egg }
 
-    // ------------------------------------------------------------------ 配色
-    static readonly Color PanelBg = UITheme.Hex("#0E1B2AEE");
-    static readonly Color PanelSoft = UITheme.Hex("#14283A");
-    static readonly Color PanelLine = UITheme.Hex("#365067");
-    static readonly Color Accent = UITheme.Hex("#2F80ED");
-    static readonly Color AccentLight = UITheme.Hex("#6FB1FF");
-    static readonly Color Good = UITheme.Hex("#2FBF71");
-    static readonly Color Warn = UITheme.Hex("#F2C94C");
-    static readonly Color Bad = UITheme.Hex("#E2574C");
-    static readonly Color Ink = UITheme.Hex("#EAF2FA");
-    static readonly Color Muted = UITheme.Hex("#9DB1C4");
+    // ------------------------------------------------------------------ 配色（通用色在 ShockRescueBase，这里只留本关专用色）
     static readonly Color DimInk = UITheme.Hex("#647B90");
     static readonly Color ScreenBg = PhoneShell.ScreenFill;
     static readonly Color ScreenInk = PhoneShell.Ink;
@@ -55,35 +45,26 @@ public partial class LowVoltageShockRescue : MonoBehaviour
     // ------------------------------------------------------------------ 状态
     Phase phase = Phase.Intro;
     bool hazardCable;
-    bool powerNotified, powerCut, victimSafe, called120;
-    bool busy, dragging;
+    bool powerNotified, powerCut, victimSafe;
+    bool dragging;
     int mistakes;
     float startedAt;
     float sparkBurstUntil;
 
     // ------------------------------------------------------------------ UI
-    Font font;
-    Canvas canvas;
-    RectTransform canvasRect, viewLayer, worldLayer, hudLayer, toastLayer;
-    RectTransform introModal, helpModal, resultModal, phoneModal;
+    RectTransform viewLayer;
+    RectTransform introModal, helpModal, resultModal;
     Text objectiveTitle, objectiveBody, stepBadgeText;
     readonly Image[] stepChips = new Image[5];
     readonly Text[] stepChipTexts = new Text[5];
     UIButton phoneBtn, helpBtn, resetBtn;
     Image phoneDot;
     Text phoneBtnLabel;
-    CanvasGroup toastGroup;
-    Text toastText;
-    Image toastIcon;
-    float toastHideAt;
     Text resultStats, resultRating;
-    CprPanel cprPanel;
     Text phoneHomeHint, phoneNumberDisplay, dialNumber, dialStatus, callHeader, callTimer;
     GameObject phoneHomeRoot, phoneDialRoot, phoneCallRoot;
     Image dialRing;
     UIButton phoneDeleteKey, phoneCallKey;
-    string phoneNumber = "";
-    RectTransform callBubbles;
     float phoneHintUntil;
     CallKind callKind;
     bool callConnected;
@@ -115,18 +96,12 @@ public partial class LowVoltageShockRescue : MonoBehaviour
     const float VictimTargetX = 1.75f;
 
     // ------------------------------------------------------------ 心肺复苏（流程状态机与引导面板两关共用）
-    readonly CprSequence cpr = new CprSequence();
-    string cprStatus = "";
-    bool cprLocked;                             // 判断脉搏 / 吹气动画进行中，锁住按钮
-    Coroutine pulseRoutine, breathRoutine, cprAnim, bubbleRoutine;
-    CprSpeechBubble cprBubble;                   // 喊话气泡：贴在伤者头顶上方
-    CprWorldProgress cprProgress;                // 场景内的复苏进度（跟随伤者）
-    // 人工呼吸：按住按钮持续吹气，胸廓随按住时长抬起
-    bool breathHolding;
-    bool sceneBreath;        // 本次吹气是在场景里按住伤者发起的（而不是面板按钮）
-    float breathHeldAt;
-    float breathRiseK;
-    Vector3 breathBaseScale;
+    Coroutine cprAnim;
+
+    protected override bool IsCall120Phase { get { return phase == Phase.Call120; } }
+    protected override bool IsCprPhase { get { return phase == Phase.Cpr; } }
+    protected override void SetPhaseCpr() { phase = Phase.Cpr; }
+    protected override Transform CprVictim { get { return worker; } }
 
     readonly Vector3 Contact = new Vector3(-5.55f, -1.78f, -0.5f);
 
@@ -361,7 +336,7 @@ public partial class LowVoltageShockRescue : MonoBehaviour
         ShowToast("现场确认完毕：点击漏电保护器闸柄拉闸", Accent, 3.6f);
     }
 
-    void CompleteTraining()
+    protected override void CompleteTraining()
     {
         if (phase == Phase.Completed) return;
         phase = Phase.Completed;
@@ -387,12 +362,6 @@ public partial class LowVoltageShockRescue : MonoBehaviour
             resultRating.color = excellent ? Good : (pass ? Warn : Bad);
         }
         if (resultModal != null) resultModal.gameObject.SetActive(true);
-    }
-
-    static string FormatTime(float seconds)
-    {
-        int s = Mathf.RoundToInt(seconds);
-        return (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
     }
 
     // ------------------------------------------------------------------ 每帧
@@ -487,15 +456,6 @@ public partial class LowVoltageShockRescue : MonoBehaviour
         return true;
     }
 
-    /// <summary>场景里按住伤者吹气时，松手即结束这一次吹气。</summary>
-    void UpdateSceneBreath()
-    {
-        if (!sceneBreath) return;
-        if (PointerCompat.Held && !PointerCompat.ReleasedThisFrame) return;
-        sceneBreath = false;
-        CprBreathUp();
-    }
-
     void PlaceSpotOnScreen(WorldSpot spot)
     {
         if (spot == null || spot.root == null || cam == null) return;
@@ -532,17 +492,6 @@ public partial class LowVoltageShockRescue : MonoBehaviour
         }
     }
 
-    void UpdateToast()
-    {
-        if (toastGroup == null || toastGroup.alpha <= 0f) return;
-        float now = Time.unscaledTime;
-        if (now > toastHideAt)
-        {
-            toastGroup.alpha = Mathf.MoveTowards(toastGroup.alpha, 0f, Time.unscaledDeltaTime * 3.2f);
-            if (toastGroup.alpha <= 0.001f) toastGroup.gameObject.SetActive(false);
-        }
-    }
-
     void UpdateSafeZone(float t)
     {
         if (safeZoneRoot == null) return;
@@ -560,16 +509,6 @@ public partial class LowVoltageShockRescue : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ 提示 / 公共入口
-    void ShowToast(string text, Color color, float seconds = 2.8f)
-    {
-        if (toastGroup == null) return;
-        toastText.text = text;
-        toastIcon.color = color;
-        toastGroup.gameObject.SetActive(true);
-        toastGroup.alpha = 1f;
-        toastHideAt = Time.unscaledTime + Mathf.Max(0.2f, seconds);
-    }
-
     void Mistake(string text)
     {
         mistakes++;
@@ -586,7 +525,7 @@ public partial class LowVoltageShockRescue : MonoBehaviour
         if (workerSr != null) workerSr.color = old;
     }
 
-    void RefreshAll()
+    protected override void RefreshAll()
     {
         RefreshObjective();
         RefreshChips();
@@ -836,30 +775,8 @@ public partial class LowVoltageShockRescue : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ 心肺复苏（流程逻辑在 CprSequence）
-    void BeginCprPhase()
-    {
-        if (phase != Phase.Call120) return;
-        called120 = true;
-        cpr.Reset();
-        cprStatus = "先判断意识：轻拍双肩、大声呼唤";
-        cprLocked = false;
-        phase = Phase.Cpr;
-        RefreshAll();
-        ShowToast("已呼叫 120。按调度员指导开始心肺复苏：先轻拍双肩、大声呼唤判断意识", Accent, 4.2f);
-    }
-
-    /// <summary>轻拍呼唤的喊话气泡：先喊「您好，请醒醒！」，再显示灰色旁白「没有反应」。</summary>
-    IEnumerator JudgeBubbleRoutine()
-    {
-        if (cprBubble == null) { bubbleRoutine = null; yield break; }
-        cprBubble.Show("您好，请醒醒！", VictimHeadWorld(), 1.2f);
-        yield return new WaitForSecondsRealtime(1.2f);
-        cprBubble.Show("……（没有反应）", VictimHeadWorld(), 1.4f, true);
-        bubbleRoutine = null;
-    }
-
     /// <summary>伤者平躺、头朝右：取包围盒右上方的头顶位置作为气泡锚点。</summary>
-    Vector3 VictimHeadWorld()
+    protected override Vector3 VictimHeadWorld()
     {
         if (worker == null) return Vector3.zero;
         if (workerSr != null && workerSr.sprite != null)
@@ -897,62 +814,7 @@ public partial class LowVoltageShockRescue : MonoBehaviour
         if (cprPanel != null) cprPanel.Refresh(cpr, cprStatus, cprLocked);
     }
 
-    /// <summary>面板主按钮：按当前步骤分别处理（轻拍呼唤 / 呼救 / 判断脉搏 / 清理口腔 / 吹气）。</summary>
-    void CprPrimary()
-    {
-        if (phase != Phase.Cpr || cprLocked || busy) return;
-        switch (cpr.Current)
-        {
-            case CprSequence.Step.Judge:
-                if (cpr.TapAndCall())
-                {
-                    cprStatus = "已轻拍双肩并大声呼唤：伤者无反应";
-                    ShowToast("已确认：伤者无反应，立即呼救", Warn, 2.4f);
-                    if (bubbleRoutine != null) StopCoroutine(bubbleRoutine);
-                    bubbleRoutine = StartCoroutine(JudgeBubbleRoutine());
-                }
-                break;
-            case CprSequence.Step.CallHelp:
-                if (cpr.CallForHelp())
-                {
-                    cprStatus = "已挥臂呼救：拨打 120，等待救援";
-                    ShowToast("已挥臂呼救：拨打 120，寻求周围帮助", Accent, 2.6f);
-                    if (bubbleRoutine != null) { StopCoroutine(bubbleRoutine); bubbleRoutine = null; }
-                    if (cprBubble != null) cprBubble.Show("伤者无意识，快来人帮忙，拨打 120！", VictimHeadWorld(), 2.8f);
-                }
-                break;
-            case CprSequence.Step.Pulse:
-                if (pulseRoutine != null) StopCoroutine(pulseRoutine);
-                pulseRoutine = StartCoroutine(PulseCheckRoutine());
-                break;
-            case CprSequence.Step.Airway:
-                if (cpr.ClearAirway())
-                {
-                    cprStatus = "头偏向一侧，口腔异物已清理。下一步：再点伤者口部仰头举颏";
-                    ShowToast("口腔异物已清理，再点伤者口部仰头举颏", Good, 1.8f);
-                }
-                break;
-            case CprSequence.Step.Breathe:
-                // 人工呼吸改成「按住吹气」：按下 / 松手由 CprBreathDown / CprBreathUp 驱动，
-                // 松手时 Button 的 onClick 仍会触发一次，这里必须忽略，否则会重复开始吹气。
-                break;
-        }
-        RefreshAll();
-    }
-
-    /// <summary>面板副按钮：开放气道第二步「仰头举颏」。</summary>
-    void CprSecondary()
-    {
-        if (phase != Phase.Cpr || cprLocked || busy) return;
-        if (cpr.Current == CprSequence.Step.Airway && cpr.TiltHead())
-        {
-            cprStatus = "仰头举颏完成：下颌、耳廓连线与地面垂直，气道已打开";
-            ShowToast("气道已打开，开始人工呼吸", Good, 2f);
-        }
-        RefreshAll();
-    }
-
-    IEnumerator PulseCheckRoutine()
+    protected override IEnumerator PulseCheckRoutine()
     {
         cprLocked = true;
         RefreshAll();
@@ -974,135 +836,6 @@ public partial class LowVoltageShockRescue : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ 人工呼吸（按住吹气）
-
-    /// <summary>按下主动作：开始吹气。按住越久胸廓抬得越高，1 秒到位。</summary>
-    void CprBreathDown()
-    {
-        if (phase != Phase.Cpr || cprLocked || busy) return;
-        if (cpr.Current != CprSequence.Step.Breathe) return;
-        if (breathHolding || breathRoutine != null) return;
-
-        breathHolding = true;
-        breathHeldAt = Time.unscaledTime;
-        breathRiseK = 0f;
-        if (worker != null) breathBaseScale = worker.localScale;
-
-        if (cprPanel != null)
-        {
-            cprPanel.SetBreathLabel("吹气中… 0.0 秒");
-            cprPanel.SetStatus("第 " + (cpr.Breaths + 1) + " 次吹气：捏住鼻翼、包住口部，持续吹气 1 秒以上");
-        }
-        breathRoutine = StartCoroutine(BreatheHoldRoutine());
-    }
-
-    /// <summary>松手：结束吹气。这里先把按钮锁住，保证紧接着的 onClick 不会重复触发。</summary>
-    void CprBreathUp()
-    {
-        if (!breathHolding) return;
-        breathHolding = false;
-        cprLocked = true;
-    }
-
-    IEnumerator BreatheHoldRoutine()
-    {
-        // 按住期间逐帧推进：胸廓抬起 + 按钮内进度条 + 实时秒数
-        while (breathHolding)
-        {
-            float held = Time.unscaledTime - breathHeldAt;
-            if (held >= CprSequence.BreathHoldCap) break;   // 一直按着不放，到上限强制结束
-
-            breathRiseK = Mathf.Clamp01(held / CprSequence.BreathMinSeconds);
-            ApplyBreathRise(breathRiseK);
-
-            if (cprPanel != null)
-            {
-                bool over = held > CprSequence.BreathMaxSeconds;
-                cprPanel.SetHoldProgress(breathRiseK, over);
-                cprPanel.RefreshLive(cpr);
-                cprPanel.SetBreathLabel("吹气中… " + held.ToString("0.0") + " 秒");
-                cprStatus = over
-                    ? "吹气过猛，快松手（>2 秒易胃胀气）"
-                    : "吹气中… " + held.ToString("0.0") + " 秒 / 需 1 秒以上";
-                cprPanel.SetStatus(cprStatus, over ? Warn : Accent);
-            }
-            yield return null;
-        }
-
-        breathHolding = false;
-        cprLocked = true;
-
-        float total = Mathf.Min(Time.unscaledTime - breathHeldAt, CprSequence.BreathHoldCap);
-        var r = cpr.RegisterBreath(total);
-
-        if (cprPanel != null) cprPanel.ClearHoldProgress();
-
-        // 胸廓回落：规范的吹气先保持一下再回落，短吹立刻回落
-        yield return BreathFallRoutine(r.counted);
-
-        cprLocked = false;
-
-        if (r.tooShort)
-        {
-            cprStatus = "吹气 " + total.ToString("0.0") + " 秒太短，胸廓未抬起，请重吹";
-            ShowToast("吹气时间不够（不足 1 秒），胸廓未抬起，气没进去 —— 请重吹", Bad, 2.4f);
-            RefreshAll();
-            breathRoutine = null;
-            yield break;
-        }
-
-        if (cpr.Complete)
-        {
-            cprStatus = CprSequence.CycleCount + " 个循环（30 : 2）完成！";
-            RefreshAll();
-            yield return new WaitForSecondsRealtime(0.6f);
-            breathRoutine = null;
-            CompleteTraining();
-            yield break;
-        }
-
-        string judge = r.tooLong
-            ? "吹气 " + total.ToString("0.0") + " 秒，过猛了（规范 1—2 秒）"
-            : "吹气 " + total.ToString("0.0") + " 秒，胸廓抬起，规范";
-
-        if (r.cycleDone)
-        {
-            cprStatus = "第 2 次吹气完成，进入第 " + cpr.Cycle + " 循环：胸外按压 30 次";
-            ShowToast(judge + "；进入第 " + cpr.Cycle + " 循环：胸外按压 30 次", r.tooLong ? Warn : Good, 2.8f);
-        }
-        else
-        {
-            cprStatus = judge + "，再吹 1 次";
-        }
-        RefreshAll();
-        breathRoutine = null;
-    }
-
-    /// <summary>把伤者胸廓按 k（0—1）抬起，最多放大 5%。</summary>
-    void ApplyBreathRise(float k)
-    {
-        if (worker == null || breathBaseScale == Vector3.zero) return;
-        worker.localScale = breathBaseScale * (1f + 0.05f * k);
-    }
-
-    /// <summary>胸廓回落：规范吹气先停 0.3 秒再落，短吹直接落。</summary>
-    IEnumerator BreathFallRoutine(bool holdFirst)
-    {
-        if (worker == null || breathBaseScale == Vector3.zero) yield break;
-        if (holdFirst) yield return new WaitForSecondsRealtime(0.3f);
-
-        float from = breathRiseK;
-        float dur = holdFirst ? 0.55f : 0.25f;
-        float t = 0f;
-        while (t < dur)
-        {
-            t += Time.unscaledDeltaTime;
-            float k = Mathf.Lerp(from, 0f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur)));
-            worker.localScale = breathBaseScale * (1f + 0.05f * k);
-            yield return null;
-        }
-        worker.localScale = breathBaseScale;
-        breathRiseK = 0f;
-    }
 
     /// <summary>按压反馈：复苏手势向下压 0.18 再弹回；不占用 busy，避免 100+ 次/分时丢点击。</summary>
     IEnumerator CompressChestRoutine()
@@ -1279,13 +1012,5 @@ public partial class LowVoltageShockRescue : MonoBehaviour
         if (cam == null) return Vector3.zero;
         float depth = Mathf.Abs(cam.transform.position.z - z);
         return cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, depth));
-    }
-
-    bool PointerOverUI()
-    {
-        var es = EventSystem.current;
-        if (es == null) return false;
-        if (PointerCompat.IsTouch) return es.IsPointerOverGameObject(PointerCompat.PointerId);
-        return es.IsPointerOverGameObject();
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using ClimbPole;
 using UnityEngine;
+using K31Shared;
 using UnityEngine.UI;
 
 namespace K3301

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using K31Shared;
 using UnityEngine.UI;
 
 namespace K3301

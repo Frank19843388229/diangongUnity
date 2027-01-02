@@ -323,7 +323,7 @@ namespace K31Shared
             return -1;
         }
 
-        protected string DebugStageState()
+        protected virtual string DebugStageState()
         {
             switch (stage)
             {

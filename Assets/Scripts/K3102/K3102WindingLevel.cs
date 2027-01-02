@@ -65,28 +65,12 @@ namespace K3102
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoBootstrap()
         {
-            SceneManager.sceneLoaded -= OnSceneLoadedBootstrap;
-            SceneManager.sceneLoaded += OnSceneLoadedBootstrap;
-            EnsureLevel();
-        }
-
-        static void OnSceneLoadedBootstrap(Scene scene, LoadSceneMode mode)
-        {
-            EnsureLevel();
-        }
-
-        static bool IsLevelScene(string sceneName)
-        {
-            return string.Equals(sceneName, TargetSceneName, StringComparison.OrdinalIgnoreCase);
+            LevelAutoBootstrap.Hook(EnsureLevel);
         }
 
         static void EnsureLevel()
         {
-            var active = SceneManager.GetActiveScene();
-            if (!IsLevelScene(active.name)) return;
-            if (FindAnyObjectByType<K3102WindingLevel>() != null) return;
-            var go = new GameObject("K3102WindingLevel");
-            go.AddComponent<K3102WindingLevel>();
+            LevelAutoBootstrap.Ensure<K3102WindingLevel>(TargetSceneName, "K3102WindingLevel");
         }
     }
 }

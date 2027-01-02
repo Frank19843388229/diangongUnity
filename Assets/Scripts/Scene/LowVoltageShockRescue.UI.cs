@@ -7,131 +7,6 @@ using UnityEngine.UI;
 /// <summary>UI 与手机通话界面（LowVoltageShockRescue 的 partial 实现）。</summary>
 public partial class LowVoltageShockRescue
 {
-    // ------------------------------------------------------------------ 基础小工具
-    static void Place(RectTransform rt, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
-    {
-        rt.anchorMin = anchor;
-        rt.anchorMax = anchor;
-        rt.pivot = pivot;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-    }
-
-    Image Raw(Transform parent, string name, Color color, bool raycast = false)
-    {
-        var rt = UIKit.Node(parent, name);
-        var img = rt.gameObject.AddComponent<Image>();
-        img.color = color;
-        img.raycastTarget = raycast;
-        return img;
-    }
-
-    Image Box(Transform parent, string name, Color color, int radius = 16, bool raycast = false)
-    {
-        var rt = UIKit.Node(parent, name);
-        var img = rt.gameObject.AddComponent<Image>();
-        img.sprite = SpriteFactory.RoundedSlice(radius, Color.white);
-        img.type = Image.Type.Sliced;
-        img.color = color;
-        img.raycastTarget = raycast;
-        return img;
-    }
-
-    Image BoxStroked(Transform parent, string name, Color fill, Color stroke, int radius = 16,
-        float width = 2f, bool raycast = false)
-    {
-        var rt = UIKit.Node(parent, name);
-        var img = rt.gameObject.AddComponent<Image>();
-        img.sprite = SpriteFactory.RoundedSlice(radius, fill, stroke, width);
-        img.type = Image.Type.Sliced;
-        img.color = Color.white;
-        img.raycastTarget = raycast;
-        return img;
-    }
-
-    Image Circle(Transform parent, string name, Color color, int diameter = 64, bool raycast = false)
-    {
-        var rt = UIKit.Node(parent, name);
-        var img = rt.gameObject.AddComponent<Image>();
-        img.sprite = SpriteFactory.Circle(diameter, Color.white);
-        img.color = color;
-        img.raycastTarget = raycast;
-        return img;
-    }
-
-    Text T(Transform parent, string name, string text, int size, Color color,
-        TextAnchor anchor = TextAnchor.MiddleLeft, bool bold = false)
-    {
-        var rt = UIKit.Node(parent, name);
-        var t = rt.gameObject.AddComponent<Text>();
-        t.font = font != null ? font : UITheme.Font;
-        t.text = text;
-        t.fontSize = ClimbPole.UIScale.Text(size);
-        t.color = color;
-        t.alignment = anchor;
-        t.horizontalOverflow = HorizontalWrapMode.Wrap;
-        t.verticalOverflow = VerticalWrapMode.Truncate;
-        t.raycastTarget = false;
-        t.supportRichText = true;
-        t.lineSpacing = 1.12f;
-        if (bold) t.fontStyle = FontStyle.Bold;
-        return t;
-    }
-
-    UIButton MakeButton(Transform parent, string label, int size, Color bg, Action onClick,
-        bool ghost = false, int radius = 18)
-    {
-        Image panel;
-        Color textColor = Color.white;
-        if (ghost)
-        {
-            panel = BoxStroked(parent, "按钮", new Color(0.055f, 0.11f, 0.17f, 0.94f),
-                new Color(0.36f, 0.51f, 0.64f, 0.7f), radius, 2f, true);
-            textColor = Ink;
-        }
-        else
-        {
-            panel = Box(parent, "按钮", bg, radius, true);
-        }
-
-        var btn = panel.gameObject.AddComponent<Button>();
-        btn.targetGraphic = panel;
-        var cb = btn.colors;
-        cb.normalColor = Color.white;
-        cb.highlightedColor = new Color(1.07f, 1.07f, 1.07f, 1f);
-        cb.pressedColor = new Color(0.84f, 0.84f, 0.84f, 1f);
-        cb.selectedColor = Color.white;
-        cb.disabledColor = new Color(0.65f, 0.65f, 0.65f, 1f);
-        cb.fadeDuration = 0.08f;
-        btn.colors = cb;
-        if (onClick != null) btn.onClick.AddListener(() => onClick());
-
-        var txt = T(panel.transform, "文字", label, size, textColor, TextAnchor.MiddleCenter, true);
-        UIKit.Stretch(txt.rectTransform, 10, 4, 10, 4);
-
-        var group = panel.gameObject.AddComponent<CanvasGroup>();
-        group.blocksRaycasts = true;
-
-        return new UIButton
-        {
-            rect = panel.rectTransform,
-            button = btn,
-            bg = panel,
-            label = txt,
-            group = group
-        };
-    }
-
-    RectTransform Layer(string name, bool interactive)
-    {
-        var rt = UIKit.Node(canvas.transform, name);
-        UIKit.Stretch(rt, 0, 0, 0, 0);
-        var group = rt.gameObject.AddComponent<CanvasGroup>();
-        group.blocksRaycasts = interactive;
-        group.interactable = interactive;
-        return rt;
-    }
-
     // ------------------------------------------------------------------ 画布
     void BuildCanvas()
     {
@@ -240,28 +115,6 @@ public partial class LowVoltageShockRescue
             return;
         }
         cprProgress.Hide();
-    }
-
-    // ------------------------------------------------------------------ 提示条
-    void BuildToast()
-    {
-        var root = UIKit.Node(toastLayer, "提示");
-        Place(root, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 46), new Vector2(1020, 60));
-        toastGroup = root.gameObject.AddComponent<CanvasGroup>();
-        toastGroup.blocksRaycasts = false;
-        toastGroup.interactable = false;
-        toastGroup.alpha = 0f;
-        root.gameObject.SetActive(false);
-
-        var bg = BoxStroked(root, "底", new Color(0.04f, 0.09f, 0.14f, 0.95f),
-            new Color(0.27f, 0.42f, 0.55f, 0.9f), 30, 2f);
-        UIKit.Stretch(bg.rectTransform, 0, 0, 0, 0);
-
-        toastIcon = Box(root, "图标", Accent, 4);
-        Place(toastIcon.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(20, 0), new Vector2(8, 38));
-
-        toastText = T(root, "文字", "", 18, Ink, TextAnchor.MiddleLeft);
-        Place(toastText.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(44, 0), new Vector2(950, 44));
     }
 
     // ------------------------------------------------------------------ 弹窗框架
@@ -816,16 +669,6 @@ public partial class LowVoltageShockRescue
             : "已登记，请保持电话畅通，救护车马上出发。", false);
         dialRoutine = null;
     }
-
-    void ClearBubbles()
-    {
-        if (callBubbles == null) return;
-        for (int i = callBubbles.childCount - 1; i >= 0; i--)
-            Destroy(callBubbles.GetChild(i).gameObject);
-        callBubbleY = 0f;
-    }
-
-    float callBubbleY;
 
     void AddBubble(string text, bool me)
     {

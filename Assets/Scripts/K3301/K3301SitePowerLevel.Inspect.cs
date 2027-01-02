@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using K31Shared;
 using UnityEngine.UI;
 
 namespace K3301
@@ -128,7 +129,7 @@ namespace K3301
             var hit = AtC(rt, "把手点击区", w - 29f * k, h * 0.40f + 60f * k, 110f * k, 190f * k);
             var hi = ImageOf(hit, spRect, new Color(1f, 1f, 1f, 0.001f));
             doorHandleRt = hit;
-            K33Drag drag = null;
+            K31Drag drag = null;
             drag = Draggable(hi,
                 onEnd: p => { if (drag.Last.x - p.x > 50f) OpenDoor(); },
                 onClick: p => OpenDoor());

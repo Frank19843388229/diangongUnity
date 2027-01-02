@@ -19,7 +19,7 @@ namespace K31Shared
     /// 倒闸操作（现场 25 步操作票）→ 第 8 阶段（由子类实现）→ 整理场地。
     /// 不计时、不判分、不终止：错误操作只给原因提示。
     /// </summary>
-    public abstract partial class K31BaseLevel : MonoBehaviour
+    public abstract partial class K31BaseLevel : K31UiBase
     {
         // ------------------------------------------------------------ 运行状态
 
@@ -65,34 +65,6 @@ namespace K31Shared
             SetupCameraAndEventSystem();
             BuildUiRoot();
             GoStage(K31Stage.Ticket, false);
-        }
-
-        protected void SetupCameraAndEventSystem()
-        {
-            var cam = Camera.main;
-            if (cam == null) cam = FindAnyObjectByType<Camera>();
-            if (cam == null)
-            {
-                var camGo = new GameObject("Main Camera", typeof(Camera));
-                camGo.tag = "MainCamera";
-                cam = camGo.GetComponent<Camera>();
-                cam.orthographic = true;
-                cam.orthographicSize = 5f;
-                camGo.transform.position = new Vector3(0f, 0f, -10f);
-            }
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = BgBot;
-
-            var es = FindAnyObjectByType<EventSystem>();
-            if (es == null)
-            {
-                var esGo = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-                es = esGo.GetComponent<EventSystem>();
-            }
-            var inputMod = es.GetComponent<InputSystemUIInputModule>();
-            if (inputMod == null) inputMod = es.gameObject.AddComponent<InputSystemUIInputModule>();
-            if (!inputMod.enabled) inputMod.enabled = true;
-            inputMod.AssignDefaultActions();
         }
 
         protected void Update()
@@ -256,53 +228,5 @@ namespace K31Shared
             return "stage=" + stage + " time=" + levelTime.ToString("0.0") + DebugStageState();
         }
 
-#if UNITY_EDITOR
-        protected static readonly List<RaycastResult> testHits = new List<RaycastResult>();
-
-        protected static PointerEventData TestPointer(float x, float y)
-        {
-            var es = EventSystem.current;
-            return new PointerEventData(es) { position = new Vector2(x, Screen.height - y), button = PointerEventData.InputButton.Left };
-        }
-
-        protected static GameObject TestRaycast(PointerEventData e)
-        {
-            testHits.Clear();
-            EventSystem.current.RaycastAll(e, testHits);
-            return testHits.Count > 0 ? testHits[0].gameObject : null;
-        }
-
-        /// <summary>测试钩子：点击页面坐标 (x, y)，返回命中的物体名。</summary>
-        public string TestClick(float x, float y)
-        {
-            if (modalOpen) return "modal open";
-            var e = TestPointer(x, y);
-            var go = TestRaycast(e);
-            if (go == null) return "no hit";
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.pointerDownHandler);
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.pointerUpHandler);
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.pointerClickHandler);
-            return "click " + go.name;
-        }
-
-        /// <summary>测试钩子：从页面坐标 (x1, y1) 拖到 (x2, y2)。</summary>
-        public string TestDrag(float x1, float y1, float x2, float y2, int steps)
-        {
-            var e = TestPointer(x1, y1);
-            var go = TestRaycast(e);
-            if (go == null) return "no hit";
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.pointerDownHandler);
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.beginDragHandler);
-            for (int i = 1; i <= steps; i++)
-            {
-                e.position = new Vector2(Mathf.Lerp(x1, x2, i / (float)steps), Screen.height - Mathf.Lerp(y1, y2, i / (float)steps));
-                ExecuteEvents.Execute(go, e, ExecuteEvents.dragHandler);
-            }
-            e.position = new Vector2(x2, Screen.height - y2);
-            ExecuteEvents.Execute(go, e, ExecuteEvents.endDragHandler);
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.pointerUpHandler);
-            return "drag " + go.name;
-        }
-#endif
     }
 }

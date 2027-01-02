@@ -198,29 +198,12 @@ namespace K3201Maintenance
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoBootstrap()
         {
-            SceneManager.sceneLoaded -= OnSceneLoadedBootstrap;
-            SceneManager.sceneLoaded += OnSceneLoadedBootstrap;
-            EnsureLevel();
-        }
-
-        static void OnSceneLoadedBootstrap(Scene scene, LoadSceneMode mode)
-        {
-            EnsureLevel();
-        }
-
-        static bool IsLevelScene(string sceneName)
-        {
-            return string.Equals(sceneName, TargetSceneName, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(sceneName, "k3201", StringComparison.OrdinalIgnoreCase);
+            LevelAutoBootstrap.Hook(EnsureLevel);
         }
 
         static void EnsureLevel()
         {
-            var active = SceneManager.GetActiveScene();
-            if (!IsLevelScene(active.name)) return;
-            if (FindAnyObjectByType<K3201MaintenanceLevel>() != null) return;
-            var go = new GameObject("K3201MaintenanceLevel");
-            go.AddComponent<K3201MaintenanceLevel>();
+            LevelAutoBootstrap.Ensure<K3201MaintenanceLevel>(TargetSceneName, "K3201MaintenanceLevel", "k3201");
         }
 
         void Start()

@@ -11,7 +11,6 @@ public partial class LowVoltageShockRescue
     HandPosePlayer grabHandPose;
     SpriteRenderer[] grabHandSprites;
     Coroutine grabHandRoutine;
-    Coroutine phoneSlideRoutine;
 
     // 手相对木棒尾端的摆放（世界单位）。木棒 sprite 枢轴在左下端，
     // transform.position 即握持端，木棒沿 local +x 指向勾衣角的一端。
@@ -121,62 +120,5 @@ public partial class LowVoltageShockRescue
         if (grabHandRoutine != null) { StopCoroutine(grabHandRoutine); grabHandRoutine = null; }
         if (grabHand != null) grabHand.SetActive(false);
         if (phoneSlideRoutine != null) { StopCoroutine(phoneSlideRoutine); phoneSlideRoutine = null; }
-    }
-
-    // ------------------------------------------------------------------ 手机滑入 / 滑出
-    void ShowPhoneModal(bool show)
-    {
-        if (phoneModal == null) return;
-        if (phoneSlideRoutine != null) { StopCoroutine(phoneSlideRoutine); phoneSlideRoutine = null; }
-        if (!phoneModal.gameObject.activeSelf)
-        {
-            phoneModal.gameObject.SetActive(true);
-            var shell0 = phoneModal.Find("手机外壳") as RectTransform;
-            if (shell0 != null)
-            {
-                shell0.localScale = Vector3.one * 0.92f;
-                var g0 = shell0.GetComponent<CanvasGroup>();
-                if (g0 == null) g0 = shell0.gameObject.AddComponent<CanvasGroup>();
-                g0.alpha = 0f;
-            }
-        }
-        phoneSlideRoutine = StartCoroutine(PhoneSlideRoutine(show));
-    }
-
-    IEnumerator PhoneSlideRoutine(bool show)
-    {
-        var shell = phoneModal.Find("手机外壳") as RectTransform;
-        CanvasGroup group = null;
-        if (shell != null)
-        {
-            group = shell.GetComponent<CanvasGroup>();
-            if (group == null) group = shell.gameObject.AddComponent<CanvasGroup>();
-        }
-
-        float dur = show ? 0.18f : 0.13f;
-        float t = 0f;
-        while (t < dur)
-        {
-            t += Time.unscaledDeltaTime;
-            float k = Mathf.Clamp01(t / dur);
-            k = show ? Anim.OutCubic(k) : Anim.InCubic(k);
-            if (shell != null)
-            {
-                shell.localScale = Vector3.LerpUnclamped(Vector3.one * 0.92f, Vector3.one, show ? k : 1f - k);
-                if (group != null) group.alpha = show ? k : 1f - k;
-            }
-            yield return null;
-        }
-
-        if (show)
-        {
-            if (shell != null) shell.localScale = Vector3.one;
-            if (group != null) group.alpha = 1f;
-        }
-        else
-        {
-            phoneModal.gameObject.SetActive(false);
-        }
-        phoneSlideRoutine = null;
     }
 }

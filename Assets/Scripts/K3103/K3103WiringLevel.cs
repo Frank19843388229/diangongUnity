@@ -36,24 +36,12 @@ namespace K3103Wiring
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoBootstrap()
         {
-            // 直接从本场景开播走 AfterSceneLoad；从关卡选择器 LoadScene 进来时只会触发 sceneLoaded，
-            // 所以两条路都挂上，保证无论怎么进入都会创建关卡对象。
-            SceneManager.sceneLoaded -= OnSceneLoadedBootstrap;
-            SceneManager.sceneLoaded += OnSceneLoadedBootstrap;
-            EnsureLevel();
-        }
-
-        static void OnSceneLoadedBootstrap(Scene scene, LoadSceneMode mode)
-        {
-            EnsureLevel();
+            LevelAutoBootstrap.Hook(EnsureLevel);
         }
 
         static void EnsureLevel()
         {
-            if (SceneManager.GetActiveScene().name != TargetSceneName) return;
-            if (FindAnyObjectByType<K3103WiringLevel>() != null) return;
-            var go = new GameObject("K3103WiringLevel");
-            go.AddComponent<K3103WiringLevel>();
+            LevelAutoBootstrap.Ensure<K3103WiringLevel>(TargetSceneName, "K3103WiringLevel");
         }
     }
 }

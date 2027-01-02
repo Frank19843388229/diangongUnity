@@ -376,7 +376,7 @@ namespace K31Shared
             }
         }
 
-        protected void BuildSimulate()
+        protected virtual void BuildSimulate()
         {
             // 首次进入 / 重玩到模拟屏：动画角度归位到初始状态，不播放入场旋转
             if (simStep == 0) InitSimAngles();
@@ -566,7 +566,7 @@ namespace K31Shared
         }
 
         /// <summary>模拟屏开合 / 摇杆旋转动画：每帧把刀闸和摇杆摆向当前状态对应的目标角度。</summary>
-        protected void TickSimulate(float dt)
+        protected virtual void TickSimulate(float dt)
         {
             UpdateSimBlade(0, simCapOff, dt);
             UpdateSimBlade(1, simOut411Off, dt);

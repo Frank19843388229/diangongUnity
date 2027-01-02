@@ -442,6 +442,8 @@ public class SafetyQARig : MonoBehaviour
             case "K3101":       return "AI/k3101_knowledge";     // K31-01 高压出线柜电缆室照明线路故障排除
             case "K3102":       return "AI/k3102_knowledge";     // K31-02 1#变压器低压绕组对地绝缘测试
             case "K3106":       return "AI/k3106_knowledge";     // K31-06 10kV 高压开关柜送电倒闸操作
+            case "K3202":       return "AI/k3202_knowledge";     // K32-02 10kV 柱上 2# 变压器跌落式熔断器故障处理
+            case "K3203":       return "AI/k3203_knowledge";     // K32-03 10kV 柱上 2# 变压器倒闸操作
             case "Sence4":      return "AI/sence4_knowledge";    // 现场隐患排查（低压 11 条）
             case "HighVoltageHazard": return "AI/highvoltagehazard_knowledge"; // 高压现场隐患排查（6 条）
             case "SinglePhaseWiring": return "AI/singlephase_knowledge"; // 单相照明接线（26 根导线）
@@ -522,6 +524,13 @@ public class SafetyQARig : MonoBehaviour
                 break;
             case "K3106": // K31-06 10kV 高压开关柜送电倒闸操作：同 K31-01/K31-02 右下角悬浮位
                 profileTitle = "高压倒闸 AI 助手";
+                k3201Style = true;
+                drawerMode = true;
+                SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 30f), new Vector2(176f, 50f));
+                break;
+            case "K3202": // K32-02 跌落式熔断器故障处理：同 K3203 右下角悬浮位
+            case "K3203": // K32-03 10kV 柱上 2# 变压器倒闸操作：同 K3106 右下角悬浮位
+                profileTitle = "柱上变压器 AI 助手";
                 k3201Style = true;
                 drawerMode = true;
                 SetToggle(new Vector2(1f, 0f), new Vector2(-112f, 30f), new Vector2(176f, 50f));

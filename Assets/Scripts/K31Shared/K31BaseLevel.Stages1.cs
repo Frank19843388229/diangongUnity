@@ -369,7 +369,7 @@ namespace K31Shared
 
         protected static Vector2 RigPt(float x, float y) => new Vector2(RigOrigin.x + x * RigS, RigOrigin.y + y * RigS);
 
-        protected void BuildPpe()
+        protected virtual void BuildPpe()
         {
             ppeCards.Clear();
             ppeGhost = null;

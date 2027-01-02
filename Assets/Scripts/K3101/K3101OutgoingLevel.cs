@@ -50,28 +50,12 @@ namespace K3101
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoBootstrap()
         {
-            SceneManager.sceneLoaded -= OnSceneLoadedBootstrap;
-            SceneManager.sceneLoaded += OnSceneLoadedBootstrap;
-            EnsureLevel();
-        }
-
-        static void OnSceneLoadedBootstrap(Scene scene, LoadSceneMode mode)
-        {
-            EnsureLevel();
-        }
-
-        static bool IsLevelScene(string sceneName)
-        {
-            return string.Equals(sceneName, TargetSceneName, StringComparison.OrdinalIgnoreCase);
+            LevelAutoBootstrap.Hook(EnsureLevel);
         }
 
         static void EnsureLevel()
         {
-            var active = SceneManager.GetActiveScene();
-            if (!IsLevelScene(active.name)) return;
-            if (FindAnyObjectByType<K3101OutgoingLevel>() != null) return;
-            var go = new GameObject("K3101OutgoingLevel");
-            go.AddComponent<K3101OutgoingLevel>();
+            LevelAutoBootstrap.Ensure<K3101OutgoingLevel>(TargetSceneName, "K3101OutgoingLevel");
         }
     }
 }

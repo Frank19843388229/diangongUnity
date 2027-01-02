@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using ClimbPole;
 using UnityEngine;
+using K31Shared;
 using UnityEngine.UI;
 
 namespace K3301
@@ -118,7 +119,7 @@ namespace K3301
             var rt = card.rectTransform;
             ppeCards[id] = rt;
             string key = id;
-            K33Drag drag = null;
+            K31Drag drag = null;
             drag = Draggable(card,
                 onBegin: p =>
                 {
@@ -166,7 +167,7 @@ namespace K3301
                     var knobHit = ImageOf(ppeKnobRt, spCircle, new Color(1f, 1f, 1f, 0.001f));
                     ppeKnobImg = CircleBox(ppeKnobRt, "钮", 50f, 50f, 48f, Orange);
                     Line(ppeKnobImg.transform, "槽", 12f, 24f, 36f, 24f, 5f, Hex("#8A4A08"));
-                    K33Drag drag = null;
+                    K31Drag drag = null;
                     drag = Draggable(knobHit,
                         onDrag: q =>
                         {

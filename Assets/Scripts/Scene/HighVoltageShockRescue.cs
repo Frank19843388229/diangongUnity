@@ -15,21 +15,11 @@ using UnityEngine.UI;
 /// 画面只保留：伤者、断落导线、绝缘杆、装备按钮，其余交给背景图。
 /// </summary>
 [DisallowMultipleComponent]
-public partial class HighVoltageShockRescue : MonoBehaviour
+public partial class HighVoltageShockRescue : ShockRescueBase
 {
     public enum Phase { Notify, Wear, Separate, Call120, Cpr, Completed }
 
-    // ------------------------------------------------------------------ 配色（与低压关一致）
-    static readonly Color PanelBg = UITheme.Hex("#0E1B2AEE");
-    static readonly Color PanelSoft = UITheme.Hex("#14283A");
-    static readonly Color PanelLine = UITheme.Hex("#365067");
-    static readonly Color Accent = UITheme.Hex("#2F80ED");
-    static readonly Color AccentLight = UITheme.Hex("#6FB1FF");
-    static readonly Color Good = UITheme.Hex("#2FBF71");
-    static readonly Color Warn = UITheme.Hex("#F2C94C");
-    static readonly Color Bad = UITheme.Hex("#E2574C");
-    static readonly Color Ink = UITheme.Hex("#EAF2FA");
-    static readonly Color Muted = UITheme.Hex("#9DB1C4");
+    // ------------------------------------------------------------------ 配色（通用色在 ShockRescueBase，这里只留手机屏配色）
     static readonly Color ScreenBg = UITheme.Hex("#F4F7FB");
     static readonly Color ScreenInk = UITheme.Hex("#1F2D35");
     static readonly Color ScreenSub = UITheme.Hex("#687781");
@@ -55,19 +45,12 @@ public partial class HighVoltageShockRescue : MonoBehaviour
     const float VictimReachX = 3.90f;     // 判定脱离的阈值
 
     // ------------------------------------------------------------ 心肺复苏（流程状态机与引导面板两关共用）
-    readonly CprSequence cpr = new CprSequence();
-    CprPanel cprPanel;
-    string cprStatus = "";
-    bool cprLocked;                                   // 判断脉搏 / 吹气动画进行中，锁住按钮
-    Coroutine pulseRoutine, breathRoutine, flashRoutine, bubbleRoutine;
-    CprSpeechBubble cprBubble;                       // 喊话气泡：贴在伤者头顶上方
-    CprWorldProgress cprProgress;                    // 场景内的复苏进度（跟随伤者）
-    // 人工呼吸：按住按钮持续吹气，胸廓随按住时长抬起
-    bool breathHolding;
-    bool sceneBreath;        // 本次吹气是在场景里按住伤者发起的（而不是面板按钮）
-    float breathHeldAt;
-    float breathRiseK;
-    Vector3 breathBaseScale;
+    Coroutine flashRoutine;
+
+    protected override bool IsCall120Phase { get { return phase == Phase.Call120; } }
+    protected override bool IsCprPhase { get { return phase == Phase.Cpr; } }
+    protected override void SetPhaseCpr() { phase = Phase.Cpr; }
+    protected override Transform CprVictim { get { return victim; } }
 
     // ------------------------------------------------------------------ 场景对象
     Transform victim, rod;
@@ -82,34 +65,24 @@ public partial class HighVoltageShockRescue : MonoBehaviour
 
     // ------------------------------------------------------------------ 状态
     Phase phase = Phase.Notify;
-    bool powerOff, glovesOn, bootsOn, victimSafe, called120;
-    bool busy, rodDragging, hooked, pointerConsumed;
+    bool powerOff, glovesOn, bootsOn, victimSafe;
+    bool rodDragging, hooked, pointerConsumed;
     int mistakes;
     float startedAt;
     float rodGrabDx, hookRodX, hookVictimX;
 
     // ------------------------------------------------------------------ UI
-    Font font;
-    Canvas canvas;
-    RectTransform canvasRect, worldLayer, hudLayer, toastLayer;
-    RectTransform helpModal, resultModal, phoneModal;
+    RectTransform helpModal, resultModal;
     GearPill glovePill, bootPill;
     Text objectiveTitle, objectiveBody;
     UIButton phoneBtn, helpBtn, resetBtn;
     Image phoneDot;
     Text phoneBtnLabel;
-    CanvasGroup toastGroup;
-    Text toastText;
-    Image toastIcon;
-    float toastHideAt;
     Text resultStats, resultRating;
     RectTransform phoneHomeRoot, phoneCallRoot;
     Text phoneNumberDisplay, callHeader, callTimer, callStatus;
     Text phoneHomeHint, callAvatarText;
     UIButton phoneDeleteKey, phoneCallKey;
-    string phoneNumber = "";
-    RectTransform callBubbles;
-    float callBubbleY;
     float callStart;
     bool callConnected;
     int callKind;     // 0 无 1 供电 2 急救 3 彩蛋
@@ -386,15 +359,6 @@ public partial class HighVoltageShockRescue : MonoBehaviour
                w.y > b.min.y + b.size.y * 0.30f && w.y < b.max.y + 0.10f;
     }
 
-    /// <summary>场景里按住伤者吹气时，松手即结束这一次吹气。</summary>
-    void UpdateSceneBreath()
-    {
-        if (!sceneBreath) return;
-        if (PointerCompat.Held && !PointerCompat.ReleasedThisFrame) return;
-        sceneBreath = false;
-        CprBreathUp();
-    }
-
     void CompleteSeparation()
     {
         if (victimSafe) return;
@@ -493,7 +457,7 @@ public partial class HighVoltageShockRescue : MonoBehaviour
         if (victimSr != null) victimSr.color = old;
     }
 
-    void CompleteTraining()
+    protected override void CompleteTraining()
     {
         if (phase == Phase.Completed) return;
         phase = Phase.Completed;
@@ -521,35 +485,8 @@ public partial class HighVoltageShockRescue : MonoBehaviour
         if (resultModal != null) resultModal.gameObject.SetActive(true);
     }
 
-    static string FormatTime(float seconds)
-    {
-        int s = Mathf.RoundToInt(seconds);
-        return (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
-    }
-
-    // ------------------------------------------------------------------ 提示
-    void ShowToast(string text, Color color, float seconds = 2.8f)
-    {
-        if (toastGroup == null) return;
-        toastText.text = text;
-        toastIcon.color = color;
-        toastGroup.gameObject.SetActive(true);
-        toastGroup.alpha = 1f;
-        toastHideAt = Time.unscaledTime + Mathf.Max(0.2f, seconds);
-    }
-
-    void UpdateToast()
-    {
-        if (toastGroup == null || toastGroup.alpha <= 0f) return;
-        if (Time.unscaledTime > toastHideAt)
-        {
-            toastGroup.alpha = Mathf.MoveTowards(toastGroup.alpha, 0f, Time.unscaledDeltaTime * 3.2f);
-            if (toastGroup.alpha <= 0.001f) toastGroup.gameObject.SetActive(false);
-        }
-    }
-
     // ------------------------------------------------------------------ 刷新
-    void RefreshAll()
+    protected override void RefreshAll()
     {
         RefreshObjective();
         RefreshPills();
@@ -637,14 +574,6 @@ public partial class HighVoltageShockRescue : MonoBehaviour
             bool on = (phase == Phase.Notify && !powerOff) || (phase == Phase.Call120 && !called120);
             phoneDot.gameObject.SetActive(on);
         }
-    }
-
-    bool PointerOverUI()
-    {
-        var es = EventSystem.current;
-        if (es == null) return false;
-        if (PointerCompat.IsTouch) return es.IsPointerOverGameObject(PointerCompat.PointerId);
-        return es.IsPointerOverGameObject();
     }
 
     Vector3 ScreenToWorld(Vector2 screen, float z)

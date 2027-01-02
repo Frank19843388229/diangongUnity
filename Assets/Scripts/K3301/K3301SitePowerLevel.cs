@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using K31Shared;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
@@ -19,7 +20,7 @@ namespace K3301
     /// 无分数、无倒计时、无终止判定：错误操作只给提示反馈，每个阶段是一种不同的小游戏。
     /// 接线交互遵循 WIRING_SCREWDRIVER_STANDARD.md（拧松出橙圈 → 接线 → 复紧后校验）。
     /// </summary>
-    public partial class K3301SitePowerLevel : MonoBehaviour
+    public partial class K3301SitePowerLevel : K31UiBase
     {
         public const string TargetSceneName = "K3301";
         const string ResDir = "K3301";
@@ -58,29 +59,12 @@ namespace K3301
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoBootstrap()
         {
-            SceneManager.sceneLoaded -= OnSceneLoadedBootstrap;
-            SceneManager.sceneLoaded += OnSceneLoadedBootstrap;
-            EnsureLevel();
-        }
-
-        static void OnSceneLoadedBootstrap(Scene scene, LoadSceneMode mode)
-        {
-            EnsureLevel();
-        }
-
-        static bool IsLevelScene(string sceneName)
-        {
-            return string.Equals(sceneName, TargetSceneName, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(sceneName, "k3301", StringComparison.OrdinalIgnoreCase);
+            LevelAutoBootstrap.Hook(EnsureLevel);
         }
 
         static void EnsureLevel()
         {
-            var active = SceneManager.GetActiveScene();
-            if (!IsLevelScene(active.name)) return;
-            if (FindAnyObjectByType<K3301SitePowerLevel>() != null) return;
-            var go = new GameObject("K3301SitePowerLevel");
-            go.AddComponent<K3301SitePowerLevel>();
+            LevelAutoBootstrap.Ensure<K3301SitePowerLevel>(TargetSceneName, "K3301SitePowerLevel", "k3301");
         }
 
         void Start()
@@ -95,34 +79,6 @@ namespace K3301
             DefineBoard();
             BuildUiRoot();
             GoStage(K33Stage.Ppe, false);
-        }
-
-        void SetupCameraAndEventSystem()
-        {
-            var cam = Camera.main;
-            if (cam == null) cam = FindAnyObjectByType<Camera>();
-            if (cam == null)
-            {
-                var camGo = new GameObject("Main Camera", typeof(Camera));
-                camGo.tag = "MainCamera";
-                cam = camGo.GetComponent<Camera>();
-                cam.orthographic = true;
-                cam.orthographicSize = 5f;
-                camGo.transform.position = new Vector3(0f, 0f, -10f);
-            }
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = BgBot;
-
-            var es = FindAnyObjectByType<EventSystem>();
-            if (es == null)
-            {
-                var esGo = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-                es = esGo.GetComponent<EventSystem>();
-            }
-            var inputMod = es.GetComponent<InputSystemUIInputModule>();
-            if (inputMod == null) inputMod = es.gameObject.AddComponent<InputSystemUIInputModule>();
-            if (!inputMod.enabled) inputMod.enabled = true;
-            inputMod.AssignDefaultActions();
         }
 
         void Update()
@@ -289,54 +245,5 @@ namespace K3301
             return "stage=" + stage + " mistakes=" + mistakes + " combo=" + combo + " time=" + levelTime.ToString("0.0") + DebugStageState();
         }
 
-#if UNITY_EDITOR
-        // 编辑器内自动化测试：走真实的射线检测与事件分发，不依赖模拟输入设备
-        static readonly List<RaycastResult> testHits = new List<RaycastResult>();
-
-        static PointerEventData TestPointer(float x, float y)
-        {
-            var es = EventSystem.current;
-            return new PointerEventData(es) { position = new Vector2(x, Screen.height - y), button = PointerEventData.InputButton.Left };
-        }
-
-        static GameObject TestRaycast(PointerEventData e)
-        {
-            testHits.Clear();
-            EventSystem.current.RaycastAll(e, testHits);
-            return testHits.Count > 0 ? testHits[0].gameObject : null;
-        }
-
-        /// <summary>测试钩子：点击页面坐标 (x, y)，返回命中的物体名。</summary>
-        public string TestClick(float x, float y)
-        {
-            if (modalOpen) return "modal open";
-            var e = TestPointer(x, y);
-            var go = TestRaycast(e);
-            if (go == null) return "no hit";
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.pointerDownHandler);
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.pointerUpHandler);
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.pointerClickHandler);
-            return "click " + go.name;
-        }
-
-        /// <summary>测试钩子：从页面坐标 (x1, y1) 拖到 (x2, y2)。</summary>
-        public string TestDrag(float x1, float y1, float x2, float y2, int steps)
-        {
-            var e = TestPointer(x1, y1);
-            var go = TestRaycast(e);
-            if (go == null) return "no hit";
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.pointerDownHandler);
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.beginDragHandler);
-            for (int i = 1; i <= steps; i++)
-            {
-                e.position = new Vector2(Mathf.Lerp(x1, x2, i / (float)steps), Screen.height - Mathf.Lerp(y1, y2, i / (float)steps));
-                ExecuteEvents.Execute(go, e, ExecuteEvents.dragHandler);
-            }
-            e.position = new Vector2(x2, Screen.height - y2);
-            ExecuteEvents.Execute(go, e, ExecuteEvents.endDragHandler);
-            ExecuteEvents.ExecuteHierarchy(go, e, ExecuteEvents.pointerUpHandler);
-            return "drag " + go.name;
-        }
-#endif
     }
 }

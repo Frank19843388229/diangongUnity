@@ -11,7 +11,6 @@ public partial class HighVoltageShockRescue
     SpriteRenderer cprHandsSr;
     Vector3 cprHandsHome;
     Coroutine rodHandRoutine;
-    Coroutine phoneSlideRoutine;
 
     // ------------------------------------------------------------------ 握杆的手
     void BuildRodHand()
@@ -183,64 +182,5 @@ public partial class HighVoltageShockRescue
         if (rodHand != null) rodHand.gameObject.SetActive(false);
         if (cprHandsSr != null) cprHandsSr.gameObject.SetActive(false);
         if (phoneSlideRoutine != null) { StopCoroutine(phoneSlideRoutine); phoneSlideRoutine = null; }
-    }
-
-    // ------------------------------------------------------------------ 手机滑入 / 滑出
-    /// <summary>手机弹窗：外壳从下方略微放大滑入，关闭时缩回淡出。</summary>
-    void ShowPhoneModal(bool show)
-    {
-        if (phoneModal == null) return;
-        if (phoneSlideRoutine != null) { StopCoroutine(phoneSlideRoutine); phoneSlideRoutine = null; }
-        if (!phoneModal.gameObject.activeSelf)
-        {
-            phoneModal.gameObject.SetActive(true);
-            var shell0 = phoneModal.Find("手机外壳") as RectTransform;
-            if (shell0 != null)
-            {
-                shell0.localScale = Vector3.one * 0.92f;
-                var g0 = shell0.GetComponent<CanvasGroup>();
-                if (g0 == null) g0 = shell0.gameObject.AddComponent<CanvasGroup>();
-                g0.alpha = 0f;
-            }
-        }
-        phoneSlideRoutine = StartCoroutine(PhoneSlideRoutine(show));
-    }
-
-    IEnumerator PhoneSlideRoutine(bool show)
-    {
-        var shell = phoneModal.Find("手机外壳") as RectTransform;
-        CanvasGroup group = null;
-        if (shell != null)
-        {
-            group = shell.GetComponent<CanvasGroup>();
-            if (group == null) group = shell.gameObject.AddComponent<CanvasGroup>();
-        }
-
-        float dur = show ? 0.18f : 0.13f;
-        float t = 0f;
-        while (t < dur)
-        {
-            t += Time.unscaledDeltaTime;
-            float k = Mathf.Clamp01(t / dur);
-            k = show ? Anim.OutCubic(k) : Anim.InCubic(k);
-            if (shell != null)
-            {
-                shell.localScale = Vector3.LerpUnclamped(Vector3.one * 0.92f, Vector3.one,
-                    show ? k : 1f - k);
-                if (group != null) group.alpha = show ? k : 1f - k;
-            }
-            yield return null;
-        }
-
-        if (show)
-        {
-            if (shell != null) shell.localScale = Vector3.one;
-            if (group != null) group.alpha = 1f;
-        }
-        else
-        {
-            phoneModal.gameObject.SetActive(false);
-        }
-        phoneSlideRoutine = null;
     }
 }
