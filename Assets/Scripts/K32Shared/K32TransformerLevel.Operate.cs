@@ -40,7 +40,7 @@ namespace K32Shared
             return rt;
         }
 
-        /// <summary>按视频外观绘制 0.4kV 低压综合配电箱：一个箱体、三扇门（左计量门 / 中 401-2·411 门 / 右 410 门）。</summary>
+        /// <summary>绘制 0.4kV 低压综合配电箱：一个箱体、三扇门（左计量门 / 中 401-2·411 门 / 右 410 门）。</summary>
         RectTransform DrawLvBox(Transform p, float x, float y, float w, float h, out RectTransform[] doors)
         {
             var rt = At(p, "低压综合配电箱", x, y, w, h);
@@ -140,7 +140,7 @@ namespace K32Shared
                 Label(side.transform, "要点", OperateTips, 18f, 592f, 308f, 152f, 15, Muted, TextAnchor.UpperLeft, false, true);
             }
 
-            // ---------- 右：现场设备（按视频：柱上变压器 + 三联门低压综合配电箱 401-2 / 411 / 410）
+            // ---------- 右：现场设备（柱上变压器 + 三联门低压综合配电箱 401-2 / 411 / 410）
             var scene = PanelBox(stageLayer, "现场设备", 376f, ContentY + 12f, 1512f, ContentH - 24f, Hex("#DCE4EC"));
             ImageOf(At(scene.transform, "地面", 0f, 700f, 1512f, 88f), spRect, Hex("#B7C3CE"));
             Line(scene.transform, "地面线", 0f, 700f, 1512f, 700f, 3f, Hex("#93A2B1"));
@@ -226,7 +226,7 @@ namespace K32Shared
             Label(scene.transform, "变压器状态", transNormalChecked ? "运行正常 ✓" : allFuse ? "已送电，待检查" : "检修状态（未送电）",
                 930f, 240f, 230f, 24f, 13, transNormalChecked ? Hex("#15803D") : allFuse ? Hex("#B45309") : Hex("#54687C"), TextAnchor.MiddleLeft, true);
 
-            // 0.4kV 低压综合配电箱（视频：一个箱体、三扇门 401-2 / 411 / 410）
+            // 0.4kV 低压综合配电箱（一个箱体、三扇门 401-2 / 411 / 410）
             RectTransform[] doors;
             DrawLvBox(scene.transform, 430f, 390f, 680f, 300f, out doors);
             Label(scene.transform, "箱名", "0.4kV 低压综合配电箱", 430f, 364f, 190f, 24f, 12, Hex("#334A60"), TextAnchor.MiddleLeft, true);

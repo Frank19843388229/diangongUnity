@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace K31Shared
 {
-    /// <summary>关卡阶段，顺序即视频里的考核流程。</summary>
+    /// <summary>关卡阶段，顺序即考核流程。</summary>
     public enum K31Stage { Ticket = 0, Tools, Ppe, Rules, Measures, Simulate, Operate, Fault, Finish, Count }
 
     /// <summary>

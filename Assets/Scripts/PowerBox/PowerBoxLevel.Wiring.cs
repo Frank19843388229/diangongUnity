@@ -1890,7 +1890,7 @@ namespace PowerBox
                 ShowToast("接线还不完整：还差 " + missing + " 处，对照电路图检查", ToastWarn, 4.2f);
                 return;
             }
-            // 接完线所有螺钉都要拧紧（视频里接完线要复紧端子）
+            // 接完线所有螺钉都要拧紧（接完线要复紧端子）
             int looseCount = 0;
             for (int i = 0; i < terminals.Count; i++)
             {

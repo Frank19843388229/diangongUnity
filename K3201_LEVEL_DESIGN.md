@@ -1,7 +1,5 @@
 # K32-01 低压配电柜的运行维护 · 关卡设计与实现
 
-参考视频：BV1k1jc6EEY2（泽众教育《K32-01 低压配电柜的运行维护》）。
-
 ## 1. 关卡目标
 
 还原低压配电柜（0.4kV）运行维护的完整作业流程，考「停送电顺序 + 验电 + 柜内维护 + 记录」，
@@ -46,7 +44,7 @@ Assets/Scenes/K3201Maintenance/K3201Maintenance.unity                    空场�
 
 - 分闸 / 合闸顺序用 `BreakerDef.offOrder / onOrder` 比较，两个阶段各自维护游标 `offIndex / onIndex`；`ResetLevel()` 全部复位。
 - 旋钮手柄绕自身底部 pivot 旋转（合闸 0°、分闸 34°），由 `Update()` 每帧 `MoveTowards`，不要用协程，避免复位时残留。
-- 指示灯颜色在 `Update()` 里按 `closed` 插值：合闸红、分闸绿（与视频里模拟屏一致）。
+- 指示灯颜色在 `Update()` 里按 `closed` 插值：合闸红、分闸绿（与模拟屏显示一致）。
 - 柜内检查层用 `CanvasGroup.blocksRaycasts` 控制「是否可操作」，淡出后才 `SetActive(false)`，避免关闭瞬间点击穿透。
 - 母排螺栓热区挂在 `RawImage`（父节点按图片比例算尺寸）下，用归一化 anchor 定位（0.375 / 0.545 / 0.715，y = 0.165），换照片只改这三个数。
 - 柜门状态文案要覆盖 `Service` 与 `CloseDoor` 两个阶段，否则关门前会显示「关闭」。

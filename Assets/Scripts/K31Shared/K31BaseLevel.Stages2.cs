@@ -381,7 +381,7 @@ namespace K31Shared
             // 首次进入 / 重玩到模拟屏：动画角度归位到初始状态，不播放入场旋转
             if (simStep == 0) InitSimAngles();
 
-            // 模拟屏外框（仿视频里的白色模拟屏）
+            // 模拟屏外框（白色模拟屏）
             var board = PanelBox(stageLayer, "模拟屏", 60f, ContentY + 12f, 1800f, ContentH - 24f, Hex("#EEF3F8"));
             ImageOf(At(board.transform, "屏头", 0f, 0f, 1800f, 62f), spRect, Hex("#2B4A6F"));
             Label(board.transform, "屏名", "10/0.4kV 变配电模拟屏", 24f, 4f, 560f, 56f, 26, Color.white, TextAnchor.MiddleLeft, true);

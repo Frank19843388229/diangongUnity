@@ -59,7 +59,7 @@ namespace PowerBox
         const float GND_CX = -2.52f * PANEL_SCALE;
         const float GND_CY = PANEL_CY + (-0.84f - 0.43f) * PANEL_SCALE;
 
-        // 面板底部的箱体接地螺钉：地排要单独接一根黄绿线到箱体（视频里“安装接地排与箱体的接线”）
+        // 面板底部的箱体接地螺钉：地排要单独接一根黄绿线到箱体（“安装接地排与箱体的接线”）
         const float BODY_CX = 1.98f * PANEL_SCALE;
 
         // 各种器件接线口相对宽度的位置（上/下），1P 居中、浪涌上 L/N 下 PE、2P/漏保上下各两极

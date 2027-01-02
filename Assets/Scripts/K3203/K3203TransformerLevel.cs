@@ -5,7 +5,7 @@ using K31Shared;
 namespace K3203
 {
     /// <summary>
-    /// K32-03 10kV 柱上 2# 变压器倒闸操作（检修结束 → 送电，19 步操作票，参考视频 BV1o5xs6FENH）。
+    /// K32-03 10kV 柱上 2# 变压器倒闸操作（检修结束 → 送电，19 步操作票）。
     /// 流程、绘制、爬梯动画全部在 K32Shared.K32TransformerLevel；这里只提供本关的操作票数据与差异开关。
     /// </summary>
     public class K3203TransformerLevel : K32Shared.K32TransformerLevel
@@ -17,7 +17,7 @@ namespace K3203
         protected override string TicketSubtitle { get { return "10kV · 柱上 2# 变压器倒闸操作票"; } }
         protected override string FinishFlowSummary { get { return "操作票 · 工器具 · 互检 · 复诵 · 安全措施 · 模拟屏 · 19 步倒闸 · 整理场地"; } }
 
-        // ------------------------------------------------------------ 送电倒闸操作票（19 步，视频评分表原题）
+        // ------------------------------------------------------------ 送电倒闸操作票（19 步）
 
         static readonly string[] TicketSteps =
         {

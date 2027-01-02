@@ -17,7 +17,7 @@ namespace K31Shared
 
         protected static Color SignInk(K31SignKind k) => k == K31SignKind.WorkHere ? Hex("#15803D") : Hex("#C81E1E");
 
-        // ------------------------------------------------------------ 倒闸操作票（25 步，视频原题）
+        // ------------------------------------------------------------ 倒闸操作票（25 步）
 
         protected static readonly string[] TicketStepText =
         {
@@ -105,7 +105,7 @@ namespace K31Shared
         protected virtual int[] TicketRowsShown { get { return TicketRows; } }
         protected virtual string[] RuleStepTexts { get { return RuleStepText; } }
 
-        // ------------------------------------------------------------ 工器具与防护用品（视频清单）
+        // ------------------------------------------------------------ 工器具与防护用品
 
         protected struct ToolDef
         {

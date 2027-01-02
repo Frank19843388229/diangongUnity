@@ -145,7 +145,7 @@ namespace K32Shared
             Pic(room.transform, "变压器", "K3101/dev_transformer", 170f, 146f, 200f, 184f);
             Label(room.transform, "台区名", "10kV 柱上 2# 变压器", 126f, 328f, 260f, 26f, 15, Hex("#1E2D3C"), TextAnchor.MiddleCenter, true);
 
-            // 0.4kV 低压综合配电箱（视频：一个箱体三扇门 401-2 / 411 / 410）
+            // 0.4kV 低压综合配电箱（一个箱体三扇门 401-2 / 411 / 410）
             RectTransform[] lvDoors;
             DrawLvBox(room.transform, 720f, 120f, 460f, 260f, out lvDoors);
             Label(room.transform, "箱名", "0.4kV 低压综合配电箱", 720f, 88f, 460f, 26f, 15, Hex("#334A60"), TextAnchor.MiddleLeft, true);

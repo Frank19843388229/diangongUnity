@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 
 /// <summary>
-/// 接地电阻测试仪（ZC29B-2 型手摇式）模拟器，按 media7 视频的操作流程制作：
+/// 接地电阻测试仪（ZC29B-2 型手摇式）模拟器：
 /// ① 点击检流计表盘，确认指针指零；
 /// ② 把红/黑/蓝三根测试线分别接到模拟接地极面板 A/B/C；
 /// ③ 点击倍率旋钮转到 ×100（未知接地电阻从最大倍率开始）；
@@ -27,7 +27,7 @@ public class EarthTesterSimulator : MonoBehaviour
     public Vector2 panelCenter = new Vector2(0f, 4.55f);
 
     [Header("测量参数")]
-    [Tooltip("模拟接地电阻（欧姆）。视频答案：4.9×100=490Ω")]
+    [Tooltip("模拟接地电阻（欧姆）。答案：4.9×100=490Ω")]
     public float targetResistance = 490f;
     [Tooltip("倍率档位（×1 / ×10 / ×100）")]
     public float[] multipliers = { 1f, 10f, 100f };

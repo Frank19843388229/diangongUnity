@@ -8,7 +8,7 @@ namespace K3301
     public partial class K3301SitePowerLevel
     {
         // ------------------------------------------------------------ 阶段 3：开箱检查
-        // 视频第三步：打开总配电箱 → 箱体地排 / 箱门黄绿地线 → 元器件安装牢固 → 漏电保护器试验。
+        // 第三步：打开总配电箱 → 箱体地排 / 箱门黄绿地线 → 元器件安装牢固 → 漏电保护器试验。
         bool rcdTested, rcdResetOk;
         RectTransform doorRt, lugRt, doorHandleRt;
         Vector2 lugHome;

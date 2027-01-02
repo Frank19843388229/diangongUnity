@@ -10,12 +10,12 @@ using UnityEngine.UI;
 
 namespace K3301
 {
-    /// <summary>关卡阶段，顺序即视频里的施工流程。</summary>
+    /// <summary>关卡阶段，顺序即施工流程。</summary>
     public enum K33Stage { Ppe = 0, Tools, Inspect, Cable, Wire, Test, Power, Finish, Count }
 
     /// <summary>
     /// K33-01 施工现场临时用电搭设（小游戏合集版）。
-    /// 依据泽众培训实操视频 BV1SMJC6sE7r：穿戴劳保 → 备齐工器具 → 开箱检查（箱门接地线 / 元件紧固 / 漏保试验）→
+    /// 流程：穿戴劳保 → 备齐工器具 → 开箱检查（箱门接地线 / 元件紧固 / 漏保试验）→
     /// 电缆选型敷设 → TN-S 三级配电接线（螺丝刀规范）→ 万用表 / 兆欧表检测并口述汇报 → 申请送电 / 试跳 / 停电 → 拆线收工。
     /// 无分数、无倒计时、无终止判定：错误操作只给提示反馈，每个阶段是一种不同的小游戏。
     /// 接线交互遵循 WIRING_SCREWDRIVER_STANDARD.md（拧松出橙圈 → 接线 → 复紧后校验）。

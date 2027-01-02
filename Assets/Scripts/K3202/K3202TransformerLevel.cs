@@ -5,7 +5,7 @@ using K31Shared;
 namespace K3202
 {
     /// <summary>
-    /// K32-02 10kV 柱上 2# 变压器跌落式熔断器故障处理（参考视频 BV1o5xs6FEs7）。
+    /// K32-02 10kV 柱上 2# 变压器跌落式熔断器故障处理。
     /// 流程：操作票 → 工器具 → 互检 → 复诵 → 安全措施 → 模拟倒闸 → 倒闸操作（停电 → 处理故障·装回熔管 → 送电，20 步）→ 整理场地。
     /// 与 K32-03 共用 K32Shared.K32TransformerLevel 的全部流程与绘制，这里只给本关的操作票数据、模拟屏顺序与差异开关。
     /// </summary>
@@ -21,13 +21,14 @@ namespace K3202
         // ------------------------------------------------------------ 现场初始状态（运行中 → 停电 → 处理故障 → 送电）
 
         protected override bool HasGroundingScene { get { return false; } }
+        protected override bool UsesClimber { get { return true; } }   // 复用 K3203 的梯子 + 电工爬杆（本关第 6/8/10 步电工上杆操作）
         protected override bool HasFuseTube { get { return true; } }
         protected override bool InitialCap410On { get { return true; } }
         protected override bool InitialOut411Closed { get { return true; } }
         protected override bool InitialIn401Closed { get { return true; } }
         protected override bool InitialFuseClosed { get { return true; } }
 
-        // ------------------------------------------------------------ 操作票（20 步，按视频唱票顺序）
+        // ------------------------------------------------------------ 操作票（20 步）
 
         static readonly string[] TicketSteps =
         {
@@ -167,6 +168,8 @@ namespace K3202
 
         protected override bool IsFuseOpStep(int step) { return step == 5 || step == 9; }
         protected override bool FuseOpIsClose(int step) { return step == 9; }
+        // 第 6 步（拉开熔断器）、第 8 步（处理故障装回熔管）、第 10 步（合上熔断器）三步电工都要爬到杆顶操作
+        protected override bool ClimberNeedsTop(int step) { return step == 5 || step == 7 || step == 9; }
 
         protected override string OperatePhaseBanner(int step)
         {
